@@ -101,6 +101,31 @@ export function mapPlanToDb(item, workspaceId, authorId) {
   };
 }
 
+export async function saveUserProfileAndPrefs(userId, workspaceId, nextSettings, budgets) {
+  const { error: prefErr } = await supabase.from("user_preferences").upsert(
+    {
+      user_id: userId,
+      theme: nextSettings.theme,
+      usage_mode: nextSettings.usageMode,
+      subtitle: "Gestão Financeira",
+      owner_name: nextSettings.ownerName || "Meu Perfil",
+      gender: nextSettings.gender || "",
+      age: nextSettings.age ? Number(nextSettings.age) : null,
+      budgets
+    },
+    { onConflict: "user_id" }
+  );
+  if (prefErr) throw prefErr;
+
+  if (workspaceId && nextSettings.ownerName) {
+    await supabase
+      .from("workspace_members")
+      .update({ display_name: nextSettings.ownerName })
+      .eq("workspace_id", workspaceId)
+      .eq("user_id", userId);
+  }
+}
+
 export async function loadCloudWorkspace(user) {
   const displayName = user.user_metadata?.full_name || user.email?.split("@")[0] || "Meu Perfil";
 
@@ -118,7 +143,9 @@ export async function loadCloudWorkspace(user) {
     supabase.from("monthly_closures").select("*").eq("workspace_id", wsId).order("closed_at", { ascending: false })
   ]);
 
+  if (wsRes.error) throw wsRes.error;
   if (txRes.error) throw txRes.error;
+  if (prefRes.error) throw prefRes.error;
 
   const defaultBudgets = {
     Mercado: 1800,
@@ -147,8 +174,9 @@ export async function loadCloudWorkspace(user) {
     settings: {
       theme: prefs.theme || "dark",
       usageMode: prefs.usage_mode || "individual",
-      subtitle: prefs.subtitle || "Gestão Financeira",
-      ownerName: prefs.owner_name || displayName
+      ownerName: prefs.owner_name || displayName,
+      gender: prefs.gender || "",
+      age: prefs.age ?? ""
     },
     budgets: prefs.budgets || defaultBudgets,
     transactions: (txRes.data || []).map(mapTxFromDb),

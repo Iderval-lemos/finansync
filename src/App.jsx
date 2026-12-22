@@ -37,7 +37,6 @@ import {
   History,
   ArrowUpRight,
   ArrowDownRight,
-  Target,
   CreditCard,
   Sparkles,
   X,
@@ -53,12 +52,7 @@ import {
   WifiOff,
   Loader2
 } from "lucide-react";
-import {
-  MONTHS,
-  CATEGORIES,
-  loadSyncQueue,
-  enqueueSyncMutation
-} from "./lib/syncEngine";
+import { MONTHS, CATEGORIES, loadSyncQueue, enqueueSyncMutation } from "./lib/syncEngine";
 import { exportTransactionsToCSV, parseCSVImport } from "./lib/csvUtils";
 import {
   supabase,
@@ -68,6 +62,7 @@ import {
   mapTxToDb,
   mapPlanFromDb,
   mapPlanToDb,
+  saveUserProfileAndPrefs,
   loadCloudWorkspace
 } from "./lib/supabaseClient";
 
@@ -176,16 +171,19 @@ export default function App() {
   const [planning, setPlanning] = useState([]);
   const [closures, setClosures] = useState([]);
   const [activities, setActivities] = useState([]);
-  const [notifications, setNotifications] = useState([]);
   const [budgets, setBudgets] = useState({
     Mercado: 1800, Restaurante: 700, Transporte: 650, Lazer: 500, Compras: 600, Saúde: 450, Outros: 400
   });
   const [settings, setSettings] = useState(() => ({
     theme: localStorage.getItem("finansync_theme") || "dark",
     usageMode: "individual",
-    subtitle: "Gestão Financeira",
-    ownerName: "Meu Perfil"
+    ownerName: "Meu Perfil",
+    gender: "",
+    age: ""
   }));
+
+  const [profileDraft, setProfileDraft] = useState(settings);
+  const [savingProfile, setSavingProfile] = useState(false);
 
   const [syncQueue, setSyncQueue] = useState(() => loadSyncQueue());
   const [isOnline, setIsOnline] = useState(() => (typeof navigator !== "undefined" ? navigator.onLine : true));
@@ -203,6 +201,7 @@ export default function App() {
 
   const [quickModalOpen, setQuickModalOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const [editingTx, setEditingTx] = useState(null);
   const [historyTx, setHistoryTx] = useState(null);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -222,16 +221,16 @@ export default function App() {
     kind: "goal", title: "", target: "", current: "", dueDate: `${now.getFullYear() + 1}-12-01`
   });
 
-  const isDark = settings.theme === "dark" || (settings.theme === "system" && systemPrefersDark);
+  const activeTheme = settingsOpen ? profileDraft.theme : settings.theme;
+  const isDark = activeTheme === "dark" || (activeTheme === "system" && systemPrefersDark);
   const t = useMemo(() => getThemeTokens(isDark), [isDark]);
   const isSharedMode = settings.usageMode === "shared";
 
   function showToast(msg) {
     setToast(msg);
-    setTimeout(() => setToast(null), 3200);
+    setTimeout(() => setToast(null), 3500);
   }
 
-  // Tema do sistema e barra do celular
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
@@ -241,14 +240,13 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    localStorage.setItem("finansync_theme", settings.theme);
+    localStorage.setItem("finansync_theme", activeTheme);
     const meta = document.querySelector('meta[name="theme-color"]');
     const color = isDark ? "#0F1412" : "#F4F6F5";
     if (meta) meta.setAttribute("content", color);
     document.body.style.backgroundColor = color;
-  }, [isDark, settings.theme]);
+  }, [isDark, activeTheme]);
 
-  // Monitoramento de rede
   useEffect(() => {
     const goOnline = () => setIsOnline(true);
     const goOffline = () => setIsOnline(false);
@@ -260,7 +258,6 @@ export default function App() {
     };
   }, []);
 
-  // Sessão Supabase
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session || null);
@@ -272,7 +269,6 @@ export default function App() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  // Cache local para abrir instantaneamente mesmo offline
   useEffect(() => {
     if (!session?.user?.id || !workspace.id) return;
     try {
@@ -285,7 +281,6 @@ export default function App() {
     }
   }, [session?.user?.id, workspace, transactions, planning, closures, budgets, settings]);
 
-  // Carregar dados da Nuvem ao logar
   async function syncFromCloud(user) {
     setCloudLoading(true);
     const cacheKey = `finansync_cloud_cache_${user.id}`;
@@ -293,6 +288,7 @@ export default function App() {
       const data = await loadCloudWorkspace(user);
       setWorkspace(data.workspace);
       setSettings(data.settings);
+      setProfileDraft(data.settings);
       setBudgets(data.budgets);
       setTransactions(data.transactions);
       setPlanning(data.planning);
@@ -301,40 +297,35 @@ export default function App() {
       const cached = localStorage.getItem(cacheKey);
       if (cached) {
         const parsed = JSON.parse(cached);
-        setWorkspace(parsed.workspace);
-        setSettings(parsed.settings);
-        setBudgets(parsed.budgets);
+        if (parsed.workspace) setWorkspace(parsed.workspace);
+        if (parsed.settings) {
+          setSettings(parsed.settings);
+          setProfileDraft(parsed.settings);
+        }
+        if (parsed.budgets) setBudgets(parsed.budgets);
         setTransactions(parsed.transactions || []);
         setPlanning(parsed.planning || []);
         setClosures(parsed.closures || []);
-        showToast("Sem internet — carregado do cache local.");
-      } else {
-        showToast("Erro ao carregar nuvem: " + (err.message || "tente novamente"));
       }
+      showToast("Erro ao carregar nuvem: " + (err.message || "tente novamente"));
     } finally {
       setCloudLoading(false);
     }
   }
 
   useEffect(() => {
-    if (session?.user) {
-      syncFromCloud(session.user);
-    }
+    if (session?.user) syncFromCloud(session.user);
   }, [session?.user?.id]);
 
-  // Reenviar fila offline quando internet voltar
   useEffect(() => {
     async function replayQueue() {
       if (!isOnline || !session?.user || !workspace.id || syncQueue.length === 0) return;
       for (const item of syncQueue) {
         try {
-          if (item.type === "UPSERT_TX") {
-            await supabase.from("transactions").upsert(item.payload);
-          } else if (item.type === "DELETE_TX") {
-            await supabase.from("transactions").delete().eq("id", item.payload.id);
-          }
+          if (item.type === "UPSERT_TX") await supabase.from("transactions").upsert(item.payload);
+          else if (item.type === "DELETE_TX") await supabase.from("transactions").delete().eq("id", item.payload.id);
         } catch {
-          // Mantém fluxo
+          // Segue fila
         }
       }
       localStorage.setItem("finansync_sync_queue_v2", JSON.stringify([]));
@@ -345,7 +336,6 @@ export default function App() {
     replayQueue();
   }, [isOnline, session?.user?.id, workspace.id, syncQueue.length]);
 
-  // Tempo real (Realtime) entre aparelhos
   useEffect(() => {
     if (!workspace.id || !session?.user) return;
     const channel = supabase
@@ -359,30 +349,13 @@ export default function App() {
             if (tx.visibility === "private" && tx.authorId !== session.user.id) return;
             setTransactions((prev) => (prev.some((p) => p.id === tx.id) ? prev : [tx, ...prev]));
             if (tx.authorId !== session.user.id) {
-              const act = { id: uuidv4(), actorName: tx.authorName, action: "adicionou", target: tx.description, at: new Date().toISOString(), read: false };
-              setActivities((prev) => [act, ...prev]);
-              setNotifications((prev) => [act, ...prev]);
+              setActivities((prev) => [{ id: uuidv4(), actorName: tx.authorName, action: "adicionou", target: tx.description, at: new Date().toISOString() }, ...prev]);
             }
           } else if (payload.eventType === "UPDATE") {
             const tx = mapTxFromDb(payload.new);
             setTransactions((prev) => prev.map((p) => (p.id === tx.id ? tx : p)));
           } else if (payload.eventType === "DELETE") {
             setTransactions((prev) => prev.filter((p) => p.id !== payload.old.id));
-          }
-        }
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "planning_items", filter: `workspace_id=eq.${workspace.id}` },
-        (payload) => {
-          if (payload.eventType === "INSERT") {
-            const item = mapPlanFromDb(payload.new);
-            setPlanning((prev) => (prev.some((p) => p.id === item.id) ? prev : [item, ...prev]));
-          } else if (payload.eventType === "UPDATE") {
-            const item = mapPlanFromDb(payload.new);
-            setPlanning((prev) => prev.map((p) => (p.id === item.id ? item : p)));
-          } else if (payload.eventType === "DELETE") {
-            setPlanning((prev) => prev.filter((p) => p.id !== payload.old.id));
           }
         }
       )
@@ -397,6 +370,62 @@ export default function App() {
     if (!isSharedMode && activeTab === "shared") setActiveTab("dashboard");
   }, [isSharedMode, activeTab]);
 
+  const upcomingBills = useMemo(() => {
+    const todayDate = new Date();
+    const curY = todayDate.getFullYear();
+    const curM = todayDate.getMonth();
+    const curD = todayDate.getDate();
+
+    return transactions
+      .filter((tx) => tx.year === curY && tx.month === curM && tx.kind !== "income" && tx.status !== "Pago")
+      .filter((tx) => !isSharedMode || tx.visibility === "shared" || tx.authorId === session?.user?.id)
+      .map((tx) => {
+        const diff = Number(tx.dueDay || 31) - curD;
+        let urgency = "";
+        if (tx.status === "Atrasado" || diff < 0) urgency = `Atrasada (dia ${tx.dueDay})`;
+        else if (diff === 0) urgency = "Vence HOJE!";
+        else if (diff === 1) urgency = "Vence amanhã (1 dia)";
+        else urgency = `Vence em ${diff} dias (dia ${tx.dueDay})`;
+        return { ...tx, daysLeft: diff, urgency };
+      })
+      .filter((tx) => tx.status === "Atrasado" || tx.daysLeft <= 3)
+      .sort((a, b) => a.daysLeft - b.daysLeft);
+  }, [transactions, isSharedMode, session?.user?.id]);
+
+  useEffect(() => {
+    if (upcomingBills.length === 0 || typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const storageKey = `finansync_bill_alert_${todayKey}`;
+    if (localStorage.getItem(storageKey)) return;
+
+    const first = upcomingBills[0];
+    const body =
+      upcomingBills.length === 1
+        ? `${first.description} (${formatMoney(first.amount)}) — ${first.urgency}`
+        : `Você tem ${upcomingBills.length} contas vencendo em breve ou atrasadas (${first.description} e outras).`;
+
+    try {
+      new Notification("FinanSync — Aviso de Vencimento", { body });
+      localStorage.setItem(storageKey, "1");
+    } catch {
+      // Silencioso caso exija SW
+    }
+  }, [upcomingBills]);
+
+  function requestPushPermission() {
+    if (typeof Notification === "undefined") {
+      showToast("Este navegador não suporta notificações.");
+      return;
+    }
+    Notification.requestPermission().then((perm) => {
+      if (perm === "granted") {
+        showToast("Avisos de vencimento ativados neste aparelho!");
+      } else {
+        showToast("Permissão de notificação negada no navegador.");
+      }
+    });
+  }
+
   async function handleAuthSubmit(e) {
     e.preventDefault();
     setAuthError("");
@@ -409,14 +438,9 @@ export default function App() {
           options: { data: { full_name: authName.trim() || authEmail.split("@")[0] } }
         });
         if (error) throw error;
-        if (!data.session) {
-          setAuthError("Conta criada! Verifique seu e-mail ou desative a confirmação no Supabase.");
-        }
+        if (!data.session) setAuthError("Conta criada! Verifique seu e-mail ou desative a confirmação no Supabase.");
       } else {
-        const { error } = await supabase.auth.signInWithPassword({
-          email: authEmail.trim(),
-          password: authPassword
-        });
+        const { error } = await supabase.auth.signInWithPassword({ email: authEmail.trim(), password: authPassword });
         if (error) throw error;
       }
     } catch (err) {
@@ -435,21 +459,29 @@ export default function App() {
     setSettingsOpen(false);
   }
 
-  async function updateSettings(patch) {
-    const next = { ...settings, ...patch };
-    setSettings(next);
+  async function handleSaveSettings(e) {
+    e.preventDefault();
     if (!session?.user) return;
-    await supabase.from("user_preferences").upsert(
-      {
-        user_id: session.user.id,
-        theme: next.theme,
-        usage_mode: next.usageMode,
-        subtitle: next.subtitle,
-        owner_name: next.ownerName,
-        budgets
-      },
-      { onConflict: "user_id" }
-    );
+    setSavingProfile(true);
+    try {
+      const cleaned = {
+        ...profileDraft,
+        ownerName: profileDraft.ownerName.trim() || "Meu Perfil"
+      };
+      await saveUserProfileAndPrefs(session.user.id, workspace.id, cleaned, budgets);
+      setSettings(cleaned);
+      setProfileDraft(cleaned);
+      setWorkspace((prev) => ({
+        ...prev,
+        members: prev.members.map((m) => (m.id === session.user.id ? { ...m, name: cleaned.ownerName } : m))
+      }));
+      showToast("Perfil e configurações salvos na nuvem!");
+      setSettingsOpen(false);
+    } catch (err) {
+      showToast("Erro ao salvar perfil: " + (err.message || "verifique a conexão"));
+    } finally {
+      setSavingProfile(false);
+    }
   }
 
   const currentUser = useMemo(() => ({
@@ -500,14 +532,6 @@ export default function App() {
       map[tx.category] = (map[tx.category] || 0) + Number(tx.amount || 0);
     });
     return Object.entries(map).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
-  }, [monthTransactions]);
-
-  const dueAlerts = useMemo(() => {
-    const today = new Date().getDate();
-    return monthTransactions
-      .filter((tx) => tx.kind !== "income" && tx.status !== "Pago")
-      .filter((tx) => tx.status === "Atrasado" || (tx.dueDay && tx.dueDay - today <= 5))
-      .sort((a, b) => (a.dueDay || 31) - (b.dueDay || 31));
   }, [monthTransactions]);
 
   const coupleSettlement = useMemo(() => {
@@ -600,11 +624,12 @@ export default function App() {
       setTransactions((prev) => prev.map((item) => (item.id === editingTx.id ? updated : item)));
       const dbRow = mapTxToDb(updated, workspace.id, currentUser.id);
       if (isOnline) {
-        await supabase.from("transactions").update(dbRow).eq("id", updated.id);
+        const { error } = await supabase.from("transactions").update(dbRow).eq("id", updated.id);
+        if (error) showToast("Erro ao atualizar: " + error.message);
+        else showToast("Atualizado na nuvem!");
       } else {
         setSyncQueue(enqueueSyncMutation({ type: "UPSERT_TX", payload: dbRow }));
       }
-      showToast("Atualizado na nuvem!");
     } else {
       const created = {
         id: uuidv4(),
@@ -734,14 +759,21 @@ export default function App() {
       { id: uuidv4(), year: selectedYear, month: selectedMonth, kind: "variable", description: "Supermercado", amount: 950, status: "Pago", category: "Mercado", paymentMethod: "Crédito", dueDay: 12, recurrence: "Única", visibility: "shared", splitMode: "50_50", splitAuthorPct: 50, authorId: currentUser.id, authorName: currentUser.name, history: [{ at: nowIso, by: currentUser.name, action: "Criado", detail: "Exemplo" }] }
     ];
     setTransactions((prev) => [...samples, ...prev]);
-    await supabase.from("transactions").insert(samples.map((tx) => mapTxToDb(tx, workspace.id, currentUser.id)));
-    showToast("Dados de exemplo salvos na sua conta!");
+    const { error } = await supabase.from("transactions").insert(samples.map((tx) => mapTxToDb(tx, workspace.id, currentUser.id)));
+    if (error) showToast("Erro: " + error.message);
+    else showToast("Dados de exemplo salvos na sua conta!");
   }
 
-  async function clearAllCloudData() {
-    setTransactions([]);
-    await supabase.from("transactions").delete().eq("workspace_id", workspace.id);
-    showToast("Todos os lançamentos da nuvem foram zerados.");
+  async function confirmClearAllCloudData() {
+    const { error } = await supabase.from("transactions").delete().eq("workspace_id", workspace.id);
+    if (error) {
+      showToast("Erro ao zerar: " + error.message);
+    } else {
+      setTransactions([]);
+      showToast("Todos os lançamentos foram zerados.");
+    }
+    setConfirmClearOpen(false);
+    setSettingsOpen(false);
   }
 
   async function handleJoinPartner(e) {
@@ -754,7 +786,7 @@ export default function App() {
       });
       if (error) throw error;
       setJoinCodeInput("");
-      await updateSettings({ usageMode: "shared" });
+      await saveUserProfileAndPrefs(session.user.id, workspace.id, { ...settings, usageMode: "shared" }, budgets);
       await syncFromCloud(session.user);
       showToast("Conectado ao espaço compartilhado!");
     } catch (err) {
@@ -762,7 +794,7 @@ export default function App() {
     }
   }
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  const totalAlertsCount = upcomingBills.length + activities.length;
 
   const navItems = useMemo(() => {
     const base = [
@@ -771,15 +803,14 @@ export default function App() {
       { id: "planning", label: "Planejamento", icon: PiggyBank },
       { id: "reports", label: "Relatórios", icon: FileBarChart2 }
     ];
-    if (isSharedMode) base.splice(2, 0, { id: "shared", label: "Casal", icon: Users, badge: unreadCount });
+    if (isSharedMode) base.splice(2, 0, { id: "shared", label: "Casal", icon: Users, badge: activities.length });
     return base;
-  }, [isSharedMode, unreadCount]);
+  }, [isSharedMode, activities.length]);
 
   const incomeDelta = computePctDelta(monthSummary.incomeRealized, prevMonthInfo.summary.incomeRealized);
   const expenseDelta = computePctDelta(monthSummary.totalExpensesRealized, prevMonthInfo.summary.totalExpensesRealized);
   const balanceDelta = computePctDelta(monthSummary.balanceRealized, prevMonthInfo.summary.balanceRealized);
 
-  // TELA DE CARREGAMENTO
   if (authLoading) {
     return (
       <div className={`min-h-screen flex items-center justify-center ${t.page}`}>
@@ -788,7 +819,6 @@ export default function App() {
     );
   }
 
-  // TELA DE LOGIN / CRIAR CONTA NA NUVEM
   if (!session) {
     return (
       <div className={`min-h-screen flex items-center justify-center p-4 ${t.page}`}>
@@ -798,76 +828,31 @@ export default function App() {
               <Wallet className={`w-6 h-6 ${t.emeraldText}`} />
             </div>
             <h1 className="text-xl font-bold">FinanSync</h1>
-            <p className={`text-xs ${t.muted}`}>
-              Entre com sua conta para acessar seus dados de qualquer celular ou computador
-            </p>
+            <p className={`text-xs ${t.muted}`}>Entre com sua conta para acessar seus dados de qualquer aparelho</p>
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => { setAuthMode("login"); setAuthError(""); }}
-              className={`py-2 rounded-xl text-xs font-semibold border transition ${authMode === "login" ? t.pillActive : t.pillInactive}`}
-            >
-              Entrar
-            </button>
-            <button
-              type="button"
-              onClick={() => { setAuthMode("signup"); setAuthError(""); }}
-              className={`py-2 rounded-xl text-xs font-semibold border transition ${authMode === "signup" ? t.pillActive : t.pillInactive}`}
-            >
-              Criar Conta
-            </button>
+            <button type="button" onClick={() => { setAuthMode("login"); setAuthError(""); }} className={`py-2 rounded-xl text-xs font-semibold border transition ${authMode === "login" ? t.pillActive : t.pillInactive}`}>Entrar</button>
+            <button type="button" onClick={() => { setAuthMode("signup"); setAuthError(""); }} className={`py-2 rounded-xl text-xs font-semibold border transition ${authMode === "signup" ? t.pillActive : t.pillInactive}`}>Criar Conta</button>
           </div>
 
           <form onSubmit={handleAuthSubmit} className="space-y-3">
             {authMode === "signup" && (
               <div>
                 <label className={`text-[11px] ${t.muted}`}>Seu Nome</label>
-                <input
-                  type="text"
-                  placeholder="Ex.: Iderval"
-                  value={authName}
-                  onChange={(e) => setAuthName(e.target.value)}
-                  className={`w-full mt-1 border rounded-xl px-3 py-2.5 text-xs ${t.input}`}
-                  required
-                />
+                <input type="text" placeholder="Ex.: Iderval" value={authName} onChange={(e) => setAuthName(e.target.value)} className={`w-full mt-1 border rounded-xl px-3 py-2.5 text-xs ${t.input}`} required />
               </div>
             )}
             <div>
               <label className={`text-[11px] ${t.muted}`}>E-mail</label>
-              <input
-                type="email"
-                placeholder="seuemail@exemplo.com"
-                value={authEmail}
-                onChange={(e) => setAuthEmail(e.target.value)}
-                className={`w-full mt-1 border rounded-xl px-3 py-2.5 text-xs ${t.input}`}
-                required
-              />
+              <input type="email" placeholder="seuemail@exemplo.com" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} className={`w-full mt-1 border rounded-xl px-3 py-2.5 text-xs ${t.input}`} required />
             </div>
             <div>
               <label className={`text-[11px] ${t.muted}`}>Senha (mínimo 6 caracteres)</label>
-              <input
-                type="password"
-                placeholder="••••••"
-                value={authPassword}
-                onChange={(e) => setAuthPassword(e.target.value)}
-                className={`w-full mt-1 border rounded-xl px-3 py-2.5 text-xs ${t.input}`}
-                required
-              />
+              <input type="password" placeholder="••••••" value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} className={`w-full mt-1 border rounded-xl px-3 py-2.5 text-xs ${t.input}`} required />
             </div>
-
-            {authError && (
-              <p className={`text-xs p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 ${t.roseText}`}>
-                {authError}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={authBusy}
-              className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-bold text-xs flex items-center justify-center gap-2 transition disabled:opacity-60"
-            >
+            {authError && <p className={`text-xs p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 ${t.roseText}`}>{authError}</p>}
+            <button type="submit" disabled={authBusy} className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-bold text-xs flex items-center justify-center gap-2 transition disabled:opacity-60">
               {authBusy && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>{authMode === "login" ? "Entrar na minha conta" : "Criar conta gratuita"}</span>
             </button>
@@ -907,29 +892,29 @@ export default function App() {
                   <WifiOff className={`w-3.5 h-3.5 ${t.amberText}`} title="Sem internet" />
                 )}
               </div>
-              <p className={`text-xs truncate ${t.muted}`}>{settings.subtitle}</p>
+              <p className={`text-xs truncate ${t.muted}`}>Gestão Financeira</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
             <button
-              onClick={() => {
-                setNotifOpen((o) => !o);
-                setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-              }}
+              onClick={() => setNotifOpen((o) => !o)}
               aria-label="Notificações"
               className={`p-2 rounded-xl border relative transition ${t.card}`}
             >
               <Bell className="w-4 h-4" />
-              {unreadCount > 0 && (
+              {totalAlertsCount > 0 && (
                 <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-amber-500 text-[#0F1412] text-[10px] font-bold flex items-center justify-center">
-                  {unreadCount}
+                  {totalAlertsCount}
                 </span>
               )}
             </button>
 
             <button
-              onClick={() => setSettingsOpen(true)}
+              onClick={() => {
+                setProfileDraft(settings);
+                setSettingsOpen(true);
+              }}
               aria-label="Configurações"
               className={`p-2 rounded-xl border transition ${t.card}`}
             >
@@ -997,22 +982,47 @@ export default function App() {
       {notifOpen && (
         <>
           <div onClick={() => setNotifOpen(false)} className="no-print fixed inset-0 z-40 bg-black/40" />
-          <div className={`no-print fixed left-3 right-3 top-16 sm:left-auto sm:right-4 sm:w-80 border rounded-2xl shadow-2xl p-4 z-50 ${t.card}`}>
+          <div className={`no-print fixed left-3 right-3 top-16 sm:left-auto sm:right-4 sm:w-96 border rounded-2xl shadow-2xl p-4 z-50 ${t.card}`}>
             <div className="flex items-center justify-between mb-3">
-              <span className={`text-xs font-semibold uppercase tracking-wider ${t.muted}`}>Notificações</span>
-              <button onClick={() => setNotifOpen(false)} className={t.muted}><X className="w-4 h-4" /></button>
+              <span className={`text-xs font-semibold uppercase tracking-wider ${t.muted}`}>Avisos e Notificações</span>
+              <div className="flex items-center gap-3">
+                <button onClick={requestPushPermission} className={`text-[11px] font-medium hover:underline ${t.emeraldText}`}>
+                  Ativar avisos no celular
+                </button>
+                <button onClick={() => setNotifOpen(false)} className={t.muted}><X className="w-4 h-4" /></button>
+              </div>
             </div>
-            <div className="space-y-2 max-h-72 overflow-y-auto">
-              {activities.length === 0 ? (
-                <p className={`text-xs py-4 text-center ${t.faint}`}>Nenhuma atualização recente.</p>
-              ) : (
-                activities.slice(0, 8).map((act) => (
-                  <div key={act.id} className={`text-xs p-2.5 rounded-xl border ${t.surface}`}>
-                    <span className={`font-semibold ${t.emeraldText}`}>{act.actorName}</span>{" "}
-                    <span className={t.muted}>{act.action}</span>{" "}
-                    <span className="font-medium">{act.target}</span>
+            <div className="space-y-2 max-h-80 overflow-y-auto">
+              {upcomingBills.map((bill) => (
+                <div key={bill.id} className={`p-3 rounded-xl border text-xs flex items-center justify-between gap-2 ${t.surface}`}>
+                  <div>
+                    <p className="font-semibold flex items-center gap-1.5">
+                      <AlertTriangle className={`w-3.5 h-3.5 shrink-0 ${bill.daysLeft < 0 ? t.roseText : t.amberText}`} />
+                      {bill.description}
+                    </p>
+                    <p className={`text-[11px] mt-0.5 ${bill.daysLeft < 0 ? t.roseText : t.amberText}`}>
+                      {bill.urgency} • {formatMoney(bill.amount)}
+                    </p>
                   </div>
-                ))
+                  <button
+                    onClick={() => toggleTransactionPaid(bill)}
+                    className={`px-2.5 py-1 rounded-lg bg-emerald-500/15 font-medium shrink-0 ${t.emeraldText}`}
+                  >
+                    Pagar
+                  </button>
+                </div>
+              ))}
+
+              {activities.map((act) => (
+                <div key={act.id} className={`text-xs p-2.5 rounded-xl border ${t.surface}`}>
+                  <span className={`font-semibold ${t.emeraldText}`}>{act.actorName}</span>{" "}
+                  <span className={t.muted}>{act.action}</span>{" "}
+                  <span className="font-medium">{act.target}</span>
+                </div>
+              ))}
+
+              {upcomingBills.length === 0 && activities.length === 0 && (
+                <p className={`text-xs py-4 text-center ${t.faint}`}>Nenhuma conta vencendo nos próximos 3 dias.</p>
               )}
             </div>
           </div>
@@ -1020,11 +1030,25 @@ export default function App() {
       )}
 
       <main className="max-w-7xl mx-auto px-4 pt-6 space-y-6">
+        {upcomingBills.length > 0 && (
+          <div className={`border border-amber-500/30 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 ${t.card}`}>
+            <div className="flex items-center gap-2.5 text-xs">
+              <AlertTriangle className={`w-4 h-4 shrink-0 ${t.amberText}`} />
+              <span>
+                <strong>Atenção:</strong> você tem <strong>{upcomingBills.length}</strong> conta(s) vencendo em até 3 dias ou atrasada(s) ({upcomingBills[0].description} — {upcomingBills[0].urgency}).
+              </span>
+            </div>
+            <button onClick={() => setNotifOpen(true)} className={`text-xs font-semibold hover:underline ${t.amberText}`}>
+              Ver contas
+            </button>
+          </div>
+        )}
+
         {transactions.length === 0 && !cloudLoading && (
           <div className={`border rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 ${t.card}`}>
             <div className="text-xs">
               <p className="font-semibold">Sua conta na nuvem está pronta e zerada!</p>
-              <p className={t.muted}>Toque no botão + para fazer seu primeiro lançamento ou preencha exemplos para testar os gráficos.</p>
+              <p className={t.muted}>Toque no botão + para fazer seu primeiro lançamento ou preencha exemplos para testar.</p>
             </div>
             <button
               onClick={seedExampleToCloud}
@@ -1089,18 +1113,18 @@ export default function App() {
             <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               <div className={`border rounded-2xl p-5 space-y-3 ${t.card}`}>
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold flex items-center gap-2"><AlertTriangle className={`w-4 h-4 ${t.amberText}`} />Vencimentos</h3>
-                  <span className={`text-xs ${t.muted}`}>{dueAlerts.length} alerta(s)</span>
+                  <h3 className="text-sm font-semibold flex items-center gap-2"><AlertTriangle className={`w-4 h-4 ${t.amberText}`} />Vencimentos (3 dias)</h3>
+                  <span className={`text-xs ${t.muted}`}>{upcomingBills.length} alerta(s)</span>
                 </div>
-                {dueAlerts.length === 0 ? (
-                  <p className={`text-xs py-4 ${t.emeraldText}`}>Nenhuma conta pendente próxima do vencimento.</p>
+                {upcomingBills.length === 0 ? (
+                  <p className={`text-xs py-4 ${t.emeraldText}`}>Nenhuma conta vencendo nos próximos 3 dias.</p>
                 ) : (
                   <div className="space-y-2">
-                    {dueAlerts.slice(0, 5).map((tx) => (
+                    {upcomingBills.slice(0, 5).map((tx) => (
                       <div key={tx.id} className={`flex items-center justify-between p-2.5 rounded-xl border text-xs ${t.surface}`}>
                         <div>
                           <p className="font-medium">{tx.description}</p>
-                          <p className={`text-[11px] ${t.muted}`}>Dia {tx.dueDay} • <span className={tx.status === "Atrasado" ? t.roseText : t.amberText}>{tx.status}</span></p>
+                          <p className={`text-[11px] ${tx.daysLeft < 0 ? t.roseText : t.amberText}`}>{tx.urgency}</p>
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="font-semibold tabular-nums">{formatMoney(tx.amount)}</span>
@@ -1230,10 +1254,18 @@ export default function App() {
             <div className="space-y-4">
               <div className={`border rounded-2xl p-5 space-y-3 ${t.card}`}>
                 <h2 className="text-sm font-semibold flex items-center gap-2"><ShieldCheck className={`w-4 h-4 ${t.emeraldText}`} />Conectar Outro Celular (Casal)</h2>
-                <p className={`text-xs ${t.muted}`}>Para sua esposa/parceiro acessar os mesmos lançamentos no celular dela, peça para ela criar a própria conta e digitar este código nas Configurações:</p>
+                <p className={`text-xs ${t.muted}`}>Para sua esposa/parceiro acessar os mesmos lançamentos no celular dela, peça para ela criar a própria conta e digitar este código na aba Casal:</p>
                 <div className={`flex items-center justify-between border rounded-xl px-3 py-2 ${t.surface}`}>
-                  <code className={`text-xs font-mono font-bold ${t.emeraldText}`}>{workspace.inviteCode}</code>
-                  <button onClick={() => { navigator.clipboard?.writeText(workspace.inviteCode); setCopiedInvite(true); setTimeout(() => setCopiedInvite(false), 2000); }} className="flex items-center gap-1 text-xs">
+                  <code className={`text-xs font-mono font-bold ${t.emeraldText}`}>{workspace.inviteCode || "Carregando..."}</code>
+                  <button
+                    onClick={() => {
+                      if (!workspace.inviteCode) return;
+                      navigator.clipboard?.writeText(workspace.inviteCode);
+                      setCopiedInvite(true);
+                      setTimeout(() => setCopiedInvite(false), 2000);
+                    }}
+                    className="flex items-center gap-1 text-xs"
+                  >
                     {copiedInvite ? <Check className={`w-3.5 h-3.5 ${t.emeraldText}`} /> : <Copy className="w-3.5 h-3.5" />}
                     {copiedInvite ? "Copiado" : "Copiar código"}
                   </button>
@@ -1388,15 +1420,15 @@ export default function App() {
 
       {settingsOpen && (
         <div className="no-print fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className={`w-full sm:max-w-lg border rounded-t-3xl sm:rounded-2xl p-5 space-y-5 max-h-[90vh] overflow-y-auto ${t.card}`}>
+          <form onSubmit={handleSaveSettings} className={`w-full sm:max-w-lg border rounded-t-3xl sm:rounded-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto ${t.card}`}>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2"><Settings className={`w-4 h-4 ${t.emeraldText}`} /><h3 className="text-sm font-bold">Configurações</h3></div>
-              <button onClick={() => setSettingsOpen(false)} className={t.muted}><X className="w-5 h-5" /></button>
+              <button type="button" onClick={() => setSettingsOpen(false)} className={t.muted}><X className="w-5 h-5" /></button>
             </div>
 
             <div className={`p-3 rounded-xl border flex items-center justify-between text-xs ${t.surface}`}>
-              <div><p className={`text-[11px] ${t.muted}`}>Conectado na nuvem como</p><p className="font-semibold">{session.user.email}</p></div>
-              <button onClick={handleLogout} className={`flex items-center gap-1 px-3 py-1.5 rounded-lg border border-rose-500/30 ${t.roseText}`}><LogOut className="w-3.5 h-3.5" />Sair</button>
+              <div><p className={`text-[11px] ${t.muted}`}>Conectado como</p><p className="font-semibold">{session.user.email}</p></div>
+              <button type="button" onClick={handleLogout} className={`flex items-center gap-1 px-3 py-1.5 rounded-lg border border-rose-500/30 ${t.roseText}`}><LogOut className="w-3.5 h-3.5" />Sair</button>
             </div>
 
             <div className="space-y-2">
@@ -1405,7 +1437,7 @@ export default function App() {
                 {[{ id: "dark", label: "Escuro", icon: Moon }, { id: "light", label: "Claro", icon: Sun }, { id: "system", label: "Sistema", icon: Monitor }].map((opt) => {
                   const Icon = opt.icon;
                   return (
-                    <button key={opt.id} type="button" onClick={() => updateSettings({ theme: opt.id })} className={`py-2.5 px-3 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 ${settings.theme === opt.id ? t.pillActive : t.pillInactive}`}>
+                    <button key={opt.id} type="button" onClick={() => setProfileDraft((p) => ({ ...p, theme: opt.id }))} className={`py-2.5 px-3 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 ${profileDraft.theme === opt.id ? t.pillActive : t.pillInactive}`}>
                       <Icon className="w-3.5 h-3.5" /><span>{opt.label}</span>
                     </button>
                   );
@@ -1413,9 +1445,45 @@ export default function App() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div><label className={`text-[11px] ${t.muted}`}>Seu Nome</label><input type="text" value={settings.ownerName} onChange={(e) => updateSettings({ ownerName: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`} /></div>
-              <div><label className={`text-[11px] ${t.muted}`}>Subtítulo no Topo</label><input type="text" value={settings.subtitle} onChange={(e) => updateSettings({ subtitle: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`} /></div>
+            <div className={`p-4 rounded-2xl border space-y-3 ${t.surface}`}>
+              <p className="text-xs font-semibold">Seu Perfil</p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-3">
+                  <label className={`text-[11px] ${t.muted}`}>Seu Nome</label>
+                  <input
+                    type="text"
+                    placeholder="Ex.: Iderval"
+                    value={profileDraft.ownerName}
+                    onChange={(e) => setProfileDraft((p) => ({ ...p, ownerName: e.target.value }))}
+                    className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`}
+                    required
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className={`text-[11px] ${t.muted}`}>Sexo</label>
+                  <select
+                    value={profileDraft.gender}
+                    onChange={(e) => setProfileDraft((p) => ({ ...p, gender: e.target.value }))}
+                    className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`}
+                  >
+                    <option value="">Selecione...</option>
+                    <option value="Masculino">Masculino</option>
+                    <option value="Feminino">Feminino</option>
+                  </select>
+                </div>
+                <div>
+                  <label className={`text-[11px] ${t.muted}`}>Idade</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="120"
+                    placeholder="Ex.: 35"
+                    value={profileDraft.age}
+                    onChange={(e) => setProfileDraft((p) => ({ ...p, age: e.target.value }))}
+                    className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs tabular-nums ${t.input}`}
+                  />
+                </div>
+              </div>
             </div>
 
             <div className={`p-4 rounded-2xl border space-y-3 ${t.surface}`}>
@@ -1423,26 +1491,67 @@ export default function App() {
                 <ShieldCheck className={`w-4 h-4 shrink-0 mt-0.5 ${t.emeraldText}`} />
                 <div className="text-xs space-y-1">
                   <p className="font-semibold">Privacidade e Nuvem</p>
-                  <p className={t.muted}>Seus dados ficam protegidos na sua conta. Se você mandar o link para outra pessoa, ela cria a própria conta separada e <strong>nunca vê suas informações</strong>.</p>
+                  <p className={t.muted}>Seus dados ficam protegidos na sua conta. Quem abrir o link do aplicativo em outro celular cria uma conta própria e <strong>nunca vê suas informações</strong>.</p>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => updateSettings({ usageMode: "individual" })} className={`py-2 px-3 rounded-xl border text-xs font-medium ${!isSharedMode ? t.pillActive : t.pillInactive}`}>Uso Individual</button>
-                <button type="button" onClick={() => updateSettings({ usageMode: "shared" })} className={`py-2 px-3 rounded-xl border text-xs font-medium ${isSharedMode ? t.pillActive : t.pillInactive}`}>Modo Casal</button>
+                <button type="button" onClick={() => setProfileDraft((p) => ({ ...p, usageMode: "individual" }))} className={`py-2 px-3 rounded-xl border text-xs font-medium ${profileDraft.usageMode === "individual" ? t.pillActive : t.pillInactive}`}>Uso Individual</button>
+                <button type="button" onClick={() => setProfileDraft((p) => ({ ...p, usageMode: "shared" }))} className={`py-2 px-3 rounded-xl border text-xs font-medium ${profileDraft.usageMode === "shared" ? t.pillActive : t.pillInactive}`}>Modo Casal</button>
               </div>
               <button type="button" onClick={() => { navigator.clipboard?.writeText(`${window.location.origin}${window.location.pathname}`); setCopiedAppLink(true); setTimeout(() => setCopiedAppLink(false), 2500); showToast("Link do aplicativo copiado!"); }} className={`w-full py-2 px-3 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 ${t.card}`}>
                 {copiedAppLink ? <><Check className={`w-3.5 h-3.5 ${t.emeraldText}`} /><span>Link copiado!</span></> : <><Share2 className="w-3.5 h-3.5" /><span>Compartilhar link do aplicativo</span></>}
               </button>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <button
+              type="submit"
+              disabled={savingProfile}
+              className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-bold text-xs flex items-center justify-center gap-2 transition disabled:opacity-60"
+            >
+              {savingProfile && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>Salvar Configurações</span>
+            </button>
+
+            <div className="flex flex-wrap justify-between gap-2 pt-1">
               <button type="button" onClick={() => { seedExampleToCloud(); setSettingsOpen(false); }} className={`px-3 py-2 rounded-xl border text-xs ${t.surface}`}>Preencher exemplos</button>
-              <button type="button" onClick={() => { clearAllCloudData(); setSettingsOpen(false); }} className={`px-3 py-2 rounded-xl border text-xs ${t.surface} ${t.roseText}`}>Zerar lançamentos</button>
+              <button type="button" onClick={() => setConfirmClearOpen(true)} className={`px-3 py-2 rounded-xl border border-rose-500/30 text-xs ${t.surface} ${t.roseText}`}>Zerar lançamentos</button>
             </div>
 
             <div className={`pt-4 border-t text-center space-y-1 ${t.divider}`}>
               <p className="text-xs font-semibold">FinanSync</p>
               <p className={`text-xs ${t.emeraldText} font-medium`}>Criado e desenvolvido por Iderval Lemos</p>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {confirmClearOpen && (
+        <div className="no-print fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className={`w-full max-w-sm border border-rose-500/30 rounded-2xl p-5 space-y-4 ${t.card}`}>
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 rounded-xl bg-rose-500/15 text-rose-400">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <h3 className="text-sm font-bold">Zerar todos os lançamentos?</h3>
+            </div>
+            <p className={`text-xs ${t.muted}`}>
+              Tem certeza que deseja zerar seus lançamentos? <strong>Não será possível recuperá-los</strong> depois de confirmar.
+            </p>
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setConfirmClearOpen(false)}
+                className={`py-2.5 rounded-xl border text-xs font-semibold ${t.surface}`}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={confirmClearAllCloudData}
+                className="py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold"
+              >
+                Sim, zerar tudo
+              </button>
             </div>
           </div>
         </div>
