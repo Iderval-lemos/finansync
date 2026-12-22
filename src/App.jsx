@@ -153,6 +153,22 @@ function getThemeTokens(isDark) {
       };
 }
 
+async function sendAppNotification(title, body) {
+  if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+  try {
+    if (navigator.serviceWorker) {
+      const reg = await navigator.serviceWorker.ready;
+      if (reg && reg.showNotification) {
+        await reg.showNotification(title, { body, tag: "finansync-due" });
+        return;
+      }
+    }
+    new Notification(title, { body });
+  } catch {
+    // Silencioso caso bloqueado
+  }
+}
+
 export default function App() {
   const now = new Date();
   const [session, setSession] = useState(null);
@@ -202,6 +218,7 @@ export default function App() {
   const [quickModalOpen, setQuickModalOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+  const [pushHelpOpen, setPushHelpOpen] = useState(false);
   const [editingTx, setEditingTx] = useState(null);
   const [historyTx, setHistoryTx] = useState(null);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -212,9 +229,21 @@ export default function App() {
   const fileInputRef = useRef(null);
 
   const [form, setForm] = useState({
-    kind: "variable", description: "", amount: "", status: "Pago", category: "Mercado",
-    paymentMethod: "Pix", installmentLabel: "", dueDay: String(now.getDate()),
-    recurrence: "Mensal", visibility: "shared", splitMode: "50_50", splitAuthorPct: 50
+    kind: "variable",
+    description: "",
+    amount: "",
+    status: "Pago",
+    category: "Mercado",
+    paymentMethod: "Pix",
+    installmentLabel: "",
+    dueDay: String(now.getDate()),
+    recurrence: "Mensal",
+    visibility: "shared",
+    splitMode: "50_50",
+    splitAuthorPct: 50,
+    startMonth: now.getMonth(),
+    startYear: now.getFullYear(),
+    repeatMonths: 1
   });
 
   const [planForm, setPlanForm] = useState({
@@ -225,6 +254,13 @@ export default function App() {
   const isDark = activeTheme === "dark" || (activeTheme === "system" && systemPrefersDark);
   const t = useMemo(() => getThemeTokens(isDark), [isDark]);
   const isSharedMode = settings.usageMode === "shared";
+
+  const availableYears = useMemo(() => {
+    const base = now.getFullYear();
+    const set = new Set([base - 1, base, base + 1, base + 2, base + 3, base + 4, base + 5]);
+    transactions.forEach((tx) => set.add(Number(tx.year)));
+    return Array.from(set).sort((a, b) => a - b);
+  }, [transactions]);
 
   function showToast(msg) {
     setToast(msg);
@@ -404,26 +440,35 @@ export default function App() {
         ? `${first.description} (${formatMoney(first.amount)}) — ${first.urgency}`
         : `Você tem ${upcomingBills.length} contas vencendo em breve ou atrasadas (${first.description} e outras).`;
 
-    try {
-      new Notification("FinanSync — Aviso de Vencimento", { body });
-      localStorage.setItem(storageKey, "1");
-    } catch {
-      // Silencioso caso exija SW
-    }
+    sendAppNotification("FinanSync — Aviso de Vencimento", body);
+    localStorage.setItem(storageKey, "1");
   }, [upcomingBills]);
 
-  function requestPushPermission() {
+  async function requestPushPermission() {
     if (typeof Notification === "undefined") {
-      showToast("Este navegador não suporta notificações.");
+      setPushHelpOpen(true);
       return;
     }
-    Notification.requestPermission().then((perm) => {
+    if (Notification.permission === "denied") {
+      setPushHelpOpen(true);
+      return;
+    }
+    if (Notification.permission === "granted") {
+      await sendAppNotification("FinanSync", "Os avisos já estão ativos neste aparelho!");
+      showToast("Avisos já estão ativados neste aparelho!");
+      return;
+    }
+    try {
+      const perm = await Notification.requestPermission();
       if (perm === "granted") {
-        showToast("Avisos de vencimento ativados neste aparelho!");
+        await sendAppNotification("FinanSync", "Avisos de vencimento ativados!");
+        showToast("Avisos ativados com sucesso!");
       } else {
-        showToast("Permissão de notificação negada no navegador.");
+        setPushHelpOpen(true);
       }
-    });
+    } catch {
+      setPushHelpOpen(true);
+    }
   }
 
   async function handleAuthSubmit(e) {
@@ -578,14 +623,21 @@ export default function App() {
   function openNewModal(defaultKind = "variable") {
     setEditingTx(null);
     setForm({
-      kind: defaultKind, description: "", amount: "",
+      kind: defaultKind,
+      description: "",
+      amount: "",
       status: defaultKind === "income" ? "Recebido" : defaultKind === "fixed" ? "Pendente" : "Pago",
       category: defaultKind === "income" ? "Renda" : defaultKind === "fixed" ? "Moradia" : "Mercado",
-      paymentMethod: "Pix", installmentLabel: "", dueDay: String(new Date().getDate()),
-      recurrence: defaultKind === "fixed" ? "Mensal" : "Única",
+      paymentMethod: "Pix",
+      installmentLabel: "",
+      dueDay: String(new Date().getDate()),
+      recurrence: "Mensal",
       visibility: isSharedMode ? "shared" : "private",
       splitMode: isSharedMode ? "50_50" : "author_100",
-      splitAuthorPct: isSharedMode ? 50 : 100
+      splitAuthorPct: isSharedMode ? 50 : 100,
+      startMonth: selectedMonth,
+      startYear: selectedYear,
+      repeatMonths: defaultKind === "fixed" ? 12 : 1
     });
     setQuickModalOpen(true);
   }
@@ -593,11 +645,21 @@ export default function App() {
   function openEditModal(tx) {
     setEditingTx(tx);
     setForm({
-      kind: tx.kind, description: tx.description, amount: String(tx.amount), status: tx.status,
-      category: tx.category || "Outros", paymentMethod: tx.paymentMethod || "Pix",
-      installmentLabel: tx.installmentLabel || "", dueDay: String(tx.dueDay || 10),
-      recurrence: tx.recurrence || "Mensal", visibility: tx.visibility || "shared",
-      splitMode: tx.splitMode || "50_50", splitAuthorPct: tx.splitAuthorPct ?? 50
+      kind: tx.kind,
+      description: tx.description,
+      amount: String(tx.amount),
+      status: tx.status,
+      category: tx.category || "Outros",
+      paymentMethod: tx.paymentMethod || "Pix",
+      installmentLabel: tx.installmentLabel || "",
+      dueDay: String(tx.dueDay || 10),
+      recurrence: tx.recurrence || "Mensal",
+      visibility: tx.visibility || "shared",
+      splitMode: tx.splitMode || "50_50",
+      splitAuthorPct: tx.splitAuthorPct ?? 50,
+      startMonth: tx.month,
+      startYear: tx.year,
+      repeatMonths: 1
     });
     setQuickModalOpen(true);
   }
@@ -616,6 +678,8 @@ export default function App() {
       const updated = {
         ...editingTx,
         ...form,
+        year: Number(form.startYear),
+        month: Number(form.startMonth),
         amount: numericAmount,
         dueDay: Number(form.dueDay) || 10,
         updatedAt: nowIso,
@@ -631,29 +695,69 @@ export default function App() {
         setSyncQueue(enqueueSyncMutation({ type: "UPSERT_TX", payload: dbRow }));
       }
     } else {
-      const created = {
-        id: uuidv4(),
-        year: selectedYear,
-        month: selectedMonth,
-        ...form,
-        amount: numericAmount,
-        dueDay: Number(form.dueDay) || 10,
-        authorId: currentUser.id,
-        authorName: currentUser.name,
-        createdAt: nowIso,
-        updatedAt: nowIso,
-        history: [{ at: nowIso, by: currentUser.name, action: "Criado", detail: form.status }]
-      };
-      setTransactions((prev) => [created, ...prev]);
-      const dbRow = mapTxToDb(created, workspace.id, currentUser.id);
+      const count = Math.max(1, Math.min(60, Number(form.repeatMonths) || 1));
+      const baseMonth = Number(form.startMonth);
+      const baseYear = Number(form.startYear);
+      const createdList = [];
+
+      for (let i = 0; i < count; i++) {
+        const totalMonths = baseYear * 12 + baseMonth + i;
+        const targetYear = Math.floor(totalMonths / 12);
+        const targetMonth = totalMonths % 12;
+
+        // Meses futuros entram automaticamente como Pendente (despesas) ou Previsto (ganhos)
+        const monthStatus =
+          i === 0
+            ? form.status
+            : form.kind === "income"
+              ? "Previsto"
+              : "Pendente";
+
+        const autoInstallment =
+          count > 1 && form.kind === "variable" && !form.installmentLabel
+            ? `${i + 1}/${count}`
+            : form.installmentLabel;
+
+        createdList.push({
+          id: uuidv4(),
+          year: targetYear,
+          month: targetMonth,
+          kind: form.kind,
+          description: form.description.trim(),
+          amount: numericAmount,
+          status: monthStatus,
+          category: form.category,
+          paymentMethod: form.paymentMethod,
+          installmentLabel: autoInstallment,
+          dueDay: Number(form.dueDay) || 10,
+          recurrence: count > 1 ? "Mensal" : form.recurrence,
+          visibility: form.visibility,
+          splitMode: form.splitMode,
+          splitAuthorPct: form.splitAuthorPct,
+          authorId: currentUser.id,
+          authorName: currentUser.name,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+          history: [{ at: nowIso, by: currentUser.name, action: "Criado", detail: `${monthStatus}${count > 1 ? ` (${i + 1}/${count} meses)` : ""}` }]
+        });
+      }
+
+      setTransactions((prev) => [...createdList, ...prev]);
+      const dbRows = createdList.map((tx) => mapTxToDb(tx, workspace.id, currentUser.id));
+
       if (isOnline) {
-        const { error } = await supabase.from("transactions").insert(dbRow);
+        const { error } = await supabase.from("transactions").insert(dbRows);
         if (error) showToast("Erro ao salvar na nuvem: " + error.message);
-        else showToast("Salvo na nuvem!");
+        else showToast(count > 1 ? `${count} meses salvos na nuvem!` : "Salvo na nuvem!");
       } else {
-        setSyncQueue(enqueueSyncMutation({ type: "UPSERT_TX", payload: dbRow }));
+        let q = syncQueue;
+        dbRows.forEach((row) => { q = enqueueSyncMutation({ type: "UPSERT_TX", payload: row }); });
+        setSyncQueue(q);
         showToast("Sem internet — salvo na fila para enviar.");
       }
+
+      setSelectedMonth(baseMonth);
+      setSelectedYear(baseYear);
     }
     setQuickModalOpen(false);
   }
@@ -898,6 +1002,15 @@ export default function App() {
 
           <div className="flex items-center gap-2 shrink-0">
             <button
+              onClick={() => openNewModal("variable")}
+              aria-label="Novo Lançamento"
+              className="flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-semibold text-xs px-3 py-2 rounded-xl transition"
+            >
+              <Plus className="w-4 h-4" />
+              <span className="hidden sm:inline">Novo Lançamento</span>
+            </button>
+
+            <button
               onClick={() => setNotifOpen((o) => !o)}
               aria-label="Notificações"
               className={`p-2 rounded-xl border relative transition ${t.card}`}
@@ -919,14 +1032,6 @@ export default function App() {
               className={`p-2 rounded-xl border transition ${t.card}`}
             >
               <Settings className="w-4 h-4" />
-            </button>
-
-            <button
-              onClick={() => openNewModal("variable")}
-              className="hidden md:flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-semibold text-xs px-3.5 py-2 rounded-xl transition"
-            >
-              <Plus className="w-4 h-4" />
-              Novo Lançamento
             </button>
           </div>
         </div>
@@ -958,7 +1063,7 @@ export default function App() {
               onChange={(e) => setSelectedYear(Number(e.target.value))}
               className={`border rounded-lg px-2 py-1 text-xs font-semibold tabular-nums ${t.card}`}
             >
-              {[now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1].map((y) => (
+              {availableYears.map((y) => (
                 <option key={y} value={y}>{y}</option>
               ))}
             </select>
@@ -1048,7 +1153,7 @@ export default function App() {
           <div className={`border rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 ${t.card}`}>
             <div className="text-xs">
               <p className="font-semibold">Sua conta na nuvem está pronta e zerada!</p>
-              <p className={t.muted}>Toque no botão + para fazer seu primeiro lançamento ou preencha exemplos para testar.</p>
+              <p className={t.muted}>Toque no botão + no topo para fazer seu primeiro lançamento ou preencha exemplos para testar.</p>
             </div>
             <button
               onClick={seedExampleToCloud}
@@ -1401,10 +1506,7 @@ export default function App() {
         )}
       </main>
 
-      <button onClick={() => openNewModal("variable")} className="no-print fixed bottom-20 md:bottom-6 right-5 z-40 px-4 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-bold shadow-2xl flex items-center gap-2">
-        <Plus className="w-5 h-5" /><span className="text-xs hidden sm:inline">Lançar</span>
-      </button>
-
+      {/* Navegação Inferior Mobile Limpa (sem botão flutuante cobrindo a tela!) */}
       <nav className={`no-print md:hidden fixed bottom-0 inset-x-0 z-30 backdrop-blur-md border-t flex justify-around py-2 ${t.navMobile}`}>
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -1418,6 +1520,26 @@ export default function App() {
         })}
       </nav>
 
+      {/* Modal Ajuda para Permissões de Notificação */}
+      {pushHelpOpen && (
+        <div className="no-print fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className={`w-full max-w-sm border rounded-2xl p-5 space-y-3 ${t.card}`}>
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold flex items-center gap-2"><Bell className={`w-4 h-4 ${t.amberText}`} />Como ativar os avisos</h3>
+              <button onClick={() => setPushHelpOpen(false)} className={t.muted}><X className="w-4 h-4" /></button>
+            </div>
+            <div className={`text-xs space-y-2 ${t.muted}`}>
+              <p>O navegador bloqueou as notificações anteriormente ou ainda não permite neste modo.</p>
+              <p><strong>No Android (Chrome):</strong> toque no ícone ao lado do endereço do site lá em cima → <strong>Permissões</strong> → <strong>Notificações</strong> → marque <strong>Permitir</strong>.</p>
+              <p><strong>No iPhone:</strong> instale pela opção <em>Adicionar à Tela de Início</em> no Safari e libere nos Ajustes do iPhone.</p>
+              <p className={t.emeraldText}>Mesmo sem isso, o Sininho (🔔) e o alerta no topo continuam avisando 3 dias antes!</p>
+            </div>
+            <button onClick={() => setPushHelpOpen(false)} className="w-full py-2.5 rounded-xl bg-emerald-500 text-[#0F1412] font-bold text-xs">Entendi</button>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Configurações */}
       {settingsOpen && (
         <div className="no-print fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
           <form onSubmit={handleSaveSettings} className={`w-full sm:max-w-lg border rounded-t-3xl sm:rounded-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto ${t.card}`}>
@@ -1450,22 +1572,11 @@ export default function App() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-3">
                   <label className={`text-[11px] ${t.muted}`}>Seu Nome</label>
-                  <input
-                    type="text"
-                    placeholder="Ex.: Iderval"
-                    value={profileDraft.ownerName}
-                    onChange={(e) => setProfileDraft((p) => ({ ...p, ownerName: e.target.value }))}
-                    className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`}
-                    required
-                  />
+                  <input type="text" placeholder="Ex.: Iderval" value={profileDraft.ownerName} onChange={(e) => setProfileDraft((p) => ({ ...p, ownerName: e.target.value }))} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`} required />
                 </div>
                 <div className="sm:col-span-2">
                   <label className={`text-[11px] ${t.muted}`}>Sexo</label>
-                  <select
-                    value={profileDraft.gender}
-                    onChange={(e) => setProfileDraft((p) => ({ ...p, gender: e.target.value }))}
-                    className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`}
-                  >
+                  <select value={profileDraft.gender} onChange={(e) => setProfileDraft((p) => ({ ...p, gender: e.target.value }))} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`}>
                     <option value="">Selecione...</option>
                     <option value="Masculino">Masculino</option>
                     <option value="Feminino">Feminino</option>
@@ -1473,15 +1584,7 @@ export default function App() {
                 </div>
                 <div>
                   <label className={`text-[11px] ${t.muted}`}>Idade</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="120"
-                    placeholder="Ex.: 35"
-                    value={profileDraft.age}
-                    onChange={(e) => setProfileDraft((p) => ({ ...p, age: e.target.value }))}
-                    className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs tabular-nums ${t.input}`}
-                  />
+                  <input type="number" min="1" max="120" placeholder="Ex.: 35" value={profileDraft.age} onChange={(e) => setProfileDraft((p) => ({ ...p, age: e.target.value }))} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs tabular-nums ${t.input}`} />
                 </div>
               </div>
             </div>
@@ -1503,11 +1606,7 @@ export default function App() {
               </button>
             </div>
 
-            <button
-              type="submit"
-              disabled={savingProfile}
-              className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-bold text-xs flex items-center justify-center gap-2 transition disabled:opacity-60"
-            >
+            <button type="submit" disabled={savingProfile} className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-bold text-xs flex items-center justify-center gap-2 transition disabled:opacity-60">
               {savingProfile && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>Salvar Configurações</span>
             </button>
@@ -1529,55 +1628,114 @@ export default function App() {
         <div className="no-print fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
           <div className={`w-full max-w-sm border border-rose-500/30 rounded-2xl p-5 space-y-4 ${t.card}`}>
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-rose-500/15 text-rose-400">
-                <AlertTriangle className="w-5 h-5" />
-              </div>
+              <div className="p-2 rounded-xl bg-rose-500/15 text-rose-400"><AlertTriangle className="w-5 h-5" /></div>
               <h3 className="text-sm font-bold">Zerar todos os lançamentos?</h3>
             </div>
-            <p className={`text-xs ${t.muted}`}>
-              Tem certeza que deseja zerar seus lançamentos? <strong>Não será possível recuperá-los</strong> depois de confirmar.
-            </p>
+            <p className={`text-xs ${t.muted}`}>Tem certeza que deseja zerar seus lançamentos? <strong>Não será possível recuperá-los</strong> depois de confirmar.</p>
             <div className="grid grid-cols-2 gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setConfirmClearOpen(false)}
-                className={`py-2.5 rounded-xl border text-xs font-semibold ${t.surface}`}
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={confirmClearAllCloudData}
-                className="py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold"
-              >
-                Sim, zerar tudo
-              </button>
+              <button type="button" onClick={() => setConfirmClearOpen(false)} className={`py-2.5 rounded-xl border text-xs font-semibold ${t.surface}`}>Cancelar</button>
+              <button type="button" onClick={confirmClearAllCloudData} className="py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold">Sim, zerar tudo</button>
             </div>
           </div>
         </div>
       )}
 
+      {/* Modal Novo / Editar Lançamento com Mês, Ano e Quantidade de Meses */}
       {quickModalOpen && (
         <div className="no-print fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
           <form onSubmit={handleSaveTransaction} className={`w-full sm:max-w-lg border rounded-t-3xl sm:rounded-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto ${t.card}`}>
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold">{editingTx ? "Editar Lançamento" : `Novo Lançamento (${MONTHS[selectedMonth]}/${selectedYear})`}</h3>
+              <h3 className="text-sm font-bold">{editingTx ? "Editar Lançamento" : "Novo Lançamento"}</h3>
               <button type="button" onClick={() => setQuickModalOpen(false)} className={t.muted}><X className="w-5 h-5" /></button>
             </div>
+
             <div className="grid grid-cols-3 gap-2">
               {[{ id: "income", label: "Ganho" }, { id: "fixed", label: "Desp. Fixa" }, { id: "variable", label: "Desp. Variável" }].map((item) => (
-                <button key={item.id} type="button" onClick={() => setForm({ ...form, kind: item.id, status: item.id === "income" ? "Recebido" : item.id === "fixed" ? "Pendente" : "Pago" })} className={`py-2 rounded-xl text-xs font-semibold border ${form.kind === item.id ? t.pillActive : t.pillInactive}`}>{item.label}</button>
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() =>
+                    setForm((prev) => ({
+                      ...prev,
+                      kind: item.id,
+                      status: item.id === "income" ? "Recebido" : item.id === "fixed" ? "Pendente" : "Pago",
+                      repeatMonths: editingTx ? 1 : item.id === "fixed" ? 12 : 1
+                    }))
+                  }
+                  className={`py-2 rounded-xl text-xs font-semibold border ${form.kind === item.id ? t.pillActive : t.pillInactive}`}
+                >
+                  {item.label}
+                </button>
               ))}
             </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="sm:col-span-2"><label className={`text-[11px] ${t.muted}`}>Descrição</label><input type="text" placeholder="Ex.: Salário, Aluguel, Mercado..." value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`} required /></div>
-              <div><label className={`text-[11px] ${t.muted}`}>Valor (R$)</label><input type="number" step="0.01" placeholder="0,00" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs tabular-nums ${t.input}`} required /></div>
+              <div className="sm:col-span-2">
+                <label className={`text-[11px] ${t.muted}`}>Descrição</label>
+                <input type="text" placeholder="Ex.: Salário, Aluguel, Mercado..." value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`} required />
+              </div>
+
+              <div>
+                <label className={`text-[11px] ${t.muted}`}>Valor (R$)</label>
+                <input type="number" step="0.01" placeholder="0,00" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs tabular-nums ${t.input}`} required />
+              </div>
+
               <div>
                 <label className={`text-[11px] ${t.muted}`}>Status</label>
                 <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`}>
                   {form.kind === "income" ? <><option value="Recebido">Recebido</option><option value="Previsto">Previsto</option></> : <><option value="Pago">Pago</option><option value="Pendente">Pendente</option><option value="Atrasado">Atrasado</option></>}
                 </select>
               </div>
+
+              {/* Mês Inicial e Ano */}
+              <div>
+                <label className={`text-[11px] ${t.muted}`}>{editingTx ? "Mês" : "Mês Inicial"}</label>
+                <select value={form.startMonth} onChange={(e) => setForm({ ...form, startMonth: Number(e.target.value) })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`}>
+                  {MONTHS.map((m, idx) => <option key={m} value={idx}>{m}</option>)}
+                </select>
+              </div>
+
+              <div>
+                <label className={`text-[11px] ${t.muted}`}>Ano</label>
+                <select value={form.startYear} onChange={(e) => setForm({ ...form, startYear: Number(e.target.value) })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs tabular-nums ${t.input}`}>
+                  {availableYears.map((y) => <option key={y} value={y}>{y}</option>)}
+                </select>
+              </div>
+
+              {/* Quantidade de meses para repetir */}
+              {!editingTx && (
+                <div className="sm:col-span-2 p-3 rounded-xl border space-y-2 ${t.surface}">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className={`text-[11px] font-medium ${t.muted}`}>Repetir por quantos meses?</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="60"
+                      value={form.repeatMonths}
+                      onChange={(e) => setForm({ ...form, repeatMonths: Math.max(1, Math.min(60, Number(e.target.value) || 1)) })}
+                      className={`w-20 border rounded-lg px-2 py-1 text-xs text-center tabular-nums ${t.input}`}
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[1, 3, 6, 12, 24].map((q) => (
+                      <button
+                        key={q}
+                        type="button"
+                        onClick={() => setForm({ ...form, repeatMonths: q })}
+                        className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium ${Number(form.repeatMonths) === q ? t.pillActive : t.pillInactive}`}
+                      >
+                        {q === 1 ? "Só este mês" : `${q} meses`}
+                      </button>
+                    ))}
+                  </div>
+                  {Number(form.repeatMonths) > 1 && (
+                    <p className={`text-[10px] ${t.emeraldText}`}>
+                      Será lançado automaticamente nos próximos {form.repeatMonths} meses (os próximos meses entram como {form.kind === "income" ? "Previsto" : "Pendente"}).
+                    </p>
+                  )}
+                </div>
+              )}
+
               {form.kind !== "income" && (
                 <div><label className={`text-[11px] ${t.muted}`}>Categoria</label><select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`}>{CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
               )}
