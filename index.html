@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FinanSync — Controle Financeiro</title>
+    <meta name="theme-color" content="#0F1412" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      @media print {
+        body { background: #ffffff !important; color: #111827 !important; }
+        .no-print { display: none !important; }
+        .print-card { border: 1px solid #d1d5db !important; background: #ffffff !important; color: #111827 !important; }
+      }
+    </style>
+  </head>
+  <body class="bg-[#0F1412] text-[#EFE3CF] antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
+      }
+    </script>
+  </body>
+</html>
