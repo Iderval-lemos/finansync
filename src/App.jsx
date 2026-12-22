@@ -185,6 +185,7 @@ export default function App() {
   const [workspace, setWorkspace] = useState({ id: null, name: "Minhas Finanças", inviteCode: "", members: [] });
   const [transactions, setTransactions] = useState([]);
   const [planning, setPlanning] = useState([]);
+  const [planDeposits, setPlanDeposits] = useState({});
   const [closures, setClosures] = useState([]);
   const [activities, setActivities] = useState([]);
   const [budgets, setBudgets] = useState({
@@ -549,6 +550,8 @@ export default function App() {
     [visibleTransactions, selectedYear, selectedMonth]
   );
 
+  const monthBills = useMemo(() => monthTransactions.filter((tx) => tx.kind !== "income").sort((a, b) => (a.status === "Pago" && b.status !== "Pago" ? 1 : a.status !== "Pago" && b.status === "Pago" ? -1 : Number(a.dueDay || 31) - Number(b.dueDay || 31))), [monthTransactions]);
+
   const prevMonthInfo = useMemo(() => {
     const pm = selectedMonth === 0 ? 11 : selectedMonth - 1;
     const py = selectedMonth === 0 ? selectedYear - 1 : selectedYear;
@@ -911,9 +914,9 @@ export default function App() {
     return base;
   }, [isSharedMode, activities.length]);
 
-  const incomeDelta = computePctDelta(monthSummary.incomeRealized, prevMonthInfo.summary.incomeRealized);
+  const incomeDelta = computePctDelta(monthSummary.incomePlanned, prevMonthInfo.summary.incomePlanned);
   const expenseDelta = computePctDelta(monthSummary.totalExpensesRealized, prevMonthInfo.summary.totalExpensesRealized);
-  const balanceDelta = computePctDelta(monthSummary.balanceRealized, prevMonthInfo.summary.balanceRealized);
+  const balanceDelta = computePctDelta(monthSummary.balanceProjected, prevMonthInfo.summary.balanceProjected);
 
   if (authLoading) {
     return (
@@ -1218,22 +1221,20 @@ export default function App() {
             <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               <div className={`border rounded-2xl p-5 space-y-3 ${t.card}`}>
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold flex items-center gap-2"><AlertTriangle className={`w-4 h-4 ${t.amberText}`} />Vencimentos (3 dias)</h3>
-                  <span className={`text-xs ${t.muted}`}>{upcomingBills.length} alerta(s)</span>
+                  <h3 className="text-sm font-semibold flex items-center gap-2"><Receipt className={`w-4 h-4 ${t.amberText}`} />Contas de {MONTHS[selectedMonth]}/{selectedYear}</h3>
+                  <button onClick={() => setActiveTab("transactions")} className={`text-xs hover:underline ${t.emeraldText}`}>Ver todas</button>
                 </div>
-                {upcomingBills.length === 0 ? (
-                  <p className={`text-xs py-4 ${t.emeraldText}`}>Nenhuma conta vencendo nos próximos 3 dias.</p>
-                ) : (
-                  <div className="space-y-2">
-                    {upcomingBills.slice(0, 5).map((tx) => (
+                {monthBills.length === 0 ? <p className={`text-xs py-4 ${t.faint}`}>Nenhuma despesa lançada neste mês.</p> : (
+                  <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                    {monthBills.map((tx) => (
                       <div key={tx.id} className={`flex items-center justify-between p-2.5 rounded-xl border text-xs ${t.surface}`}>
-                        <div>
-                          <p className="font-medium">{tx.description}</p>
-                          <p className={`text-[11px] ${tx.daysLeft < 0 ? t.roseText : t.amberText}`}>{tx.urgency}</p>
+                        <div className="min-w-0 pr-2">
+                          <p className="font-medium truncate">{tx.description}</p>
+                          <p className={`text-[11px] ${tx.status === "Pago" ? t.emeraldText : tx.status === "Atrasado" ? t.roseText : t.amberText}`}>{tx.kind === "fixed" ? "Fixa" : "Variável"} • Dia {tx.dueDay} • {tx.status}</p>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 shrink-0">
                           <span className="font-semibold tabular-nums">{formatMoney(tx.amount)}</span>
-                          <button onClick={() => toggleTransactionPaid(tx)} className={`px-2 py-1 rounded-lg bg-emerald-500/15 ${t.emeraldText}`}>Pagar</button>
+                          <button onClick={() => toggleTransactionPaid(tx)} className={`px-2 py-1 rounded-lg text-[11px] font-medium ${tx.status === "Pago" ? `bg-emerald-500/15 ${t.emeraldText}` : `bg-amber-500/15 ${t.amberText}`}`}>{tx.status === "Pago" ? "Pago ✓" : "Pagar"}</button>
                         </div>
                       </div>
                     ))}
@@ -1442,6 +1443,7 @@ export default function App() {
                 {planning.map((item) => {
                   const pct = Math.min(100, (Number(item.current) / Math.max(1, Number(item.target))) * 100);
                   const isDebt = item.kind === "debt";
+                  const customVal = planDeposits[item.id] || "";
                   return (
                     <div key={item.id} className={`border rounded-2xl p-5 space-y-3 ${t.card}`}>
                       <div className="flex items-start justify-between">
@@ -1455,9 +1457,19 @@ export default function App() {
                         <div className="flex justify-between text-xs tabular-nums"><span>{formatMoney(item.current)}</span><span className={t.muted}>{formatMoney(item.target)}</span></div>
                         <div className={`h-2 rounded-full overflow-hidden ${isDark ? "bg-[#1B2420]" : "bg-slate-200"}`}><div className={`h-full rounded-full ${isDebt ? "bg-rose-400" : "bg-emerald-500"}`} style={{ width: `${pct}%` }} /></div>
                       </div>
-                      <div className="flex gap-2">
-                        <button onClick={() => handleAllocateSurplus(item.id, Math.max(0, monthSummary.balanceRealized * 0.25))} className={`flex-1 py-1.5 rounded-lg border text-[11px] font-medium ${t.surface} ${t.emeraldText}`}>Aportar 25% sobra</button>
-                        <button onClick={() => handleAllocateSurplus(item.id, 500)} className={`px-3 py-1.5 rounded-lg border text-xs ${t.surface}`}>+R$ 500</button>
+                      <div className="space-y-2 pt-1">
+                        <div className="flex flex-wrap gap-1.5">
+                          {[50, 100, 200, 500, 1000].map((val) => (
+                            <button key={val} type="button" onClick={() => handleAllocateSurplus(item.id, val)} className={`px-2 py-1 rounded-lg border text-[11px] font-medium tabular-nums ${t.surface} hover:border-emerald-500/50`}>+R$ {val === 1000 ? "1.000" : val}</button>
+                          ))}
+                        </div>
+                        <div className="flex gap-2">
+                          <input type="number" step="0.01" min="0.01" placeholder="Outro valor (R$)" value={customVal} onChange={(e) => setPlanDeposits((prev) => ({ ...prev, [item.id]: e.target.value }))} className={`flex-1 min-w-0 border rounded-lg px-2.5 py-1.5 text-xs tabular-nums ${t.input}`} />
+                          <button type="button" onClick={() => { const v = parseFloat(String(customVal).replace(",", ".")) || 0; if (v <= 0) { showToast("Digite um valor maior que zero."); return; } handleAllocateSurplus(item.id, v); setPlanDeposits((prev) => ({ ...prev, [item.id]: "" })); }} className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-semibold text-xs shrink-0">Aportar</button>
+                        </div>
+                        {monthSummary.balanceProjected > 0 && (
+                          <button type="button" onClick={() => handleAllocateSurplus(item.id, monthSummary.balanceProjected * 0.25)} className={`w-full py-1.5 rounded-lg border text-[11px] font-medium ${t.surface} ${t.emeraldText}`}>Aportar 25% da sobra ({formatMoney(monthSummary.balanceProjected * 0.25)})</button>
+                        )}
                       </div>
                     </div>
                   );
