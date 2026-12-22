@@ -1,2 +1,0 @@
-# finansync
-Aplicativo Controle Financeiro ! 
