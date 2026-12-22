@@ -1176,6 +1176,51 @@ export default function App() {
               <KPICard title="Balanço do Mês" value={formatMoney(monthSummary.balanceRealized)} subtitle={`Projeção: ${formatMoney(monthSummary.balanceProjected)}`} delta={balanceDelta} tone={monthSummary.balanceRealized >= 0 ? "emerald" : "rose"} icon={Wallet} t={t} />
             </section>
 
+            <section className={`border rounded-2xl p-5 space-y-4 ${t.card}`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-semibold">Projeção de Gastos do Mês ({MONTHS[selectedMonth]}/{selectedYear})</h2>
+                  <p className={`text-xs ${t.muted}`}>Resumo do que já foi pago e do total entre despesas fixas e variáveis</p>
+                </div>
+                <div className="text-right">
+                  <span className={`text-[11px] ${t.muted}`}>Total de Gastos Previsto</span>
+                  <p className={`text-lg font-bold tabular-nums ${t.roseText}`}>{formatMoney(monthSummary.totalExpensesPlanned)}</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                <div className={`p-3 rounded-xl border ${t.surface}`}>
+                  <span className={t.muted}>Já foi gasto (Pago)</span>
+                  <p className={`text-base font-bold tabular-nums mt-0.5 ${t.emeraldText}`}>{formatMoney(monthSummary.totalExpensesRealized)}</p>
+                </div>
+                <div className={`p-3 rounded-xl border ${t.surface}`}>
+                  <span className={t.muted}>Falta pagar (Pendente)</span>
+                  <p className={`text-base font-bold tabular-nums mt-0.5 ${t.amberText}`}>{formatMoney(Math.max(0, monthSummary.totalExpensesPlanned - monthSummary.totalExpensesRealized))}</p>
+                </div>
+                <div className={`p-3 rounded-xl border ${t.surface}`}>
+                  <span className={t.muted}>Total Despesas Fixas</span>
+                  <p className={`text-base font-bold tabular-nums mt-0.5 ${t.amberText}`}>{formatMoney(monthSummary.fixedPlanned)}</p>
+                  <span className={`text-[10px] ${t.faint}`}>Pago: {formatMoney(monthSummary.fixedRealized)}</span>
+                </div>
+                <div className={`p-3 rounded-xl border ${t.surface}`}>
+                  <span className={t.muted}>Total Despesas Variáveis</span>
+                  <p className={`text-base font-bold tabular-nums mt-0.5 ${t.roseText}`}>{formatMoney(monthSummary.variablePlanned)}</p>
+                  <span className={`text-[10px] ${t.faint}`}>Pago: {formatMoney(monthSummary.variableRealized)}</span>
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <div className="flex justify-between text-[11px] tabular-nums">
+                  <span className={t.muted}>Proporção Fixas vs. Variáveis</span>
+                  <span className={t.muted}>
+                    Fixas {monthSummary.totalExpensesPlanned > 0 ? ((monthSummary.fixedPlanned / monthSummary.totalExpensesPlanned) * 100).toFixed(0) : 0}% • Variáveis {monthSummary.totalExpensesPlanned > 0 ? ((monthSummary.variablePlanned / monthSummary.totalExpensesPlanned) * 100).toFixed(0) : 0}%
+                  </span>
+                </div>
+                <div className={`h-2.5 w-full rounded-full overflow-hidden flex ${isDark ? "bg-[#1B2420]" : "bg-slate-200"}`}>
+                  <div className="h-full bg-amber-400" style={{ width: `${monthSummary.totalExpensesPlanned > 0 ? (monthSummary.fixedPlanned / monthSummary.totalExpensesPlanned) * 100 : 0}%` }} />
+                  <div className="h-full bg-rose-500" style={{ width: `${monthSummary.totalExpensesPlanned > 0 ? (monthSummary.variablePlanned / monthSummary.totalExpensesPlanned) * 100 : 0}%` }} />
+                </div>
+              </div>
+            </section>
+
             <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               <div className={`lg:col-span-2 border rounded-2xl p-5 ${t.card}`}>
                 <h2 className="text-sm font-semibold">Evolução Mensal ({selectedYear})</h2>
