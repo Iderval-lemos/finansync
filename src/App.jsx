@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -68,6 +68,8 @@ import {
 } from "./lib/supabaseClient";
 import { BankLogo, CategoryIcon, NiceSelect, YearPicker, FireworksOverlay, GlobalStyles, CREDIT_CARDS } from "./components/UiKit";
 import { CalendarModal } from "./components/CalendarModal";
+import { AnnualSummaryCard, CategoryLimitsModal, SeriesDeleteModal } from "./components/ModalsAndWidgets";
+const CardsTab = React.lazy(() => import("./components/CardsTab"));
 
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const formatMoney = (v) => brl.format(Number(v || 0));
@@ -215,6 +217,10 @@ export default function App() {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [tabDir, setTabDir] = useState("right");
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [catLimitsOpen, setCatLimitsOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [applyEditToSeries, setApplyEditToSeries] = useState(false);
+  const backupInputRef = useRef(null);
   const [navPill, setNavPill] = useState({ left: 0, width: 0, ready: false });
   const navRefs = useRef({});
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
@@ -604,6 +610,9 @@ export default function App() {
   }, [visibleTransactions, selectedYear, selectedMonth]);
 
   const monthSummary = useMemo(() => summarizeMonth(monthTransactions), [monthTransactions]);
+  const yearSummary = useMemo(() => summarizeMonth(visibleTransactions.filter((tx) => tx.year === selectedYear)), [visibleTransactions, selectedYear]);
+  const cardLimits = useMemo(() => budgets.__cardLimits || {}, [budgets]);
+  const categoryBudgets = useMemo(() => Object.fromEntries(Object.entries(budgets).filter(([k]) => k !== "__cardLimits")), [budgets]);
 
   const annualSeries = useMemo(() => {
     return MONTHS.map((label, idx) => {
@@ -689,7 +698,59 @@ export default function App() {
     setQuickModalOpen(true);
   }
 
+  function findSeriesMatches(tx) {
+    if (!tx) return [];
+    const base = tx.year * 12 + tx.month;
+    return transactions.filter((x) => x.kind === tx.kind && x.authorId === tx.authorId && x.description.trim().toLowerCase() === tx.description.trim().toLowerCase() && x.year * 12 + x.month >= base);
+  }
+
+  async function saveAllBudgets(nextCats, nextCards) {
+    const merged = { ...nextCats, __cardLimits: nextCards };
+    setBudgets(merged);
+    if (session?.user) await saveUserProfileAndPrefs(session.user.id, workspace.id, settings, merged);
+    showToast("Limites salvos na nuvem!");
+  }
+
+  function handleDownloadBackup() {
+    const data = { exportedAt: new Date().toISOString(), workspace, settings, budgets, transactions, planning, closures };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `finansync-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("Backup completo baixado!");
+  }
+
+  function handleRestoreBackup(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async (ev) => {
+      try {
+        const d = JSON.parse(String(ev.target?.result || "{}"));
+        if (Array.isArray(d.transactions) && d.transactions.length > 0) {
+          const rows = d.transactions.map((tx) => ({ ...tx, id: uuidv4(), authorId: currentUser.id, authorName: currentUser.name }));
+          setTransactions((p) => [...rows, ...p]);
+          await supabase.from("transactions").insert(rows.map((tx) => mapTxToDb(tx, workspace.id, currentUser.id)));
+        }
+        if (Array.isArray(d.planning) && d.planning.length > 0) {
+          const pRows = d.planning.map((p) => ({ ...p, id: uuidv4(), authorId: currentUser.id }));
+          setPlanning((p) => [...pRows, ...p]);
+          await supabase.from("planning_items").insert(pRows.map((p) => mapPlanToDb(p, workspace.id, currentUser.id)));
+        }
+        showToast("Backup restaurado para a nuvem!");
+      } catch {
+        showToast("Arquivo de backup inválido.");
+      }
+    };
+    reader.readAsText(file, "UTF-8");
+    e.target.value = "";
+  }
+
   function openEditModal(tx) {
+    setApplyEditToSeries(false);
     setEditingTx(tx);
     setForm({
       kind: tx.kind,
@@ -722,24 +783,36 @@ export default function App() {
     const nowIso = new Date().toISOString();
 
     if (editingTx) {
-      const updated = {
-        ...editingTx,
-        ...form,
-        year: Number(form.startYear),
-        month: Number(form.startMonth),
-        amount: numericAmount,
-        dueDay: Number(form.dueDay) || 10,
-        updatedAt: nowIso,
-        history: [...(editingTx.history || []), { at: nowIso, by: currentUser.name, action: "Editado", detail: `${form.description} — ${formatMoney(numericAmount)} (${form.status})` }]
-      };
-      setTransactions((prev) => prev.map((item) => (item.id === editingTx.id ? updated : item)));
-      const dbRow = mapTxToDb(updated, workspace.id, currentUser.id);
+      const targets = applyEditToSeries ? findSeriesMatches(editingTx) : [editingTx];
+      const ids = targets.map((x) => x.id);
+      const updatedMap = {};
+      targets.forEach((orig) => {
+        const isOrig = orig.id === editingTx.id;
+        updatedMap[orig.id] = {
+          ...orig,
+          description: form.description.trim(),
+          amount: numericAmount,
+          category: form.category,
+          paymentMethod: form.paymentMethod,
+          dueDay: Number(form.dueDay) || 10,
+          visibility: form.visibility,
+          year: isOrig ? Number(form.startYear) : orig.year,
+          month: isOrig ? Number(form.startMonth) : orig.month,
+          status: isOrig ? form.status : orig.status,
+          updatedAt: nowIso
+        };
+      });
+      setTransactions((prev) => prev.map((item) => updatedMap[item.id] || item));
       if (isOnline) {
-        const { error } = await supabase.from("transactions").update(dbRow).eq("id", updated.id);
-        if (error) showToast("Erro ao atualizar: " + error.message);
-        else showToast("Atualizado na nuvem!");
+        await Promise.all(Object.values(updatedMap).map((u) => supabase.from("transactions").update(mapTxToDb(u, workspace.id, currentUser.id)).eq("id", u.id)));
+        showToast(ids.length > 1 ? `${ids.length} meses atualizados!` : "Atualizado na nuvem!");
       } else {
-        setSyncQueue(enqueueSyncMutation({ type: "UPSERT_TX", payload: dbRow }));
+        let q = syncQueue;
+        Object.values(updatedMap).forEach((u) => {
+          q = enqueueSyncMutation({ type: "UPSERT_TX", payload: mapTxToDb(u, workspace.id, currentUser.id) });
+        });
+        setSyncQueue(q);
+        showToast("Salvo offline. Sincronizará ao reconectar.");
       }
     } else {
       const count = Math.max(1, Math.min(60, Number(form.repeatMonths) || 1));
@@ -827,14 +900,20 @@ export default function App() {
     }
   }
 
-  async function deleteTransaction(tx) {
-    setTransactions((prev) => prev.filter((item) => item.id !== tx.id));
-    if (isOnline) {
-      await supabase.from("transactions").delete().eq("id", tx.id);
-    } else {
-      setSyncQueue(enqueueSyncMutation({ type: "DELETE_TX", payload: { id: tx.id } }));
+  async function executeDeleteIds(ids) {
+    setTransactions((prev) => prev.filter((item) => !ids.includes(item.id)));
+    if (isOnline) await supabase.from("transactions").delete().in("id", ids);
+    else {
+      let q = syncQueue;
+      ids.forEach((id) => { q = enqueueSyncMutation({ type: "DELETE_TX", payload: { id } }); });
+      setSyncQueue(q);
     }
-    showToast("Lançamento excluído.");
+    showToast(ids.length > 1 ? `${ids.length} lançamentos excluídos!` : "Lançamento excluído.");
+  }
+  function deleteTransaction(tx) {
+    const matches = findSeriesMatches(tx);
+    if (matches.length > 1) setDeleteTarget(tx);
+    else executeDeleteIds([tx.id]);
   }
 
   async function handleAddPlanItem(e) {
@@ -1217,6 +1296,10 @@ export default function App() {
         </div>
       </header>
 
+      <CategoryLimitsModal open={catLimitsOpen} onClose={() => setCatLimitsOpen(false)} categories={CATEGORIES} budgets={categoryBudgets} onSave={(next) => saveAllBudgets(next, cardLimits)} t={t} />
+      <SeriesDeleteModal target={deleteTarget} futureCount={findSeriesMatches(deleteTarget).length} monthLabel={deleteTarget ? `${MONTHS[deleteTarget.month]}/${deleteTarget.year}` : ""} onClose={() => setDeleteTarget(null)} onDeleteOne={() => { executeDeleteIds([deleteTarget.id]); setDeleteTarget(null); }} onDeleteSeries={() => { executeDeleteIds(findSeriesMatches(deleteTarget).map((x) => x.id)); setDeleteTarget(null); }} t={t} />
+      <CategoryLimitsModal open={catLimitsOpen} onClose={() => setCatLimitsOpen(false)} categories={CATEGORIES} budgets={categoryBudgets} onSave={(next) => saveAllBudgets(next, cardLimits)} t={t} />
+      <SeriesDeleteModal target={deleteTarget} futureCount={findSeriesMatches(deleteTarget).length} monthLabel={deleteTarget ? `${MONTHS[deleteTarget.month]}/${deleteTarget.year}` : ""} onClose={() => setDeleteTarget(null)} onDeleteOne={() => { executeDeleteIds([deleteTarget.id]); setDeleteTarget(null); }} onDeleteSeries={() => { executeDeleteIds(findSeriesMatches(deleteTarget).map((x) => x.id)); setDeleteTarget(null); }} t={t} />
       <CalendarModal
         open={calendarOpen}
         onClose={() => setCalendarOpen(false)}
@@ -1422,10 +1505,13 @@ export default function App() {
               </div>
             </section>
 
+            <AnnualSummaryCard year={selectedYear} summary={yearSummary} t={t} formatMoney={formatMoney} />
+            <AnnualSummaryCard year={selectedYear} summary={yearSummary} t={t} formatMoney={formatMoney} />
             <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               <div className={`border rounded-2xl p-5 space-y-3 ${t.card}`}>
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold flex items-center gap-2"><Receipt className={`w-4 h-4 ${t.amberText}`} />Contas de {MONTHS[selectedMonth]}/{selectedYear}</h3>
+                  <h3 className="text-sm font-semibold flex items-center gap-2">
+                    <Receipt className={`w-4 h-4 ${t.amberText}`} />Contas de {MONTHS[selectedMonth]}/{selectedYear}</h3>
                   <button onClick={() => setActiveTab("transactions")} className={`text-xs hover:underline ${t.emeraldText}`}>Ver todas</button>
                 </div>
                 {monthBills.length === 0 ? <p className={`text-xs py-4 ${t.faint}`}>Nenhuma despesa lançada neste mês.</p> : (
@@ -1447,9 +1533,9 @@ export default function App() {
               </div>
 
               <div className={`border rounded-2xl p-5 space-y-3 ${t.card}`}>
-                <h3 className="text-sm font-semibold">Limites por Categoria</h3>
+                <div className="flex items-center justify-between"><div className="flex items-center justify-between"><h3 className="text-sm font-semibold">Limites por Categoria</h3><button type="button" onClick={() => setCatLimitsOpen(true)} className={`text-xs font-medium hover:underline ${t.emeraldText}`}>Editar limites</button></div><button type="button" onClick={() => setCatLimitsOpen(true)} className={`text-xs font-medium hover:underline ${t.emeraldText}`}>Editar limites</button></div>
                 <div className="space-y-3">
-                  {Object.entries(budgets).slice(0, 5).map(([cat, limit]) => {
+                  {Object.entries(categoryBudgets).slice(0, 6).map(([cat, limit]) => {
                     const spent = monthTransactions.filter((tx) => tx.kind === "variable" && tx.category === cat).reduce((s, tx) => s + Number(tx.amount || 0), 0);
                     const pct = Math.min(100, (spent / limit) * 100);
                     const over = spent > limit;
@@ -1624,132 +1710,17 @@ export default function App() {
         )}
 
         {activeTab === "cards" && (
-          <section className="space-y-4">
-            <div className={`border rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3 ${t.card}`}>
-              <div>
-                <h2 className="text-sm font-semibold">Controle de Cartões ({MONTHS[selectedMonth]}/{selectedYear})</h2>
-                <p className={`text-xs ${t.muted}`}>Compras lançadas nos cartões entram automaticamente em Despesas Variáveis</p>
-              </div>
-              <div className="flex gap-4 text-right tabular-nums">
-                <div><span className="text-xs font-semibold">Total Cartões</span><p className={`text-lg font-bold ${t.roseText}`}>{formatMoney(cardTransactions.reduce((s, x) => s + Number(x.amount || 0), 0))}</p></div>
-                <div><span className="text-xs font-semibold">A Pagar</span><p className={`text-lg font-bold ${t.amberText}`}>{formatMoney(cardTransactions.filter((x) => x.status !== "Pago").reduce((s, x) => s + Number(x.amount || 0), 0))}</p></div>
-              </div>
-            </div>
-
-            {cardSummaryByBank.length > 0 && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                {cardSummaryByBank.map((c) => {
-                  const info = CREDIT_CARDS.find((b) => b.name === c.name) || { color: "#10B981" };
-                  return (
-                    <div key={c.name} onClick={() => setCardFilter(cardFilter === c.name ? "all" : c.name)} className={`cursor-pointer border rounded-2xl p-4 space-y-2 transition ${cardFilter === c.name ? "border-emerald-500 ring-1 ring-emerald-500" : ""} ${t.card}`}>
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold flex items-center gap-2"><BankLogo name={c.name} />{c.name}</span>
-                        <span className={`text-[11px] ${t.faint}`}>{c.count} compra(s)</span>
-                      </div>
-                      <p className="text-lg font-bold tabular-nums">{formatMoney(c.total)}</p>
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className={t.muted}>Pend.: {formatMoney(c.pending)}</span>
-                        {c.pending > 0 && (
-                          <button type="button" onClick={(e) => { e.stopPropagation(); handlePayCardInvoice(c.name); }} className={`px-2 py-0.5 rounded-lg bg-emerald-500/15 font-medium ${t.emeraldText}`}>Pagar fatura</button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-              <form onSubmit={handleSaveCardPurchase} className={`border rounded-2xl p-5 space-y-3 h-fit ${t.card}`}>
-                <h3 className="text-sm font-semibold">Nova Compra no Cartão</h3>
-                <div>
-                  <label className={`text-[11px] ${t.muted}`}>Cartão</label>
-                  <div className="mt-1"><NiceSelect label="Escolha o Cartão" value={cardForm.cardName} onChange={(v) => setCardForm({ ...cardForm, cardName: v })} options={CREDIT_CARDS.map((c) => ({ value: c.name, label: c.name, card: c.name }))} isDark={isDark} t={t} /></div>
-                </div>
-                <div>
-                  <label className={`text-[11px] ${t.muted}`}>O que foi comprado (Descrição)</label>
-                  <input type="text" placeholder="Ex.: TV, Mercado, Tênis..." value={cardForm.description} onChange={(e) => setCardForm({ ...cardForm, description: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`} required />
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className={`text-[11px] ${t.muted}`}>Valor (R$)</label>
-                    <input type="number" step="0.01" placeholder="0,00" value={cardForm.amount} onChange={(e) => setCardForm({ ...cardForm, amount: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs tabular-nums ${t.input}`} required />
-                  </div>
-                  <div>
-                    <label className={`text-[11px] ${t.muted}`}>Tipo do valor</label>
-                    <div className="mt-1"><NiceSelect label="Tipo do Valor" value={cardForm.amountMode} onChange={(v) => setCardForm({ ...cardForm, amountMode: v })} options={[{ value: "total", label: "Valor total (divide)" }, { value: "installment", label: "Valor da parcela" }]} isDark={isDark} t={t} /></div>
-                  </div>
-                </div>
-                <div className={`p-3 rounded-xl border space-y-2 ${t.surface}`}>
-                  <div className="flex items-center justify-between">
-                    <label className={`text-[11px] font-medium ${t.muted}`}>Parcelar em quantas vezes?</label>
-                    <input type="number" min="1" max="24" value={cardForm.installments} onChange={(e) => setCardForm({ ...cardForm, installments: Math.max(1, Math.min(24, Number(e.target.value) || 1)) })} className={`w-16 border rounded-lg px-2 py-1 text-xs text-center tabular-nums ${t.input}`} />
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {[1, 2, 3, 6, 10, 12].map((q) => (
-                      <button key={q} type="button" onClick={() => setCardForm({ ...cardForm, installments: q })} className={`px-2 py-1 rounded-lg border text-[11px] ${Number(cardForm.installments) === q ? t.pillActive : t.pillInactive}`}>{q === 1 ? "À vista" : `${q}x`}</button>
-                    ))}
-                  </div>
-                  {Number(cardForm.amount) > 0 && (
-                    <p className={`text-[11px] ${t.emeraldText}`}>
-                      {cardForm.installments}x de {formatMoney(cardForm.amountMode === "total" ? Number(cardForm.amount) / Math.max(1, Number(cardForm.installments)) : Number(cardForm.amount))}/mês
-                    </p>
-                  )}
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  <div>
-                    <label className={`text-[11px] ${t.muted}`}>Categoria</label>
-                    <div className="mt-1"><NiceSelect dropUp label="Categoria" value={cardForm.category} onChange={(v) => setCardForm({ ...cardForm, category: v })} options={CATEGORIES.map((x) => ({ value: x, label: x, category: x }))} isDark={isDark} t={t} /></div>
-                  </div>
-                  <div>
-                    <label className={`text-[11px] ${t.muted}`}>1ª Fatura</label>
-                    <div className="mt-1"><NiceSelect dropUp label="1ª Fatura" value={cardForm.startMonth} onChange={(v) => setCardForm({ ...cardForm, startMonth: Number(v) })} options={MONTHS.map((m, i) => ({ value: i, label: m }))} isDark={isDark} t={t} /></div>
-                  </div>
-                  <div>
-                    <label className={`text-[11px] ${t.muted}`}>Ano</label>
-                    <div className="mt-1"><YearPicker dropUp value={cardForm.startYear} onChange={(v) => setCardForm({ ...cardForm, startYear: Number(v) })} isDark={isDark} t={t} /></div>
-                  </div>
-                </div>
-                <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-bold text-xs">Lançar no Cartão</button>
-              </form>
-
-              <div className={`lg:col-span-2 border rounded-2xl overflow-hidden ${t.card}`}>
-                <div className="p-4 flex items-center justify-between border-b border-[#EFE3CF]/10">
-                  <h3 className="text-sm font-semibold">Compras & Parcelamentos {cardFilter !== "all" ? `(${cardFilter})` : ""}</h3>
-                  {cardFilter !== "all" && <button onClick={() => setCardFilter("all")} className={`text-xs ${t.emeraldText}`}>Mostrar todos</button>}
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse text-xs">
-                    <thead>
-                      <tr className={`border-b text-[11px] uppercase ${t.divider} ${t.muted}`}>
-                        <th className="py-3 px-4">Cartão / Compra</th><th className="py-3 px-3">Parcela</th><th className="py-3 px-3">Status</th><th className="py-3 px-4 text-right">Valor</th><th className="py-3 px-4 text-right">Ações</th>
-                      </tr>
-                    </thead>
-                    <tbody className={`divide-y ${t.divider}`}>
-                      {cardTransactions.filter((tx) => cardFilter === "all" || (tx.paymentMethod || "").replace("Cartão: ", "") === cardFilter).length === 0 ? (
-                        <tr><td colSpan={5} className={`py-10 text-center ${t.faint}`}>Nenhuma compra no cartão em {MONTHS[selectedMonth]}/{selectedYear}.</td></tr>
-                      ) : cardTransactions.filter((tx) => cardFilter === "all" || (tx.paymentMethod || "").replace("Cartão: ", "") === cardFilter).map((tx) => (
-                        <tr key={tx.id}>
-                          <td className="py-3 px-4">
-                            <div className="flex items-center gap-2.5"><BankLogo name={tx.paymentMethod} /><div><div className="flex items-center gap-2.5"><BankLogo name={tx.paymentMethod} /><div><div className="flex items-center gap-2"><p className="font-medium">{tx.description}</p></div><p className={`text-[11px] flex items-center gap-1.5 mt-0.5 ${t.muted}`}>{(tx.paymentMethod || "").replace("Cartão: ", "")} • <CategoryIcon name={tx.category} />{tx.category}</p></div></div></div></div>
-                          </td>
-                          <td className="py-3 px-3 font-medium">{tx.installmentLabel || "À vista"}</td>
-                          <td className="py-3 px-3">
-                            <button onClick={() => toggleTransactionPaid(tx)} className={`px-2.5 py-1 rounded-full text-[11px] font-medium ${tx.status === "Pago" ? `bg-emerald-500/15 ${t.emeraldText}` : `bg-amber-500/15 ${t.amberText}`}`}>{tx.status}</button>
-                          </td>
-                          <td className="py-3 px-4 text-right font-semibold tabular-nums">{formatMoney(tx.amount)}</td>
-                          <td className="py-3 px-4 text-right">
-                            <button onClick={() => openEditModal(tx)} className={`p-1.5 ${t.muted}`}><Edit3 className="w-3.5 h-3.5" /></button>
-                            <button onClick={() => deleteTransaction(tx)} className={`p-1.5 ${t.roseText}`}><Trash2 className="w-3.5 h-3.5" /></button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          </section>
+          <Suspense fallback={<div className="py-12 text-center text-xs">Carregando cartões...</div>}>
+            <CardsTab
+              selectedMonth={selectedMonth} selectedYear={selectedYear} MONTHS={MONTHS} CATEGORIES={CATEGORIES} availableYears={availableYears}
+              allTransactions={visibleTransactions} cardTransactions={cardTransactions} cardSummaryByBank={cardSummaryByBank}
+              cardFilter={cardFilter} setCardFilter={setCardFilter} cardForm={cardForm} setCardForm={setCardForm}
+              cardLimits={cardLimits} onSaveCardLimits={(next) => saveAllBudgets(categoryBudgets, next)}
+              onSaveCardPurchase={handleSaveCardPurchase} onPayCardInvoice={handlePayCardInvoice}
+              onTogglePaid={toggleTransactionPaid} onEditTx={openEditModal} onDeleteTx={deleteTransaction}
+              isDark={isDark} t={t} formatMoney={formatMoney}
+            />
+          </Suspense>
         )}
 
         {activeTab === "planning" && (
@@ -1829,6 +1800,8 @@ export default function App() {
               </div>
             </div>
 
+            <AnnualSummaryCard year={selectedYear} summary={yearSummary} t={t} formatMoney={formatMoney} />
+            <AnnualSummaryCard year={selectedYear} summary={yearSummary} t={t} formatMoney={formatMoney} />
             <div className={`print-card border rounded-2xl p-6 space-y-6 ${t.card}`}>
               <div className={`flex flex-wrap items-center justify-between border-b pb-4 ${t.divider}`}>
                 <div><h2 className="text-lg font-bold">Relatório Mensal — {MONTHS[selectedMonth]} / {selectedYear}</h2><p className={`text-xs ${t.muted}`}>Comparativo com {MONTHS[prevMonthInfo.month]}/{prevMonthInfo.year}</p></div>
@@ -1959,6 +1932,12 @@ export default function App() {
 
             <div className="flex flex-wrap justify-between gap-2 pt-1">
               <button type="button" onClick={() => { seedExampleToCloud(); setSettingsOpen(false); }} className={`px-3 py-2 rounded-xl border text-xs ${t.surface}`}>Preencher exemplos</button>
+              <button type="button" onClick={handleDownloadBackup} className={`px-3 py-2 rounded-xl border text-xs ${t.surface} ${t.emeraldText}`}>Backup (.json)</button>
+              <button type="button" onClick={() => backupInputRef.current?.click()} className={`px-3 py-2 rounded-xl border text-xs ${t.surface}`}>Restaurar (.json)</button>
+              <input ref={backupInputRef} type="file" accept=".json" onChange={handleRestoreBackup} className="hidden" />
+              <button type="button" onClick={handleDownloadBackup} className={`px-3 py-2 rounded-xl border text-xs ${t.surface} ${t.emeraldText}`}>Backup (.json)</button>
+              <button type="button" onClick={() => backupInputRef.current?.click()} className={`px-3 py-2 rounded-xl border text-xs ${t.surface}`}>Restaurar (.json)</button>
+              <input ref={backupInputRef} type="file" accept=".json" onChange={handleRestoreBackup} className="hidden" />
               <button type="button" onClick={() => setConfirmClearOpen(true)} className={`px-3 py-2 rounded-xl border border-rose-500/30 text-xs ${t.surface} ${t.roseText}`}>Zerar lançamentos</button>
             </div>
 
@@ -2043,6 +2022,18 @@ export default function App() {
               </div>
 
               {/* Quantidade de meses para repetir */}
+              {editingTx && findSeriesMatches(editingTx).length > 1 && (
+                <label className={`sm:col-span-2 flex items-center gap-2 p-2.5 rounded-xl border text-xs cursor-pointer ${t.surface}`}>
+                  <input type="checkbox" checked={applyEditToSeries} onChange={(e) => setApplyEditToSeries(e.target.checked)} className="accent-emerald-500" />
+                  <span>Aplicar alteração também nos próximos meses ({findSeriesMatches(editingTx).length} lançamentos)</span>
+                </label>
+              )}
+              {editingTx && findSeriesMatches(editingTx).length > 1 && (
+                <label className={`sm:col-span-2 flex items-center gap-2 p-2.5 rounded-xl border text-xs cursor-pointer ${t.surface}`}>
+                  <input type="checkbox" checked={applyEditToSeries} onChange={(e) => setApplyEditToSeries(e.target.checked)} className="accent-emerald-500" />
+                  <span>Aplicar alteração também nos próximos meses ({findSeriesMatches(editingTx).length} lançamentos)</span>
+                </label>
+              )}
               {!editingTx && (
                 <div className="sm:col-span-2 p-3 rounded-xl border space-y-2 ${t.surface}">
                   <div className="flex items-center justify-between gap-2">
