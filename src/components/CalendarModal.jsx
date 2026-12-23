@@ -4,14 +4,13 @@ import {
   CheckCircle2, TrendingUp, ChevronLeft, ChevronRight, Layers 
 } from "lucide-react";
 
-// Boundary que reseta o estado e fecha de verdade ao clicar
 class CalendarErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false };
+    this.state = { hasError: false, errorMsg: "" };
   }
-  static getDerivedStateFromError() {
-    return { hasError: true };
+  static getDerivedStateFromError(error) {
+    return { hasError: true, errorMsg: error?.message || "" };
   }
   componentDidUpdate(prevProps) {
     if (prevProps.open !== this.props.open) {
@@ -36,7 +35,7 @@ class CalendarErrorBoundary extends React.Component {
           >
             <AlertCircle size={36} className="mx-auto text-rose-400" />
             <h3 className="font-bold text-lg">Erro ao carregar o calendário</h3>
-            <p className="text-xs text-zinc-400">Algum lançamento possui formato incompatível.</p>
+            <p className="text-xs text-zinc-400 font-mono">{this.state.errorMsg || "Divergência de formato nos dados."}</p>
             <button 
               type="button" 
               onClick={() => {
@@ -60,8 +59,6 @@ const DEFAULT_MONTHS = [
   "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
 ];
 
-// Sanitizadores para NUNCA passar objetos direto para o JSX
-
 function safeText(val, fallback = "") {
   if (val === null || val === undefined) return fallback;
   if (typeof val === "string") return val;
@@ -70,29 +67,6 @@ function safeText(val, fallback = "") {
     return String(val.name || val.label || val.title || val.description || fallback);
   }
   return fallback;
-}
-
-function isIncomeTx(tx) {
-  if (!tx) return false;
-  const k = String(tx.kind || tx.type || "").toLowerCase();
-  const c = safeText(tx.category).toLowerCase();
-  return (
-    k === "income" || k === "receita" || k === "ganho" || 
-    c === "salário" || c === "salario" || c === "renda" || c === "receita"
-  );
-}
-
-function isCardOrDebtTx(tx) {
-  if (!tx) return false;
-  const cat = safeText(tx.category).toLowerCase();
-  const pay = safeText(tx.paymentMethod).toLowerCase();
-  const desc = safeText(tx.description).toLowerCase();
-  return (
-    cat.includes("cartão") || cat.includes("cartao") ||
-    cat.includes("dívida") || cat.includes("divida") ||
-    pay.includes("cartão") || pay.includes("cartao") ||
-    desc.includes("fatura") || desc.includes("cartão") || desc.includes("cartao")
-  );
 }
 
 function getSafeMonthName(monthIdx, monthsList) {
@@ -149,6 +123,7 @@ function CalendarModalInner({
     }
   }
 
+  // Filtrar lançamentos do mês
   const monthTxs = (Array.isArray(transactions) ? transactions : []).filter((tx) => {
     if (!tx) return false;
     return Number(tx.year) === viewYear && Number(tx.month) === viewMonth;
@@ -159,8 +134,13 @@ function CalendarModalInner({
 
     monthTxs.forEach((tx) => {
       const d = parseDaySafe(tx.dueDay || tx.dueDate || tx.date, daysInMonth);
-      const isInc = isIncomeTx(tx);
-      const isCardDebt = isCardOrDebtTx(tx);
+      const k = String(tx.kind || tx.type || "").toLowerCase();
+      const cat = safeText(tx.category).toLowerCase();
+      const pay = safeText(tx.paymentMethod).toLowerCase();
+      const desc = safeText(tx.description).toLowerCase();
+
+      const isInc = k === "income" || k === "receita" || k === "ganho" || cat.includes("salário") || cat.includes("salario") || cat.includes("renda");
+      const isCardDebt = cat.includes("cartão") || cat.includes("cartao") || cat.includes("dívida") || cat.includes("divida") || pay.includes("cartão") || desc.includes("fatura");
 
       let type = "bill";
       if (isInc) type = "income";
@@ -185,7 +165,7 @@ function CalendarModalInner({
         id: p.id ? String(p.id) : `goal-${idx}`,
         day: d,
         description: safeText(p.title || p.description, "Meta Financeira"),
-        amount: Number(p.targetAmount || p.amount || 0),
+        amount: Math.abs(Number(p.targetAmount || p.amount || 0)),
         kind: "goal",
         category: "Meta / Planejamento",
         status: "planning",
@@ -196,8 +176,17 @@ function CalendarModalInner({
     return list.sort((a, b) => a.day - b.day);
   }, [monthTxs, planning, daysInMonth]);
 
-  const totalBills = allMonthEvents.filter((e) => e.kind === "expense").reduce((acc, c) => acc + c.amount, 0);
-  const totalIncomes = allMonthEvents.filter((e) => e.kind === "income").reduce((acc, c) => acc + c.amount, 0);
+  // Contas & Cartões: soma tudo o que NÃO é receita e nem meta (despesas fixas, variáveis, contas a vencer e faturas)
+  const totalBills = allMonthEvents
+    .filter((e) => e.type !== "income" && e.type !== "goal")
+    .reduce((acc, c) => acc + (Number(c.amount) || 0), 0);
+
+  // Ganhos: soma todas as receitas
+  const totalIncomes = allMonthEvents
+    .filter((e) => e.type === "income")
+    .reduce((acc, c) => acc + (Number(c.amount) || 0), 0);
+
+  const balance = totalIncomes - totalBills;
 
   const visibleEvents = selectedDay
     ? allMonthEvents.filter((e) => e.day === selectedDay)
@@ -248,7 +237,7 @@ function CalendarModalInner({
                       else { setViewMonth((m) => m - 1); }
                       setSelectedDay(null);
                     }}
-                    className="p-1 rounded hover:bg-white/10 text-zinc-300 hover:text-white transition"
+                    className="p-1 rounded hover:bg-white/10 text-zinc-300 hover:text-white transition cursor-pointer"
                     title="Mês anterior"
                   >
                     <ChevronLeft size={16} />
@@ -260,7 +249,7 @@ function CalendarModalInner({
                       else { setViewMonth((m) => m + 1); }
                       setSelectedDay(null);
                     }}
-                    className="p-1 rounded hover:bg-white/10 text-zinc-300 hover:text-white transition"
+                    className="p-1 rounded hover:bg-white/10 text-zinc-300 hover:text-white transition cursor-pointer"
                     title="Próximo mês"
                   >
                     <ChevronRight size={16} />
@@ -281,7 +270,7 @@ function CalendarModalInner({
           </button>
         </div>
 
-        {/* Resumo */}
+        {/* Resumo com Totais Vinculados */}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs shrink-0">
           <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
             <span className="text-zinc-400 block mb-0.5 font-medium">Ganhos Previstos</span>
@@ -302,7 +291,7 @@ function CalendarModalInner({
           </div>
         </div>
 
-        {/* Grid com rolagem */}
+        {/* Grid e Timeline com Rolagem Segura */}
         <div className="overflow-y-auto flex-1 pr-1 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
             {/* Grade */}
@@ -366,7 +355,7 @@ function CalendarModalInner({
               </div>
             </div>
 
-            {/* Lista */}
+            {/* Lista dos Lançamentos */}
             <div className="md:col-span-7 bg-zinc-900/50 border border-white/10 rounded-2xl p-4 flex flex-col justify-between">
               <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-3">
                 <div className="flex items-center gap-2">
