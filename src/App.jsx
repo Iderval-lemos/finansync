@@ -65,7 +65,7 @@ import {
   saveUserProfileAndPrefs,
   loadCloudWorkspace
 } from "./lib/supabaseClient";
-import { BankLogo, NiceSelect, CREDIT_CARDS } from "./components/UiKit";
+import { BankLogo, NiceSelect, YearPicker, FireworksOverlay, GlobalStyles, CREDIT_CARDS } from "./components/UiKit";
 
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const formatMoney = (v) => brl.format(Number(v || 0));
@@ -114,7 +114,7 @@ function getThemeTokens(isDark) {
         faint: "text-[#EFE3CF]/45",
         divider: "border-[#EFE3CF]/10 divide-[#EFE3CF]/5",
         pillInactive: "bg-[#151C19] text-[#EFE3CF]/65 hover:text-[#EFE3CF] border-[#EFE3CF]/10",
-        pillActive: "bg-[#EFE3CF] text-[#0F1412] border-[#EFE3CF]",
+        pillActive: "bg-emerald-500 text-[#0F1412] border-emerald-500 font-semibold shadow-sm",
         navActive: "bg-[#1B2420] text-[#EFE3CF] border border-[#EFE3CF]/15",
         navIdle: "text-[#EFE3CF]/60 hover:text-[#EFE3CF]",
         navMobile: "bg-[#151C19]/95 border-[#EFE3CF]/10",
@@ -138,7 +138,7 @@ function getThemeTokens(isDark) {
         faint: "text-slate-400",
         divider: "border-slate-200 divide-slate-100",
         pillInactive: "bg-white text-slate-600 hover:text-slate-900 border-slate-200",
-        pillActive: "bg-slate-900 text-white border-slate-900",
+        pillActive: "bg-emerald-500 text-[#0F1412] border-emerald-500 font-semibold shadow-sm",
         navActive: "bg-slate-900 text-white border border-slate-900",
         navIdle: "text-slate-500 hover:text-slate-900",
         navMobile: "bg-white/95 border-slate-200",
@@ -187,6 +187,7 @@ export default function App() {
   const [transactions, setTransactions] = useState([]);
   const [planning, setPlanning] = useState([]);
   const [planDeposits, setPlanDeposits] = useState({});
+  const [fireworksKey, setFireworksKey] = useState(0);
   const [closures, setClosures] = useState([]);
   const [activities, setActivities] = useState([]);
   const [budgets, setBudgets] = useState({
@@ -1072,6 +1073,8 @@ export default function App() {
 
   return (
     <div className={`min-h-screen pb-24 md:pb-10 transition-colors duration-200 selection:bg-emerald-500/30 ${t.page}`}>
+      <GlobalStyles isDark={isDark} />
+      <FireworksOverlay trigger={fireworksKey} />
       {toast && (
         <div className={`no-print fixed top-4 left-4 right-4 sm:left-auto sm:right-4 z-50 border border-emerald-500/30 px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2 text-sm ${t.card}`}>
           <Sparkles className={`w-4 h-4 shrink-0 ${t.emeraldText}`} />
@@ -1158,7 +1161,7 @@ export default function App() {
           </nav>
 
           <div className="flex items-center gap-1.5 overflow-x-auto">
-            <div className="w-24 shrink-0"><NiceSelect label="Ano" compact value={selectedYear} onChange={(v) => setSelectedYear(Number(v))} options={availableYears.map((y) => ({ value: y, label: String(y) }))} isDark={isDark} t={t} /></div>
+            <div className="w-24 shrink-0"><YearPicker compact value={selectedYear} onChange={(v) => setSelectedYear(Number(v))} isDark={isDark} t={t} /></div>
             <div className="flex items-center gap-1">
               {MONTHS.map((m, idx) => (
                 <button
@@ -1226,7 +1229,7 @@ export default function App() {
         </>
       )}
 
-      <main className="max-w-7xl mx-auto px-4 pt-6 space-y-6">
+      <main key={activeTab} className="max-w-7xl mx-auto px-4 pt-6 space-y-6 animate-tabSlide">
         {upcomingBills.length > 0 && (
           <div className={`border border-amber-500/30 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 ${t.card}`}>
             <div className="flex items-center gap-2.5 text-xs">
@@ -1259,10 +1262,10 @@ export default function App() {
         {activeTab === "dashboard" && (
           <>
             <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <KPICard title="Ganhos Realizados" value={formatMoney(monthSummary.incomeRealized)} subtitle={`Previsto: ${formatMoney(monthSummary.incomePlanned)}`} delta={incomeDelta} tone="emerald" icon={TrendingUp} t={t} />
-              <KPICard title="Despesas Fixas (Pagas)" value={formatMoney(monthSummary.fixedRealized)} subtitle={`Total mês: ${formatMoney(monthSummary.fixedPlanned)}`} delta={computePctDelta(monthSummary.fixedRealized, prevMonthInfo.summary.fixedRealized)} tone="amber" invertDelta icon={Clock} t={t} />
-              <KPICard title="Despesas Variáveis" value={formatMoney(monthSummary.variableRealized)} subtitle={`Lançado: ${formatMoney(monthSummary.variablePlanned)}`} delta={expenseDelta} tone="rose" invertDelta icon={CreditCard} t={t} />
-              <KPICard title="Balanço do Mês" value={formatMoney(monthSummary.balanceRealized)} subtitle={`Projeção: ${formatMoney(monthSummary.balanceProjected)}`} delta={balanceDelta} tone={monthSummary.balanceRealized >= 0 ? "emerald" : "rose"} icon={Wallet} t={t} />
+              <KPICard title="Total de Ganhos" value={formatMoney(monthSummary.incomePlanned)} subtitle={`Recebido: ${formatMoney(monthSummary.incomeRealized)}`} delta={incomeDelta} tone="emerald" icon={TrendingUp} t={t} />
+              <KPICard title="Despesas Fixas" value={formatMoney(monthSummary.fixedPlanned)} subtitle={`Pago: ${formatMoney(monthSummary.fixedRealized)} • Pend.: ${formatMoney(monthSummary.fixedPlanned - monthSummary.fixedRealized)}`} delta={computePctDelta(monthSummary.fixedPlanned, prevMonthInfo.summary.fixedPlanned)} tone="amber" invertDelta icon={Clock} t={t} />
+              <KPICard title="Despesas Variáveis" value={formatMoney(monthSummary.variablePlanned)} subtitle={`Pago: ${formatMoney(monthSummary.variableRealized)} • Pend.: ${formatMoney(monthSummary.variablePlanned - monthSummary.variableRealized)}`} delta={computePctDelta(monthSummary.variablePlanned, prevMonthInfo.summary.variablePlanned)} tone="rose" invertDelta icon={CreditCard} t={t} />
+              <KPICard title="Balanço do Mês" value={formatMoney(monthSummary.balanceProjected)} subtitle={`Já pago/recebido: ${formatMoney(monthSummary.balanceRealized)}`} delta={balanceDelta} tone={monthSummary.balanceProjected >= 0 ? "emerald" : "rose"} icon={Wallet} t={t} />
             </section>
 
             <section className={`border rounded-2xl p-5 space-y-4 ${t.card}`}>
@@ -1425,9 +1428,9 @@ export default function App() {
         {activeTab === "transactions" && (
           <section className="space-y-4">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className={`border rounded-xl p-4 ${t.card}`}><span className={`text-xs ${t.muted}`}>Total Ganhos</span><p className={`text-lg font-bold tabular-nums ${t.emeraldText}`}>{formatMoney(monthSummary.incomeRealized)}</p><span className={`text-[11px] ${t.faint}`}>Previsto: {formatMoney(monthSummary.incomePlanned)}</span></div>
-              <div className={`border rounded-xl p-4 ${t.card}`}><span className={`text-xs ${t.muted}`}>Despesas Fixas</span><p className={`text-lg font-bold tabular-nums ${t.amberText}`}>{formatMoney(monthSummary.fixedRealized)}</p><span className={`text-[11px] ${t.faint}`}>Previsto: {formatMoney(monthSummary.fixedPlanned)}</span></div>
-              <div className={`border rounded-xl p-4 ${t.card}`}><span className={`text-xs ${t.muted}`}>Despesas Variáveis</span><p className={`text-lg font-bold tabular-nums ${t.roseText}`}>{formatMoney(monthSummary.variableRealized)}</p><span className={`text-[11px] ${t.faint}`}>Lançado: {formatMoney(monthSummary.variablePlanned)}</span></div>
+              <div className={`border rounded-xl p-4 ${t.card}`}><span className="text-sm font-semibold">Total Ganhos</span><p className={`text-lg font-bold tabular-nums ${t.emeraldText}`}>{formatMoney(monthSummary.incomeRealized)}</p><span className={`text-[11px] ${t.faint}`}>Previsto: {formatMoney(monthSummary.incomePlanned)}</span></div>
+              <div className={`border rounded-xl p-4 ${t.card}`}><span className="text-sm font-semibold">Despesas Fixas</span><p className={`text-lg font-bold tabular-nums ${t.amberText}`}>{formatMoney(monthSummary.fixedRealized)}</p><span className={`text-[11px] ${t.faint}`}>Previsto: {formatMoney(monthSummary.fixedPlanned)}</span></div>
+              <div className={`border rounded-xl p-4 ${t.card}`}><span className="text-sm font-semibold">Despesas Variáveis</span><p className={`text-lg font-bold tabular-nums ${t.roseText}`}>{formatMoney(monthSummary.variableRealized)}</p><span className={`text-[11px] ${t.faint}`}>Lançado: {formatMoney(monthSummary.variablePlanned)}</span></div>
               <div className={`border rounded-xl p-4 ${t.card}`}><span className={`text-xs ${t.muted}`}>Balanço ({MONTHS[selectedMonth]})</span><p className={`text-lg font-bold tabular-nums ${monthSummary.balanceRealized >= 0 ? t.emeraldText : t.roseText}`}>{formatMoney(monthSummary.balanceRealized)}</p><span className={`text-[11px] ${t.faint}`}>Projeção: {formatMoney(monthSummary.balanceProjected)}</span></div>
             </div>
 
@@ -1629,15 +1632,15 @@ export default function App() {
                 <div className="grid grid-cols-3 gap-2">
                   <div>
                     <label className={`text-[11px] ${t.muted}`}>Categoria</label>
-                    <div className="mt-1"><NiceSelect label="Categoria" value={cardForm.category} onChange={(v) => setCardForm({ ...cardForm, category: v })} options={CATEGORIES} isDark={isDark} t={t} /></div>
+                    <div className="mt-1"><NiceSelect dropUp label="Categoria" value={cardForm.category} onChange={(v) => setCardForm({ ...cardForm, category: v })} options={CATEGORIES} isDark={isDark} t={t} /></div>
                   </div>
                   <div>
                     <label className={`text-[11px] ${t.muted}`}>1ª Fatura</label>
-                    <div className="mt-1"><NiceSelect label="1ª Fatura" value={cardForm.startMonth} onChange={(v) => setCardForm({ ...cardForm, startMonth: Number(v) })} options={MONTHS.map((m, i) => ({ value: i, label: m }))} isDark={isDark} t={t} /></div>
+                    <div className="mt-1"><NiceSelect dropUp label="1ª Fatura" value={cardForm.startMonth} onChange={(v) => setCardForm({ ...cardForm, startMonth: Number(v) })} options={MONTHS.map((m, i) => ({ value: i, label: m }))} isDark={isDark} t={t} /></div>
                   </div>
                   <div>
                     <label className={`text-[11px] ${t.muted}`}>Ano</label>
-                    <div className="mt-1"><NiceSelect label="Ano" value={cardForm.startYear} onChange={(v) => setCardForm({ ...cardForm, startYear: Number(v) })} options={availableYears.map((y) => ({ value: y, label: String(y) }))} isDark={isDark} t={t} /></div>
+                    <div className="mt-1"><YearPicker dropUp value={cardForm.startYear} onChange={(v) => setCardForm({ ...cardForm, startYear: Number(v) })} isDark={isDark} t={t} /></div>
                   </div>
                 </div>
                 <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-bold text-xs">Lançar no Cartão</button>
@@ -1706,7 +1709,14 @@ export default function App() {
                   const isDebt = item.kind === "debt";
                   const customVal = planDeposits[item.id] || "";
                   return (
-                    <div key={item.id} className={`border rounded-2xl p-5 space-y-3 ${t.card}`}>
+                    <div key={item.id} className={`relative overflow-hidden border rounded-2xl p-5 space-y-3 transition-all duration-200 hover:-translate-y-0.5 ${pct >= 100 ? "border-emerald-500/40" : ""} ${t.card}`}>
+                      {pct >= 100 && (
+                        <div className="pointer-events-none absolute inset-0 flex items-center justify-center z-10">
+                          <div className={`animate-stampPop border-4 rounded-xl px-4 py-1.5 font-black text-sm tracking-widest uppercase shadow-xl ${isDark ? "bg-[#0F1412]/80" : "bg-white/85"} ${item.kind === "piggybank" ? "border-amber-400 text-amber-400" : "border-emerald-500 text-emerald-400"}`}>
+                            {isDebt ? "DÍVIDA QUITADA" : item.kind === "piggybank" ? "COFRINHO COMPLETO" : "META CONCLUÍDA"}
+                          </div>
+                        </div>
+                      )}
                       <div className="flex items-start justify-between">
                         <div>
                           <span className={`text-[10px] uppercase px-2 py-0.5 rounded-full ${isDebt ? `bg-rose-500/15 ${t.roseText}` : `bg-emerald-500/15 ${t.emeraldText}`}`}>{isDebt ? "Dívida" : item.kind === "piggybank" ? "Cofrinho" : "Meta"}</span>
@@ -1759,8 +1769,8 @@ export default function App() {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                 <div className={`p-4 rounded-xl border ${t.surface}`}><span className={t.muted}>Ganhos</span><p className={`text-base font-bold tabular-nums ${t.emeraldText}`}>{formatMoney(monthSummary.incomeRealized)}</p></div>
-                <div className={`p-4 rounded-xl border ${t.surface}`}><span className={t.muted}>Saídas Totais</span><p className={`text-base font-bold tabular-nums ${t.roseText}`}>{formatMoney(monthSummary.totalExpensesRealized)}</p></div>
-                <div className={`p-4 rounded-xl border ${t.surface}`}><span className={t.muted}>Taxa de Economia</span><p className={`text-base font-bold tabular-nums ${t.skyText}`}>{monthSummary.incomeRealized > 0 ? `${((monthSummary.balanceRealized / monthSummary.incomeRealized) * 100).toFixed(1)}%` : "0.0%"}</p></div>
+                <div className={`p-4 rounded-xl border ${t.surface}`}><span className="text-sm font-semibold">Saídas Totais</span><p className={`text-base font-bold tabular-nums ${t.roseText}`}>{formatMoney(monthSummary.totalExpensesRealized)}</p></div>
+                <div className={`p-4 rounded-xl border ${t.surface}`}><span className="text-sm font-semibold">Taxa de Economia</span><p className={`text-base font-bold tabular-nums ${t.skyText}`}>{monthSummary.incomeRealized > 0 ? `${((monthSummary.balanceRealized / monthSummary.incomeRealized) * 100).toFixed(1)}%` : "0.0%"}</p></div>
               </div>
               <div>
                 <h3 className="text-sm font-semibold mb-3">Top 5 Gastos Variáveis</h3>
@@ -1962,7 +1972,7 @@ export default function App() {
 
               <div>
                 <label className={`text-[11px] ${t.muted}`}>Ano</label>
-                <div className="mt-1"><NiceSelect label="Ano" value={form.startYear} onChange={(v) => setForm({ ...form, startYear: Number(v) })} options={availableYears.map((y) => ({ value: y, label: String(y) }))} isDark={isDark} t={t} /></div>
+                <div className="mt-1"><YearPicker dropUp value={form.startYear} onChange={(v) => setForm({ ...form, startYear: Number(v) })} isDark={isDark} t={t} /></div>
               </div>
 
               {/* Quantidade de meses para repetir */}
@@ -2003,13 +2013,13 @@ export default function App() {
                 <div><label className={`text-[11px] ${t.muted}`}>Categoria</label><div className="mt-1"><NiceSelect label="Categoria" value={form.category} onChange={(v) => setForm({ ...form, category: v })} options={CATEGORIES} isDark={isDark} t={t} /></div></div>
               )}
               {form.kind === "variable" && (
-                <div><label className={`text-[11px] ${t.muted}`}>Pagamento</label><div className="mt-1"><NiceSelect label="Pagamento" value={form.paymentMethod} onChange={(v) => setForm({ ...form, paymentMethod: v })} options={["Pix", "Débito", "Crédito", "Crédito Parcelado", ...CREDIT_CARDS.map((c) => ({ value: `Cartão: ${c.name}`, label: c.name, card: c.name }))]} isDark={isDark} t={t} /></div></div>
+                <div><label className={`text-[11px] ${t.muted}`}>Pagamento</label><div className="mt-1"><NiceSelect dropUp label="Pagamento" value={form.paymentMethod} onChange={(v) => setForm({ ...form, paymentMethod: v })} options={["Pix", "Débito", "Crédito", "Crédito Parcelado", ...CREDIT_CARDS.map((c) => ({ value: `Cartão: ${c.name}`, label: c.name, card: c.name }))]} isDark={isDark} t={t} /></div></div>
               )}
               {form.kind === "fixed" && (
                 <div><label className={`text-[11px] ${t.muted}`}>Dia Vencimento</label><input type="number" min="1" max="31" value={form.dueDay} onChange={(e) => setForm({ ...form, dueDay: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`} /></div>
               )}
               {isSharedMode && (
-                <div><label className={`text-[11px] ${t.muted}`}>Visibilidade</label><div className="mt-1"><NiceSelect label="Visibilidade" value={form.visibility} onChange={(v) => setForm({ ...form, visibility: v })} options={[{ value: "shared", label: "Compartilhado (Casal)" }, { value: "private", label: "Privado" }]} isDark={isDark} t={t} /></div></div>
+                <div><label className={`text-[11px] ${t.muted}`}>Visibilidade</label><div className="mt-1"><NiceSelect dropUp label="Visibilidade" value={form.visibility} onChange={(v) => setForm({ ...form, visibility: v })} options={[{ value: "shared", label: "Compartilhado (Casal)" }, { value: "private", label: "Privado" }]} isDark={isDark} t={t} /></div></div>
               )}
             </div>
             <button type="submit" className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-bold text-xs">{editingTx ? "Salvar Alterações" : "Adicionar Lançamento"}</button>
@@ -2041,7 +2051,7 @@ function KPICard({ title, value, subtitle, delta, tone, invertDelta = false, ico
   const toneClasses = { emerald: `${t.emeraldText} bg-emerald-500/10 border-emerald-500/20`, amber: `${t.amberText} bg-amber-500/10 border-amber-500/20`, rose: `${t.roseText} bg-rose-500/10 border-rose-500/20` }[tone];
   return (
     <div className={`border rounded-2xl p-5 space-y-3 ${t.card}`}>
-      <div className="flex items-center justify-between"><span className={`text-xs ${t.muted}`}>{title}</span><div className={`p-2 rounded-xl border ${toneClasses}`}><Icon className="w-4 h-4" /></div></div>
+      <div className="flex items-center justify-between"><span className="text-sm font-semibold tracking-tight">{title}</span><div className={`p-2 rounded-xl border ${toneClasses}`}><Icon className="w-4 h-4" /></div></div>
       <div>
         <p className="text-2xl font-bold tracking-tight tabular-nums">{value}</p>
         <div className="flex items-center justify-between mt-1.5 text-[11px]">
