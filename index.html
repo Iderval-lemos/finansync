@@ -18,6 +18,24 @@
         .print-card { border: 1px solid #d1d5db !important; background: #ffffff !important; color: #111827 !important; }
       }
     </style>
+  
+    <style id="finansync-kill-spinners">
+      /* Remove completamente quadrados brancos e setas nativas do navegador */
+      input[type="number"]::-webkit-outer-spin-button,
+      input[type="number"]::-webkit-inner-spin-button,
+      input::-webkit-outer-spin-button,
+      input::-webkit-inner-spin-button {
+        -webkit-appearance: none !important;
+        appearance: none !important;
+        margin: 0 !important;
+        display: none !important;
+      }
+      input[type="number"] {
+        -moz-appearance: textfield !important;
+        appearance: textfield !important;
+      }
+    </style>
+  
   </head>
   <body class="bg-[#0F1412] text-[#EFE3CF] antialiased">
     <div id="root"></div>
