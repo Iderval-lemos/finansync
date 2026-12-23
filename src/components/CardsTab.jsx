@@ -157,7 +157,7 @@ function CustomSelect({
         style={{ height: "44px", minHeight: "44px" }}
         className={`w-full px-3 rounded-xl border flex items-center justify-between gap-2 text-sm font-medium transition cursor-pointer box-border ${
           isDark
-            ? "bg-[#0B100E] text-white hover:border-white/20"
+            ? "bg-[#0F1412] text-[#EFE3CF] hover:border-emerald-500/40"
             : "bg-white text-zinc-900 hover:border-zinc-300"
         } ${
           open
@@ -188,7 +188,7 @@ function CustomSelect({
             direction === "up" ? "bottom-full mb-1.5" : "top-full mt-1.5"
           } ${
             isDark
-              ? "bg-[#111815] border-white/10"
+              ? "bg-[#151C19] border-white/10"
               : "bg-white border-zinc-200"
           }`}
         >
@@ -206,7 +206,7 @@ function CustomSelect({
                   active
                     ? "bg-emerald-500/15 text-emerald-400 font-semibold"
                     : isDark
-                    ? "text-zinc-200 hover:bg-white/5"
+                    ? "text-[#EFE3CF] hover:bg-white/5"
                     : "text-zinc-800 hover:bg-zinc-100"
                 }`}
               >
@@ -470,11 +470,11 @@ function CardsTabInner({
     setIsAddingCard(false);
   }
 
-  const cardContainerClass = t.card || (isDark ? "bg-[#0D1411] border-white/10" : "bg-white border-zinc-200");
-  const labelClass = `text-xs font-semibold block mb-1.5 h-4 ${isDark ? "text-zinc-200" : "text-zinc-700"}`;
+  const cardContainerClass = t.card || (isDark ? "bg-[#151C19] border-white/10" : "bg-white border-zinc-200");
+  const labelClass = `text-xs font-semibold block mb-1.5 h-4 ${isDark ? "text-[#EFE3CF]" : "text-zinc-700"}`;
   const inputClass = `w-full text-sm px-3.5 rounded-xl border transition focus:outline-none focus:border-emerald-500 box-border ${
     isDark
-      ? "bg-[#0B100E] border-white/10 text-white placeholder-zinc-500"
+      ? "bg-[#0F1412] border-[#EFE3CF] text-white placeholder-zinc-500"
       : "bg-white border-zinc-200 text-zinc-900 placeholder-zinc-400"
   }`;
 
@@ -484,7 +484,7 @@ function CardsTabInner({
       <div className={`border rounded-2xl p-5 sm:p-6 space-y-4 ${cardContainerClass}`}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="min-w-0">
-            <h3 className={`text-base sm:text-lg font-bold ${isDark ? "text-white" : "text-zinc-900"}`}>
+            <h3 className={`text-base sm:text-lg font-bold ${isDark ? "text-[#EFE3CF]" : "text-zinc-900"}`}>
               Controle de Cartões ({SHORT_MONTHS[safeMonthIdx]}/{safeYearNum})
             </h3>
             <p className="text-xs text-zinc-400 mt-0.5">
@@ -539,7 +539,7 @@ function CardsTabInner({
                     isSelected
                       ? "border-emerald-500 bg-emerald-500/10"
                       : isDark
-                      ? "border-white/10 bg-[#0B100E] hover:border-white/20"
+                      ? "border-white/10 bg-[#0F1412] hover:border-white/20"
                       : "border-zinc-200 bg-zinc-50 hover:border-zinc-300"
                   }`}
                 >
@@ -588,7 +588,7 @@ function CardsTabInner({
       <div className={`border rounded-2xl p-5 sm:p-6 space-y-4 ${cardContainerClass}`}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h4 className={`text-sm font-bold flex items-center gap-2 ${isDark ? "text-white" : "text-zinc-900"}`}>
+            <h4 className={`text-sm font-bold flex items-center gap-2 ${isDark ? "text-[#EFE3CF]" : "text-zinc-900"}`}>
               <TrendingUp size={16} className="text-amber-400" />
               Projeção das Próximas Faturas (6 meses)
             </h4>
@@ -662,7 +662,7 @@ function CardsTabInner({
           onSubmit={handleSubmitPurchase}
           className={`border rounded-2xl p-5 space-y-4 h-fit ${cardContainerClass}`}
         >
-          <h4 className={`text-sm font-bold flex items-center gap-2 ${isDark ? "text-white" : "text-zinc-900"}`}>
+          <h4 className={`text-sm font-bold flex items-center gap-2 ${isDark ? "text-[#EFE3CF]" : "text-zinc-900"}`}>
             <Plus size={16} className="text-emerald-400" />
             Nova Compra no Cartão
           </h4>
@@ -736,7 +736,7 @@ function CardsTabInner({
           {/* Parcelar em quantas vezes? */}
           <div className={`p-3.5 rounded-xl border space-y-2.5 ${isDark ? "bg-white/[0.03] border-white/10" : "bg-zinc-50 border-zinc-200"}`}>
             <div className="flex items-center justify-between gap-2">
-              <span className={`text-xs font-semibold ${isDark ? "text-zinc-200" : "text-zinc-700"}`}>
+              <span className={`text-xs font-semibold ${isDark ? "text-[#EFE3CF]" : "text-zinc-700"}`}>
                 Parcelar em quantas vezes?
               </span>
               <input
@@ -746,7 +746,7 @@ function CardsTabInner({
                 value={formInstallments}
                 onChange={(e) => updateForm({ installments: Math.max(1, Math.min(48, Number(e.target.value) || 1)) })}
                 className={`w-16 h-8 rounded-lg border text-center text-xs font-bold focus:outline-none focus:border-emerald-500 ${
-                  isDark ? "bg-[#0B100E] border-white/10 text-white" : "bg-white border-zinc-200 text-zinc-900"
+                  isDark ? "bg-[#0F1412] border-[#EFE3CF] text-[#EFE3CF]" : "bg-white border-zinc-200 text-zinc-900"
                 }`}
               />
             </div>
@@ -762,7 +762,7 @@ function CardsTabInner({
                       active
                         ? "bg-emerald-500 text-[#0F1412] border-emerald-400"
                         : isDark
-                        ? "bg-[#0B100E] border-white/10 text-zinc-300 hover:border-white/20"
+                        ? "bg-[#0F1412] border-[#EFE3CF] text-zinc-300 hover:border-white/20"
                         : "bg-white border-zinc-200 text-zinc-700 hover:border-zinc-300"
                     }`}
                   >
@@ -828,7 +828,7 @@ function CardsTabInner({
           {/* Botão Lançar no Cartão */}
           <button
             type="submit"
-            className="w-full h-11 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-bold text-sm transition cursor-pointer flex items-center justify-center shadow-lg shadow-emerald-500/20"
+            className="w-full h-11 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-[#EFE3CF] font-bold text-sm transition cursor-pointer flex items-center justify-center shadow-lg shadow-emerald-600/25"
           >
             Lançar no Cartão
           </button>
@@ -837,7 +837,7 @@ function CardsTabInner({
         {/* Tabela Compras & Parcelamentos */}
         <div className={`lg:col-span-2 border rounded-2xl overflow-hidden ${cardContainerClass}`}>
           <div className="p-5 pb-3 flex items-center justify-between gap-2">
-            <h4 className={`text-sm font-bold ${isDark ? "text-white" : "text-zinc-900"}`}>
+            <h4 className={`text-sm font-bold ${isDark ? "text-[#EFE3CF]" : "text-zinc-900"}`}>
               Compras & Parcelamentos
             </h4>
             {cardFilter && cardFilter !== "all" && (
@@ -951,7 +951,7 @@ function CardsTabInner({
           <div
             onClick={(e) => e.stopPropagation()}
             className={`w-full max-w-[390px] rounded-2xl border p-5 space-y-4 shadow-2xl ${
-              isDark ? "bg-[#0F1613] border-white/10 text-white" : "bg-white border-zinc-200 text-zinc-900"
+              isDark ? "bg-[#151C19] border-[#EFE3CF] text-[#EFE3CF]" : "bg-white border-zinc-200 text-zinc-900"
             }`}
           >
             {/* Cabeçalho limpo e unificado */}
@@ -989,7 +989,7 @@ function CardsTabInner({
                     }
                     className={`h-10 flex-1 min-w-0 px-3 text-xs font-medium rounded-xl border focus:outline-none focus:border-emerald-500 transition ${
                       isDark
-                        ? "bg-[#0B100E] border-white/10 text-white placeholder-zinc-500"
+                        ? "bg-[#0F1412] border-[#EFE3CF] text-white placeholder-zinc-500"
                         : "bg-zinc-50 border-zinc-200 text-zinc-900 placeholder-zinc-400"
                     }`}
                   />
@@ -1024,7 +1024,7 @@ function CardsTabInner({
                         }
                       }}
                       className={`h-9 flex-1 min-w-0 px-3 text-xs rounded-xl border focus:outline-none focus:border-emerald-500 ${
-                        isDark ? "bg-[#0B100E] border-white/10 text-white" : "bg-white border-zinc-200 text-zinc-900"
+                        isDark ? "bg-[#0F1412] border-[#EFE3CF] text-[#EFE3CF]" : "bg-white border-zinc-200 text-zinc-900"
                       }`}
                     />
                     <button
