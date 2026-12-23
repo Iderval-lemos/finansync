@@ -1,3 +1,4 @@
+import { CardFireworks } from "./components/CardFireworks";
 import { FinanSyncDatePicker } from "./components/FinanSyncDatePicker";
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell, Legend
@@ -1758,11 +1759,11 @@ export default function App() {
                   return (
                     <div key={item.id} className={`relative overflow-hidden border rounded-2xl p-5 space-y-3 transition-all duration-200 hover:-translate-y-0.5 ${pct >= 100 ? "border-emerald-500/40" : ""} ${t.card}`}>
                       {pct >= 100 && (
-                        <div className="pointer-events-none absolute inset-0 flex items-center justify-center z-10">
+                        <><CardFireworks /><div className="pointer-events-none absolute inset-0 flex items-center justify-center z-10">
                           <div className={`animate-stampPop border-4 rounded-xl px-4 py-1.5 font-black text-sm tracking-widest uppercase shadow-xl ${isDark ? "bg-[#0F1412]/80" : "bg-white/85"} ${item.kind === "piggybank" ? "border-amber-400 text-amber-400" : "border-emerald-500 text-emerald-400"}`}>
                             {isDebt ? "DÍVIDA QUITADA" : item.kind === "piggybank" ? "COFRINHO COMPLETO" : "META CONCLUÍDA"}
                           </div>
-                        </div>
+                        </div></>
                       )}
                       <div className="flex items-start justify-between">
                         <div>
