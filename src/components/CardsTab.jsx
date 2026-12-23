@@ -507,13 +507,20 @@ function CardsTabInner({
               <span>Definir Limites</span>
             </button>
 
-            <div className="flex items-center gap-5">
+            <div
+              className={`flex items-center gap-4 px-4 py-2.5 rounded-xl border ${
+                isDark
+                  ? "bg-white/[0.03] border-white/10"
+                  : "bg-zinc-50 border-zinc-200"
+              }`}
+            >
               <div className="text-left sm:text-right">
                 <span className="text-[11px] text-zinc-400 block">Total Cartões</span>
                 <span className="text-sm sm:text-base font-extrabold text-rose-400">
                   {safeFormat(totalCardsMonth)}
                 </span>
               </div>
+              <div className={`w-px h-8 ${isDark ? "bg-white/10" : "bg-zinc-200"}`} />
               <div className="text-left sm:text-right">
                 <span className="text-[11px] text-zinc-400 block">A Pagar</span>
                 <span className="text-sm sm:text-base font-extrabold text-amber-400">
