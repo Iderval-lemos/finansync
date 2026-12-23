@@ -1456,7 +1456,7 @@ export default function App() {
                   <p className={`text-lg font-bold tabular-nums ${t.roseText}`}>{formatMoney(monthSummary.totalExpensesPlanned)}</p>
                 </div>
               </div>
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
                 <div className={`p-3 rounded-xl border ${t.surface}`}>
                   <span className="text-sm font-semibold">Já foi gasto (Pago)</span>
                   <p className={`text-base font-bold tabular-nums mt-0.5 ${t.emeraldText}`}>{formatMoney(monthSummary.totalExpensesRealized)}</p>
@@ -1475,6 +1475,62 @@ export default function App() {
                   <p className={`text-base font-bold tabular-nums mt-0.5 ${t.roseText}`}>{formatMoney(monthSummary.variablePlanned)}</p>
                   <span className={`text-xs ${t.muted}`}>Pago: {formatMoney(monthSummary.variableRealized)}</span>
                 </div>
+                {/* dashboard-usado-box */}
+                {(() => {
+                  const s = monthSummary || {};
+                  const list = Array.isArray(monthTransactions) ? monthTransactions : [];
+                  const isInc = (x) => {
+                    const k = String(x?.kind || x?.type || "").toLowerCase();
+                    return k === "income" || k === "receita" || k === "ganho";
+                  };
+                  const isFix = (x) => {
+                    const k = String(x?.kind || x?.block || x?.type || "").toLowerCase();
+                    return k === "fixed" || k === "fixa";
+                  };
+                  const pickNum = (...vals) => {
+                    for (const v of vals) {
+                      if (v !== undefined && v !== null && !Number.isNaN(Number(v))) return Number(v);
+                    }
+                    return undefined;
+                  };
+                  const incomeFromList = list.filter(isInc).reduce((a, b) => a + Math.abs(Number(b?.amount || 0)), 0);
+                  const fixedFromList = list.filter((x) => !isInc(x) && isFix(x)).reduce((a, b) => a + Math.abs(Number(b?.amount || 0)), 0);
+                  const varFromList = list.filter((x) => !isInc(x) && !isFix(x)).reduce((a, b) => a + Math.abs(Number(b?.amount || 0)), 0);
+
+                  const income = pickNum(s.incomeTotal, s.totalIncome, s.income, s.incomes, s.ganhos) ?? incomeFromList;
+                  const fixed = pickNum(s.fixedTotal, s.totalFixed, s.fixed, s.fixedExpenses) ?? fixedFromList;
+                  const variable = pickNum(s.variableTotal, s.totalVariable, s.variable, s.variableExpenses) ?? varFromList;
+                  const totalOut = pickNum(s.expenseTotal, s.totalExpenses, s.expenses, s.outflow) ?? (fixed + variable);
+
+                  const pct = income > 0 ? (totalOut / income) * 100 : 0;
+                  const fixedPct = income > 0 ? (fixed / income) * 100 : 0;
+                  const varPct = income > 0 ? (variable / income) * 100 : 0;
+
+                  const colorClass =
+                    income <= 0 && totalOut > 0
+                      ? "text-rose-400"
+                      : pct >= 100
+                      ? "text-rose-400"
+                      : pct >= 70
+                      ? "text-amber-400"
+                      : "text-emerald-400";
+
+                  const fmtPct = (v) => `${v.toFixed(1).replace(".", ",")}%`;
+
+                  return (
+                    <div className={`p-3 rounded-xl border ${t.surface}`}>
+                      <span className="text-sm font-semibold">Usado</span>
+                      <p className={`text-base sm:text-lg font-extrabold mt-0.5 ${colorClass}`}>
+                        {fmtPct(pct)}
+                      </p>
+                      <p className="text-[11px] opacity-70 mt-0.5 truncate">
+                        {income <= 0 && totalOut > 0
+                          ? "Sem renda lançada"
+                          : `Fixas ${Math.round(fixedPct)}% • Var./Cart. ${Math.round(varPct)}%`}
+                      </p>
+                    </div>
+                  );
+                })()}
               </div>
               <div className="space-y-1.5">
                 <div className="flex justify-between text-[11px] tabular-nums">
