@@ -64,7 +64,7 @@ export default function CardsTab({
           <button
             type="button"
             onClick={() => { setDraftLimits(cardLimits || {}); setLimitsOpen(true); }}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-medium ${t.surface} hover:border-emerald-500/50`}
+            className="w-full h-12 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-sm shadow-md shadow-emerald-500/20 transition cursor-pointer flex items-center justify-center mt-2"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />Definir Limites
           </button>
@@ -146,7 +146,7 @@ export default function CardsTab({
             <label className={`text-sm font-semibold text-zinc-200 block mb-1.5 text-[11px] ${t.muted}`}>O que foi comprado (Descrição)</label>
             <input type="text" placeholder="Ex.: TV, Mercado, Tênis..." value={cardForm.description} onChange={(e) => setCardForm({ ...cardForm, description: e.target.value })} className={`h-11 w-full text-sm px-3.5 rounded-xl border transition focus:outline-none focus:border-emerald-500 ${t.input}`} required />
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 items-end">
             <div>
               <label className={`text-sm font-semibold text-zinc-200 block mb-1.5 text-[11px] ${t.muted}`}>Valor (R$)</label>
               <input type="number" step="0.01" placeholder="0,00" value={cardForm.amount} onChange={(e) => setCardForm({ ...cardForm, amount: e.target.value })} className={`h-11 w-full text-sm px-3.5 rounded-xl border transition focus:outline-none focus:border-emerald-500 ${t.input}`} required />
