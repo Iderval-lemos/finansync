@@ -1661,7 +1661,7 @@ export default function App() {
                       ) : cardTransactions.filter((tx) => cardFilter === "all" || (tx.paymentMethod || "").replace("Cartão: ", "") === cardFilter).map((tx) => (
                         <tr key={tx.id}>
                           <td className="py-3 px-4">
-                            <div className="flex items-center gap-2.5"><BankLogo name={tx.paymentMethod} /><div><p className="font-medium">{tx.description}</p><p className={`text-[11px] ${t.muted}`}>{(tx.paymentMethod || "").replace("Cartão: ", "")} • {tx.category}</p></div></div>
+                            <div className="flex items-center gap-2.5"><BankLogo name={tx.paymentMethod} /><div><div className="flex items-center gap-2.5"><BankLogo name={tx.paymentMethod} /><div><p className="font-medium">{tx.description}</p><p className={`text-[11px] ${t.muted}`}>{(tx.paymentMethod || "").replace("Cartão: ", "")} • {tx.category}</p></div></div></div></div>
                           </td>
                           <td className="py-3 px-3 font-medium">{tx.installmentLabel || "À vista"}</td>
                           <td className="py-3 px-3">
