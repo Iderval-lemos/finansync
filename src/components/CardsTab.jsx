@@ -9,7 +9,7 @@ const MONTHS_FULL_NAMES = [
 ];
 import React, { useMemo, useState } from "react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
-import { Edit3, Trash2, SlidersHorizontal, X } from "lucide-react";
+import { Edit3, Trash2, SlidersHorizontal, X, Plus } from "lucide-react";
 import { BankLogo, CategoryIcon, NiceSelect, YearPicker, CREDIT_CARDS } from "./UiKit";
 
 export default function CardsTab({
@@ -20,6 +20,9 @@ export default function CardsTab({
 }) {
   const [limitsOpen, setLimitsOpen] = useState(false);
   const [draftLimits, setDraftLimits] = useState(cardLimits || {});
+  const [isAddingCard, setIsAddingCard] = useState(false);
+  const [newCardName, setNewCardName] = useState("");
+  const [customCardsList, setCustomCardsList] = useState([]);
 
   const next6MonthsProjection = useMemo(() => {
     const base = selectedYear * 12 + selectedMonth;
@@ -55,7 +58,7 @@ export default function CardsTab({
 
   return (
     <section className="space-y-4">
-      <div className={`border rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3 ${t.card}`}>
+      <div className="w-[140px] shrink-0 flex items-center gap-2 overflow-hidden">
         <div>
           <h2 className="text-sm font-semibold">Controle de Cartões ({MONTHS[selectedMonth]}/{selectedYear})</h2>
           <p className={`text-xs ${t.muted}`}>Compras lançadas entram automaticamente em Despesas Variáveis</p>
@@ -241,7 +244,7 @@ export default function CardsTab({
             </div>
             <div className="space-y-2.5">
               {CREDIT_CARDS.map((c) => (
-                <div key={c.name} className="flex items-center justify-between gap-3">
+                <div key={c.name} className="flex items-center gap-3 w-full py-1.5">
                   <span className="text-xs font-medium flex items-center gap-2"><BankLogo name={c.name} />{c.name}</span>
                   <input
                     type="number" step="10" min="0" placeholder="Sem limite"
@@ -252,7 +255,75 @@ export default function CardsTab({
                 </div>
               ))}
             </div>
-            <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-500 text-[#0F1412] font-bold text-xs">Salvar Limites na Nuvem</button>
+            
+        {/* Lista de cartões personalizados cadastrados pelo usuário */}
+        {customCardsList.map((cName) => (
+          <div key={cName} className="flex items-center gap-3 w-full py-1.5">
+            <div className="w-[140px] shrink-0 flex items-center gap-2 overflow-hidden">
+              <div className="w-6 h-6 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 font-bold text-[10px] flex items-center justify-center shrink-0">
+                {cName.slice(0, 2).toUpperCase()}
+              </div>
+              <span className="text-xs font-semibold text-zinc-200 truncate">{cName}</span>
+            </div>
+            <input
+              type="number"
+              placeholder="Sem limite"
+              value={draftLimits[cName] || ""}
+              onChange={(e) => setDraftLimits((p) => ({ ...p, [cName]: Number(e.target.value) || 0 }))}
+              className="h-11 flex-1 text-xs font-medium px-3.5 rounded-xl border border-white/10 bg-zinc-900/90 text-white focus:outline-none focus:border-emerald-500 transition"
+            />
+          </div>
+        ))}
+
+        {/* Botão verde para cadastrar novo cartão */}
+        <div className="pt-1 pb-2">
+          {!isAddingCard ? (
+            <button
+              type="button"
+              onClick={() => setIsAddingCard(true)}
+              className="w-full py-2.5 px-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 font-semibold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Plus size={15} />
+              <span>Cadastrar Novo Cartão</span>
+            </button>
+          ) : (
+            <div className="p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/5 space-y-2">
+              <span className="text-xs font-semibold text-emerald-400 block">Nome do Novo Cartão</span>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  placeholder="Ex.: Sicoob, Sicredi, BTG..."
+                  value={newCardName}
+                  onChange={(e) => setNewCardName(e.target.value)}
+                  className="h-10 flex-1 px-3 text-xs rounded-xl border border-white/10 bg-zinc-900 text-white focus:border-emerald-500 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const trimmed = newCardName.trim();
+                    if (trimmed && !customCardsList.includes(trimmed)) {
+                      setCustomCardsList((prev) => [...prev, trimmed]);
+                      setDraftLimits((prev) => ({ ...prev, [trimmed]: 0 }));
+                    }
+                    setNewCardName("");
+                    setIsAddingCard(false);
+                  }}
+                  className="h-10 px-4 bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs rounded-xl transition cursor-pointer"
+                >
+                  Adicionar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setIsAddingCard(false); setNewCardName(""); }}
+                  className="h-10 px-2.5 text-zinc-400 hover:text-white text-xs cursor-pointer"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+<button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-500 text-[#0F1412] font-bold text-xs">Salvar Limites na Nuvem</button>
           </form>
         </div>
       )}
