@@ -1311,7 +1311,7 @@ export default function App() {
       <CalendarModal
         open={calendarOpen}
         onClose={() => setCalendarOpen(false)}
-        transactions={visibleTransactions}
+        transactions={transactions || visibleTransactions || []}
         selectedMonth={selectedMonth}
         selectedYear={selectedYear}
         onTogglePaid={toggleTransactionPaid}

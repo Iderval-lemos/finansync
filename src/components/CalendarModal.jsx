@@ -61,6 +61,7 @@ const DEFAULT_MONTHS = [
 ];
 
 // Sanitizadores para NUNCA passar objetos direto para o JSX
+
 function safeText(val, fallback = "") {
   if (val === null || val === undefined) return fallback;
   if (typeof val === "string") return val;
@@ -69,6 +70,29 @@ function safeText(val, fallback = "") {
     return String(val.name || val.label || val.title || val.description || fallback);
   }
   return fallback;
+}
+
+function isIncomeTx(tx) {
+  if (!tx) return false;
+  const k = String(tx.kind || tx.type || "").toLowerCase();
+  const c = safeText(tx.category).toLowerCase();
+  return (
+    k === "income" || k === "receita" || k === "ganho" || 
+    c === "salário" || c === "salario" || c === "renda" || c === "receita"
+  );
+}
+
+function isCardOrDebtTx(tx) {
+  if (!tx) return false;
+  const cat = safeText(tx.category).toLowerCase();
+  const pay = safeText(tx.paymentMethod).toLowerCase();
+  const desc = safeText(tx.description).toLowerCase();
+  return (
+    cat.includes("cartão") || cat.includes("cartao") ||
+    cat.includes("dívida") || cat.includes("divida") ||
+    pay.includes("cartão") || pay.includes("cartao") ||
+    desc.includes("fatura") || desc.includes("cartão") || desc.includes("cartao")
+  );
 }
 
 function getSafeMonthName(monthIdx, monthsList) {
@@ -135,20 +159,22 @@ function CalendarModalInner({
 
     monthTxs.forEach((tx) => {
       const d = parseDaySafe(tx.dueDay || tx.dueDate || tx.date, daysInMonth);
-      const isInc = tx.kind === "income";
-      const cat = safeText(tx.category).toLowerCase();
-      const pay = safeText(tx.paymentMethod).toLowerCase();
-      const isCardDebt = cat.includes("cartão") || cat.includes("cartao") || cat.includes("dívida") || cat.includes("divida") || pay.includes("cartão");
+      const isInc = isIncomeTx(tx);
+      const isCardDebt = isCardOrDebtTx(tx);
+
+      let type = "bill";
+      if (isInc) type = "income";
+      else if (isCardDebt) type = "card_debt";
 
       list.push({
         id: tx.id ? String(tx.id) : Math.random().toString(),
         day: d,
         description: safeText(tx.description, "Lançamento"),
-        amount: Number(tx.amount || 0),
-        kind: tx.kind || "expense",
-        category: safeText(tx.category, "Geral"),
+        amount: Math.abs(Number(tx.amount || 0)),
+        kind: isInc ? "income" : "expense",
+        category: safeText(tx.category, isCardDebt ? "Cartão / Dívida" : "Despesa"),
         status: safeText(tx.status, "pending"),
-        type: isInc ? "income" : isCardDebt ? "card_debt" : "bill"
+        type
       });
     });
 
@@ -266,8 +292,13 @@ function CalendarModalInner({
             <span className="text-rose-400 font-bold text-sm sm:text-base">- {safeFormat(totalBills)}</span>
           </div>
           <div className="col-span-2 sm:col-span-1 p-3 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between sm:block">
-            <span className="text-zinc-400 block mb-0.5 font-medium">Lançamentos</span>
-            <span className="text-white font-bold text-sm sm:text-base">{allMonthEvents.length} item(ns)</span>
+            <span className="text-zinc-400 block mb-0.5 font-medium">Saldo Previsto</span>
+            <div className="flex items-center justify-between sm:justify-start sm:gap-2">
+              <span className={`font-bold text-sm sm:text-base ${balance >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                {balance >= 0 ? "+ " : "- "}{safeFormat(Math.abs(balance))}
+              </span>
+              <span className="text-[10px] text-zinc-500 font-medium">({allMonthEvents.length} itens)</span>
+            </div>
           </div>
         </div>
 
