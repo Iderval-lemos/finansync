@@ -1,3 +1,4 @@
+
 import React, { useState, useMemo } from "react";
 import { 
   CreditCard, Plus, Trash2, Edit3, CheckCircle2, AlertCircle, 
@@ -9,23 +10,35 @@ const FULL_MONTHS = [
   "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
 ];
 
-// Mapeamento de Cores e Logos / Ícones para os principais bancos
-const BANK_CONFIGS = {
+// Logos e cores reais dos bancos do projeto original
+const BANK_LOGOS = {
   "Nubank": { bg: "bg-purple-600", text: "text-white", label: "Nu" },
   "Caixa": { bg: "bg-blue-600", text: "text-white", label: "CX" },
   "Santander Way": { bg: "bg-red-600", text: "text-white", label: "SAN" },
-  "Itaú": { bg: "bg-orange-500", text: "text-black font-bold", label: "ITA" },
+  "Itaú": { bg: "bg-amber-500", text: "text-black font-bold", label: "ITA" },
   "Bradesco": { bg: "bg-red-700", text: "text-white", label: "BRA" },
-  "Banco do Brasil": { bg: "bg-yellow-500", text: "text-black font-bold", label: "BB" },
+  "Banco do Brasil": { bg: "bg-yellow-400", text: "text-black font-bold", label: "BB" },
   "Inter": { bg: "bg-orange-600", text: "text-white", label: "INT" },
-  "C6 Bank": { bg: "bg-zinc-800", text: "text-white border border-white/20", label: "C6" },
+  "C6 Bank": { bg: "bg-zinc-900", text: "text-white border border-white/20", label: "C6" },
   "Mercado Pago": { bg: "bg-sky-500", text: "text-white", label: "MP" },
   "PicPay": { bg: "bg-emerald-600", text: "text-white", label: "PIC" },
-  "XP": { bg: "bg-zinc-900", text: "text-white border border-white/20", label: "XP" },
-  "Outro Cartão": { bg: "bg-zinc-600", text: "text-white", label: "OUT" }
+  "XP": { bg: "bg-zinc-950", text: "text-white border border-white/20", label: "XP" },
+  "Outro Cartão": { bg: "bg-zinc-600", text: "text-white", label: "CC" }
 };
 
-const DEFAULT_BANKS = Object.keys(BANK_CONFIGS);
+// Emojis padrão para as categorias do FinanSync
+const CATEGORY_ICONS = {
+  "Moradia": "🏠",
+  "Mercado": "🛒",
+  "Transporte": "🚗",
+  "Restaurante": "🍽️",
+  "Saúde": "❤️",
+  "Lazer": "🎉",
+  "Compras": "🛍️",
+  "Educação": "📚",
+  "Outros": "📦"
+};
+
 
 export default function CardsTab({
   selectedMonth,
