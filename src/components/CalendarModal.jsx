@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import { 
   X, Calendar as CalIcon, AlertCircle, Target, CreditCard, 
   CheckCircle2, TrendingUp, ChevronLeft, ChevronRight, Layers 
@@ -103,6 +103,14 @@ function CalendarModalInner({
   const [viewMonth, setViewMonth] = useState(() => Math.max(0, Math.min(11, Number(selectedMonth) || 0)));
   const [viewYear, setViewYear] = useState(() => Number(selectedYear) || new Date().getFullYear());
   const [selectedDay, setSelectedDay] = useState(null);
+
+  useEffect(() => {
+    if (open) {
+      setViewMonth(Math.max(0, Math.min(11, Number(selectedMonth) ?? new Date().getMonth())));
+      setViewYear(Number(selectedYear) || new Date().getFullYear());
+      setSelectedDay(null);
+    }
+  }, [open, selectedMonth, selectedYear]);
 
   if (!open) return null;
 
