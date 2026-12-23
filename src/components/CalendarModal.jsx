@@ -4,6 +4,7 @@ import {
   CheckCircle2, TrendingUp, ChevronLeft, ChevronRight, Layers 
 } from "lucide-react";
 
+// Boundary que reseta o estado e fecha de verdade ao clicar
 class CalendarErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
@@ -12,15 +13,38 @@ class CalendarErrorBoundary extends React.Component {
   static getDerivedStateFromError() {
     return { hasError: true };
   }
+  componentDidUpdate(prevProps) {
+    if (prevProps.open !== this.props.open) {
+      this.setState({ hasError: false });
+    }
+  }
   render() {
+    if (!this.props.open) return null;
+
     if (this.state.hasError) {
       return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
-          <div className="bg-zinc-950 border border-white/10 rounded-2xl p-6 max-w-md text-white text-center space-y-4 shadow-2xl">
+        <div 
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md"
+          onClick={() => {
+            this.setState({ hasError: false });
+            if (typeof this.props.onClose === "function") this.props.onClose();
+          }}
+        >
+          <div 
+            className="bg-zinc-950 border border-white/10 rounded-2xl p-6 max-w-md text-white text-center space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             <AlertCircle size={36} className="mx-auto text-rose-400" />
-            <h3 className="font-bold text-lg">Erro ao processar calendário</h3>
-            <p className="text-xs text-zinc-400">Clique no botão abaixo para fechar o calendário com segurança.</p>
-            <button type="button" onClick={this.props.onClose} className="px-4 py-2 bg-emerald-500 text-black font-semibold rounded-xl text-xs">
+            <h3 className="font-bold text-lg">Erro ao carregar o calendário</h3>
+            <p className="text-xs text-zinc-400">Algum lançamento possui formato incompatível.</p>
+            <button 
+              type="button" 
+              onClick={() => {
+                this.setState({ hasError: false });
+                if (typeof this.props.onClose === "function") this.props.onClose();
+              }} 
+              className="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-black font-semibold rounded-xl text-xs transition cursor-pointer"
+            >
               Fechar Calendário
             </button>
           </div>
@@ -35,6 +59,25 @@ const DEFAULT_MONTHS = [
   "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
   "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
 ];
+
+// Sanitizadores para NUNCA passar objetos direto para o JSX
+function safeText(val, fallback = "") {
+  if (val === null || val === undefined) return fallback;
+  if (typeof val === "string") return val;
+  if (typeof val === "number") return String(val);
+  if (typeof val === "object") {
+    return String(val.name || val.label || val.title || val.description || fallback);
+  }
+  return fallback;
+}
+
+function getSafeMonthName(monthIdx, monthsList) {
+  const idx = Math.max(0, Math.min(11, Number(monthIdx) || 0));
+  if (Array.isArray(monthsList) && monthsList[idx]) {
+    return safeText(monthsList[idx], DEFAULT_MONTHS[idx]);
+  }
+  return DEFAULT_MONTHS[idx];
+}
 
 function parseDaySafe(val, maxDays) {
   if (!val) return 15;
@@ -70,9 +113,16 @@ function CalendarModalInner({
 
   function safeFormat(val) {
     try {
-      if (typeof formatMoney === "function") return formatMoney(val);
+      if (typeof formatMoney === "function") {
+        const res = formatMoney(val);
+        if (typeof res === "string" || typeof res === "number") return String(res);
+      }
     } catch {}
-    return Number(val || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    try {
+      return Number(val || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    } catch {
+      return "R$ " + Number(val || 0).toFixed(2);
+    }
   }
 
   const monthTxs = (Array.isArray(transactions) ? transactions : []).filter((tx) => {
@@ -86,23 +136,19 @@ function CalendarModalInner({
     monthTxs.forEach((tx) => {
       const d = parseDaySafe(tx.dueDay || tx.dueDate || tx.date, daysInMonth);
       const isInc = tx.kind === "income";
-      const cat = String(tx.category || "").toLowerCase();
-      const pay = String(tx.paymentMethod || "").toLowerCase();
+      const cat = safeText(tx.category).toLowerCase();
+      const pay = safeText(tx.paymentMethod).toLowerCase();
       const isCardDebt = cat.includes("cartão") || cat.includes("cartao") || cat.includes("dívida") || cat.includes("divida") || pay.includes("cartão");
 
-      let type = "bill";
-      if (isInc) type = "income";
-      else if (isCardDebt) type = "card_debt";
-
       list.push({
-        id: tx.id || Math.random().toString(),
+        id: tx.id ? String(tx.id) : Math.random().toString(),
         day: d,
-        description: String(tx.description || "Lançamento"),
+        description: safeText(tx.description, "Lançamento"),
         amount: Number(tx.amount || 0),
         kind: tx.kind || "expense",
-        category: String(tx.category || "Geral"),
-        status: tx.status || "pending",
-        type
+        category: safeText(tx.category, "Geral"),
+        status: safeText(tx.status, "pending"),
+        type: isInc ? "income" : isCardDebt ? "card_debt" : "bill"
       });
     });
 
@@ -110,9 +156,9 @@ function CalendarModalInner({
       if (!p) return;
       const d = parseDaySafe(p.dueDate || p.deadline || p.targetDay, daysInMonth);
       list.push({
-        id: p.id || `goal-${idx}`,
+        id: p.id ? String(p.id) : `goal-${idx}`,
         day: d,
-        description: String(p.title || p.description || "Meta Financeira"),
+        description: safeText(p.title || p.description, "Meta Financeira"),
         amount: Number(p.targetAmount || p.amount || 0),
         kind: "goal",
         category: "Meta / Planejamento",
@@ -136,16 +182,17 @@ function CalendarModalInner({
     daysSummaryMap[d] = { hasIncome: false, hasBill: false, hasCard: false, hasGoal: false, count: 0 };
   }
   allMonthEvents.forEach((e) => {
-    if (daysSummaryMap[e.day]) {
-      daysSummaryMap[e.day].count += 1;
-      if (e.type === "income") daysSummaryMap[e.day].hasIncome = true;
-      if (e.type === "bill") daysSummaryMap[e.day].hasBill = true;
-      if (e.type === "card_debt") daysSummaryMap[e.day].hasCard = true;
-      if (e.type === "goal") daysSummaryMap[e.day].hasGoal = true;
+    const sDay = Math.max(1, Math.min(daysInMonth, Number(e.day) || 1));
+    if (daysSummaryMap[sDay]) {
+      daysSummaryMap[sDay].count += 1;
+      if (e.type === "income") daysSummaryMap[sDay].hasIncome = true;
+      if (e.type === "bill") daysSummaryMap[sDay].hasBill = true;
+      if (e.type === "card_debt") daysSummaryMap[sDay].hasCard = true;
+      if (e.type === "goal") daysSummaryMap[sDay].hasGoal = true;
     }
   });
 
-  const monthLabel = Array.isArray(MONTHS) && MONTHS[viewMonth] ? MONTHS[viewMonth] : DEFAULT_MONTHS[viewMonth];
+  const monthLabel = getSafeMonthName(viewMonth, MONTHS);
 
   return (
     <div 
@@ -202,7 +249,7 @@ function CalendarModalInner({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5 transition"
+            className="p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5 transition cursor-pointer"
           >
             <X size={20} />
           </button>
@@ -219,21 +266,21 @@ function CalendarModalInner({
             <span className="text-rose-400 font-bold text-sm sm:text-base">- {safeFormat(totalBills)}</span>
           </div>
           <div className="col-span-2 sm:col-span-1 p-3 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between sm:block">
-            <span className="text-zinc-400 block mb-0.5 font-medium">Agendados no Mês</span>
+            <span className="text-zinc-400 block mb-0.5 font-medium">Lançamentos</span>
             <span className="text-white font-bold text-sm sm:text-base">{allMonthEvents.length} item(ns)</span>
           </div>
         </div>
 
-        {/* Conteúdo com rolagem garantida no celular */}
+        {/* Grid com rolagem */}
         <div className="overflow-y-auto flex-1 pr-1 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
-            {/* Grade do Calendário */}
+            {/* Grade */}
             <div className="md:col-span-5 flex flex-col justify-between bg-zinc-900/40 p-3.5 rounded-2xl border border-white/5">
               <div>
                 <div className="flex items-center justify-between mb-3 text-xs text-zinc-400">
                   <span className="font-semibold text-zinc-300">Dias do Mês</span>
                   {selectedDay && (
-                    <button type="button" onClick={() => setSelectedDay(null)} className="text-emerald-400 hover:underline flex items-center gap-1 text-[11px]">
+                    <button type="button" onClick={() => setSelectedDay(null)} className="text-emerald-400 hover:underline flex items-center gap-1 text-[11px] cursor-pointer">
                       <Layers size={12} /> Ver Mês Inteiro
                     </button>
                   )}
@@ -257,7 +304,7 @@ function CalendarModalInner({
                         key={day}
                         type="button"
                         onClick={() => setSelectedDay(selectedDay === day ? null : day)}
-                        className={`h-9 rounded-lg flex flex-col items-center justify-center relative transition border text-xs ${
+                        className={`h-9 rounded-lg flex flex-col items-center justify-center relative transition border text-xs cursor-pointer ${
                           isSelected
                             ? "bg-emerald-500 text-black font-bold border-emerald-400 shadow-md shadow-emerald-500/20"
                             : info.count > 0
@@ -288,7 +335,7 @@ function CalendarModalInner({
               </div>
             </div>
 
-            {/* Lista dos Lançamentos */}
+            {/* Lista */}
             <div className="md:col-span-7 bg-zinc-900/50 border border-white/10 rounded-2xl p-4 flex flex-col justify-between">
               <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-3">
                 <div className="flex items-center gap-2">
@@ -300,7 +347,7 @@ function CalendarModalInner({
                   </span>
                 </div>
                 {selectedDay && (
-                  <button type="button" onClick={() => setSelectedDay(null)} className="text-xs text-emerald-400 hover:underline font-medium">
+                  <button type="button" onClick={() => setSelectedDay(null)} className="text-xs text-emerald-400 hover:underline font-medium cursor-pointer">
                     Ver todos os dias
                   </button>
                 )}
@@ -343,10 +390,10 @@ function CalendarModalInner({
                               {isDebt && <CreditCard size={14} className="text-amber-400 shrink-0" />}
                               {isGoal && <Target size={14} className="text-blue-400 shrink-0" />}
                               {!isInc && !isDebt && !isGoal && <AlertCircle size={14} className="text-rose-400 shrink-0" />}
-                              <span className="line-clamp-1">{item.description}</span>
+                              <span className="line-clamp-1">{safeText(item.description, "Lançamento")}</span>
                             </div>
                             <span className="text-[11px] text-zinc-400">
-                              {item.category || "Geral"} {item.status === "paid" ? "• ✅ Pago" : ""}
+                              {safeText(item.category, "Geral")} {item.status === "paid" ? "• ✅ Pago" : ""}
                             </span>
                           </div>
                         </div>
@@ -367,7 +414,7 @@ function CalendarModalInner({
 
               <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs text-zinc-400 mt-3">
                 <span>{visibleEvents.length} item(ns)</span>
-                <button type="button" onClick={onClose} className="px-4 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-medium transition">
+                <button type="button" onClick={onClose} className="px-4 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-medium transition cursor-pointer">
                   Fechar
                 </button>
               </div>
@@ -380,8 +427,9 @@ function CalendarModalInner({
 }
 
 export function CalendarModal(props) {
+  if (!props.open) return null;
   return (
-    <CalendarErrorBoundary onClose={props.onClose}>
+    <CalendarErrorBoundary open={props.open} onClose={props.onClose}>
       <CalendarModalInner {...props} />
     </CalendarErrorBoundary>
   );
