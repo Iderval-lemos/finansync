@@ -1,40 +1,99 @@
 import React, { useState, useMemo } from "react";
 import { 
   X, Calendar as CalIcon, AlertCircle, Target, CreditCard, 
-  CheckCircle2, TrendingUp, ChevronLeft, ChevronRight, Layers
+  CheckCircle2, TrendingUp, ChevronLeft, ChevronRight, Layers 
 } from "lucide-react";
 
-export function CalendarModal({
+// Boundary para impedir que qualquer erro derrube a aplicação
+class CalendarErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  componentDidCatch(err) {
+    console.error("Erro capturado no calendário:", err);
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
+          <div className="bg-zinc-950 border border-white/10 rounded-2xl p-6 max-w-md text-white text-center space-y-4 shadow-2xl">
+            <AlertCircle size={36} className="mx-auto text-rose-400" />
+            <h3 className="font-bold text-lg">Erro ao carregar o calendário</h3>
+            <p className="text-xs text-zinc-400">Houve uma divergência de formato nos lançamentos deste período.</p>
+            <button
+              type="button"
+              onClick={this.props.onClose}
+              className="px-4 py-2 bg-emerald-500 text-black font-semibold rounded-xl text-xs hover:bg-emerald-400 transition"
+            >
+              Fechar Calendário
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+const DEFAULT_MONTHS = [
+  "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+  "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
+];
+
+function getSafeMonthName(monthIdx, monthsList) {
+  const idx = Math.max(0, Math.min(11, Number(monthIdx) || 0));
+  if (Array.isArray(monthsList) && monthsList[idx]) {
+    const item = monthsList[idx];
+    if (typeof item === "string") return item;
+    if (typeof item === "object" && item !== null) return item.label || item.name || DEFAULT_MONTHS[idx];
+  }
+  return DEFAULT_MONTHS[idx];
+}
+
+function parseDaySafe(val, maxDays) {
+  if (!val) return 15;
+  if (typeof val === "number") return Math.max(1, Math.min(maxDays, Math.round(val)));
+  const str = String(val).trim();
+  const iso = str.match(/^\d{4}-\d{2}-(\d{2})/);
+  if (iso) return Math.max(1, Math.min(maxDays, parseInt(iso[1], 10)));
+  const br = str.match(/^(\d{1,2})\/\d{1,2}\/\d{4}/);
+  if (br) return Math.max(1, Math.min(maxDays, parseInt(br[1], 10)));
+  const num = parseInt(str, 10);
+  if (!isNaN(num)) return Math.max(1, Math.min(maxDays, num));
+  return 15;
+}
+
+function CalendarModalInner({
   open,
   onClose,
   selectedMonth = new Date().getMonth(),
   selectedYear = new Date().getFullYear(),
   transactions = [],
   planning = [],
-  MONTHS = [
-    "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
-    "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
-  ],
-  t = {},
-  formatMoney = (v) => `R$ ${Number(v || 0).toFixed(2)}`
+  MONTHS = DEFAULT_MONTHS,
+  formatMoney
 }) {
-  const safeMonths = Array.isArray(MONTHS) && MONTHS.length === 12 ? MONTHS : [
-    "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
-    "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
-  ];
-
-  // Controle de navegação próprio para navegar de mês em mês dentro do modal
-  const [viewMonth, setViewMonth] = useState(Number(selectedMonth) || 0);
-  const [viewYear, setViewYear] = useState(Number(selectedYear) || new Date().getFullYear());
+  const [viewMonth, setViewMonth] = useState(() => Math.max(0, Math.min(11, Number(selectedMonth) || 0)));
+  const [viewYear, setViewYear] = useState(() => Number(selectedYear) || new Date().getFullYear());
   const [selectedDay, setSelectedDay] = useState(null);
 
   if (!open) return null;
 
-  // Cálculos matematicamente seguros (nunca geram NaN ou erro de array)
   const daysInMonth = Math.max(28, Math.min(31, new Date(viewYear, viewMonth + 1, 0).getDate() || 30));
   const firstDayOfWeek = Math.max(0, Math.min(6, new Date(viewYear, viewMonth, 1).getDay() || 0));
 
-  function handlePrevMonth() {
+  function safeFormat(val) {
+    try {
+      if (typeof formatMoney === "function") return formatMoney(val);
+    } catch {}
+    return Number(val || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  }
+
+  function prevMonth() {
     if (viewMonth === 0) {
       setViewMonth(11);
       setViewYear((y) => y - 1);
@@ -44,7 +103,7 @@ export function CalendarModal({
     setSelectedDay(null);
   }
 
-  function handleNextMonth() {
+  function nextMonth() {
     if (viewMonth === 11) {
       setViewMonth(0);
       setViewYear((y) => y + 1);
@@ -54,55 +113,48 @@ export function CalendarModal({
     setSelectedDay(null);
   }
 
-  // Filtrar eventos do mês visível
-  const monthTxs = (transactions || []).filter((tx) => {
+  // Filtragem ultra-segura de transações do mês
+  const monthTxs = (Array.isArray(transactions) ? transactions : []).filter((tx) => {
     if (!tx) return false;
     return Number(tx.year) === viewYear && Number(tx.month) === viewMonth;
   });
 
-  // Lista de eventos ordenados por dia
   const allMonthEvents = useMemo(() => {
     const list = [];
 
     monthTxs.forEach((tx) => {
-      const day = Math.min(Math.max(1, Number(tx.dueDay) || 10), daysInMonth);
-      const isIncome = tx.kind === "income";
-      const isCardOrDebt =
-        tx.category?.toLowerCase().includes("cartão") ||
-        tx.category?.toLowerCase().includes("cartao") ||
-        tx.category?.toLowerCase().includes("dívida") ||
-        tx.category?.toLowerCase().includes("divida") ||
-        tx.paymentMethod?.toLowerCase().includes("cartão");
+      const d = parseDaySafe(tx.dueDay, daysInMonth);
+      const isInc = tx.kind === "income";
+      const cat = String(tx.category || "").toLowerCase();
+      const pay = String(tx.paymentMethod || "").toLowerCase();
+      const isCardDebt = cat.includes("cartão") || cat.includes("cartao") || cat.includes("dívida") || cat.includes("divida") || pay.includes("cartão");
 
-      let eventType = "bill";
-      if (isIncome) eventType = "income";
-      else if (isCardOrDebt) eventType = "card_debt";
+      let type = "bill";
+      if (isInc) type = "income";
+      else if (isCardDebt) type = "card_debt";
 
       list.push({
-        id: tx.id,
-        day,
-        description: tx.description,
-        amount: tx.amount,
-        kind: tx.kind,
-        category: tx.category,
-        status: tx.status,
-        type: eventType
+        id: tx.id || Math.random().toString(),
+        day: d,
+        description: String(tx.description || "Lançamento"),
+        amount: Number(tx.amount || 0),
+        kind: tx.kind || "expense",
+        category: String(tx.category || "Geral"),
+        status: tx.status || "pending",
+        type
       });
     });
 
-    (planning || []).forEach((p) => {
-      let pDay = 15;
-      if (p.deadline) {
-        const d = new Date(p.deadline);
-        if (!isNaN(d.getTime())) pDay = Math.min(Math.max(1, d.getDate()), daysInMonth);
-      }
+    (Array.isArray(planning) ? planning : []).forEach((p, idx) => {
+      if (!p) return;
+      const d = parseDaySafe(p.deadline || p.targetDay, daysInMonth);
       list.push({
-        id: p.id || `goal-${p.title}`,
-        day: pDay,
-        description: p.title || p.description || "Meta Financeira",
-        amount: p.targetAmount || p.amount || 0,
+        id: p.id || `goal-${idx}`,
+        day: d,
+        description: String(p.title || p.description || "Meta Financeira"),
+        amount: Number(p.targetAmount || p.amount || 0),
         kind: "goal",
-        category: "Meta / Sonho",
+        category: "Meta / Planejamento",
         status: "planning",
         type: "goal"
       });
@@ -111,13 +163,8 @@ export function CalendarModal({
     return list.sort((a, b) => a.day - b.day);
   }, [monthTxs, planning, daysInMonth]);
 
-  const totalBills = allMonthEvents
-    .filter((e) => e.kind === "expense")
-    .reduce((acc, cur) => acc + Number(cur.amount || 0), 0);
-
-  const totalIncomes = allMonthEvents
-    .filter((e) => e.kind === "income")
-    .reduce((acc, cur) => acc + Number(cur.amount || 0), 0);
+  const totalBills = allMonthEvents.filter((e) => e.kind === "expense").reduce((acc, c) => acc + c.amount, 0);
+  const totalIncomes = allMonthEvents.filter((e) => e.kind === "income").reduce((acc, c) => acc + c.amount, 0);
 
   const visibleEvents = selectedDay
     ? allMonthEvents.filter((e) => e.day === selectedDay)
@@ -138,14 +185,16 @@ export function CalendarModal({
     }
   });
 
+  const monthLabel = getSafeMonthName(viewMonth, MONTHS);
+
   return (
     <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div className="w-full max-w-4xl rounded-2xl border border-white/10 bg-zinc-950 p-5 sm:p-6 shadow-2xl space-y-5 text-white max-h-[92vh] flex flex-col relative z-10">
         
-        {/* Cabeçalho com Navegação de Meses */}
+        {/* Cabeçalho */}
         <div className="flex items-center justify-between border-b border-white/10 pb-4">
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
@@ -154,12 +203,12 @@ export function CalendarModal({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-lg font-bold">
-                  {safeMonths[viewMonth]} de {viewYear}
+                  {monthLabel} de {viewYear}
                 </h2>
                 <div className="flex items-center gap-1 bg-white/5 p-1 rounded-lg border border-white/5">
                   <button
                     type="button"
-                    onClick={handlePrevMonth}
+                    onClick={prevMonth}
                     className="p-1 rounded hover:bg-white/10 text-zinc-300 hover:text-white transition"
                     title="Mês anterior"
                   >
@@ -167,7 +216,7 @@ export function CalendarModal({
                   </button>
                   <button
                     type="button"
-                    onClick={handleNextMonth}
+                    onClick={nextMonth}
                     className="p-1 rounded hover:bg-white/10 text-zinc-300 hover:text-white transition"
                     title="Próximo mês"
                   >
@@ -176,7 +225,7 @@ export function CalendarModal({
                 </div>
               </div>
               <p className="text-xs text-zinc-400">
-                Cronograma detalhado de entradas, despesas, faturas e metas
+                Cronograma completo de ganhos, contas a pagar, faturas e metas
               </p>
             </div>
           </div>
@@ -189,43 +238,43 @@ export function CalendarModal({
           </button>
         </div>
 
-        {/* Resumo Rápido */}
+        {/* Resumo */}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
           <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
             <span className="text-zinc-400 block mb-0.5 font-medium">Ganhos Previstos</span>
             <span className="text-emerald-400 font-bold text-sm sm:text-base">
-              + {formatMoney(totalIncomes)}
+              + {safeFormat(totalIncomes)}
             </span>
           </div>
           <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20">
             <span className="text-zinc-400 block mb-0.5 font-medium">Contas & Cartões</span>
             <span className="text-rose-400 font-bold text-sm sm:text-base">
-              - {formatMoney(totalBills)}
+              - {safeFormat(totalBills)}
             </span>
           </div>
           <div className="col-span-2 sm:col-span-1 p-3 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between sm:block">
-            <span className="text-zinc-400 block mb-0.5 font-medium">Lançamentos</span>
+            <span className="text-zinc-400 block mb-0.5 font-medium">Agendados no Mês</span>
             <span className="text-white font-bold text-sm sm:text-base">
               {allMonthEvents.length} item(ns)
             </span>
           </div>
         </div>
 
-        {/* Grid e Timeline */}
+        {/* Calendário e Lista */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-5 overflow-hidden flex-1">
           
-          {/* Mini Calendário */}
+          {/* Grade de Dias */}
           <div className="md:col-span-5 flex flex-col justify-between bg-zinc-900/40 p-3.5 rounded-2xl border border-white/5">
             <div>
               <div className="flex items-center justify-between mb-3 text-xs text-zinc-400">
-                <span className="font-semibold text-zinc-300">Selecione o Dia</span>
+                <span className="font-semibold text-zinc-300">Dias do Mês</span>
                 {selectedDay && (
                   <button
                     type="button"
                     onClick={() => setSelectedDay(null)}
                     className="text-emerald-400 hover:underline flex items-center gap-1 text-[11px]"
                   >
-                    <Layers size={12} /> Ver Mês Todo
+                    <Layers size={12} /> Ver Mês Inteiro
                   </button>
                 )}
               </div>
@@ -279,12 +328,12 @@ export function CalendarModal({
             </div>
           </div>
 
-          {/* Lista Detalhada */}
+          {/* Lista de Vencimentos */}
           <div className="md:col-span-7 bg-zinc-900/50 border border-white/10 rounded-2xl p-4 flex flex-col justify-between overflow-hidden">
             <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-3">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-zinc-300 uppercase tracking-wider">
-                  {selectedDay ? `Dia ${selectedDay} de ${safeMonths[viewMonth]}` : `Cronograma Completo do Mês`}
+                  {selectedDay ? `Dia ${selectedDay} de ${monthLabel}` : `Cronograma Completo do Mês`}
                 </span>
                 <span className="px-2 py-0.5 rounded-full bg-white/10 text-zinc-300 text-[10px] font-bold">
                   {visibleEvents.length}
@@ -308,7 +357,7 @@ export function CalendarModal({
                   <p className="text-xs">
                     {selectedDay
                       ? `Nenhum ganho ou conta agendada para o dia ${selectedDay}.`
-                      : `Nenhuma conta ou ganho cadastrado para ${safeMonths[viewMonth]}.`}
+                      : `Nenhuma conta ou ganho cadastrado para ${monthLabel}.`}
                   </p>
                 </div>
               ) : (
@@ -363,7 +412,7 @@ export function CalendarModal({
                       <div className="text-right shrink-0">
                         <span className={`font-bold text-sm block ${tagColor}`}>
                           {isInc ? "+ " : isGoal ? "" : "- "}
-                          {formatMoney(item.amount)}
+                          {safeFormat(item.amount)}
                         </span>
                         <span className="text-[10px] text-zinc-400">
                           {isInc ? "Receita" : isDebt ? "Fatura / Dívida" : isGoal ? "Meta" : "Conta a vencer"}
@@ -390,5 +439,13 @@ export function CalendarModal({
 
       </div>
     </div>
+  );
+}
+
+export function CalendarModal(props) {
+  return (
+    <CalendarErrorBoundary onClose={props.onClose}>
+      <CalendarModalInner {...props} />
+    </CalendarErrorBoundary>
   );
 }
