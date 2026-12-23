@@ -1,3 +1,8 @@
+const FULL_MONTHS = [
+  "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+  "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
+];
+
 const MONTHS_FULL_NAMES = [
   "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
   "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
@@ -169,10 +174,10 @@ export default function CardsTab({
           </div>
           <div className="grid flex gap-2.5 items-end gap-2">
             <div className="flex-[2] min-w-[140px]"><label className={`text-sm font-semibold text-zinc-200 block mb-1.5 text-[11px] ${t.muted}`}>Categoria</label><div className="mt-1"><NiceSelect dropUp value={cardForm.category} onChange={(v) => setCardForm({ ...cardForm, category: v })} options={CATEGORIES.map((x) => ({ value: x, label: x, category: x }))} isDark={isDark} t={t} /></div></div>
-            <div className="flex-1 min-w-[80px]"><label className={`text-sm font-semibold text-zinc-200 block mb-1.5 text-[11px] ${t.muted}`}>1ª Fatura</label><div className="mt-1"><NiceSelect dropUp value={cardForm.startMonth} onChange={(v) => setCardForm({ ...cardForm, startMonth: Number(v) })} options={MONTHS.map((m, i) => ({ value: i, label: m }))} isDark={isDark} t={t} /></div></div>
+            <div className="flex-1 min-w-[80px]"><label className={`text-sm font-semibold text-zinc-200 block mb-1.5 text-[11px] ${t.muted}`}>1ª Fatura</label><div className="mt-1"><NiceSelect dropUp value={cardForm.startMonth} onChange={(v) => setCardForm({ ...cardForm, startMonth: Number(v) })} options={FULL_MONTHS.map((m, i) => ({ value: i, label: m }))} isDark={isDark} t={t} /></div></div>
             <div className="flex-1 min-w-[80px]"><label className={`text-sm font-semibold text-zinc-200 block mb-1.5 text-[11px] ${t.muted}`}>Ano</label><div className="mt-1"><YearPicker dropUp value={cardForm.startYear} onChange={(v) => setCardForm({ ...cardForm, startYear: Number(v) })} isDark={isDark} t={t} /></div></div>
           </div>
-          <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-bold text-xs">Lançar no Cartão</button>
+          <button type="submit" className={`h-12 w-full text-sm font-medium px-3.5 rounded-xl border border-white/10 bg-zinc-900/90 text-white flex items-center justify-between focus:outline-none focus:border-emerald-500 transition cursor-pointer`}>Lançar no Cartão</button>
         </form>
 
         <div className={`lg:col-span-2 border rounded-2xl overflow-hidden ${t.card}`}>
