@@ -65,7 +65,7 @@ import {
   saveUserProfileAndPrefs,
   loadCloudWorkspace
 } from "./lib/supabaseClient";
-import { BankLogo, NiceSelect, YearPicker, FireworksOverlay, GlobalStyles, CREDIT_CARDS } from "./components/UiKit";
+import { BankLogo, CategoryIcon, NiceSelect, YearPicker, FireworksOverlay, GlobalStyles, CREDIT_CARDS } from "./components/UiKit";
 
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const formatMoney = (v) => brl.format(Number(v || 0));
@@ -211,6 +211,7 @@ export default function App() {
   );
 
   const [activeTab, setActiveTab] = useState("dashboard");
+  const [tabDir, setTabDir] = useState("right");
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
   const [selectedMonth, setSelectedMonth] = useState(now.getMonth());
   const [kindFilter, setKindFilter] = useState("all");
@@ -831,6 +832,7 @@ export default function App() {
     setPlanning((prev) => [item, ...prev]);
     setPlanForm({ ...planForm, title: "", target: "", current: "" });
     await supabase.from("planning_items").insert(mapPlanToDb(item, workspace.id, currentUser.id));
+    if (target > 0 && current >= target) { setFireworksKey((k) => k + 1); }
     showToast("Salvo no Planejamento na nuvem!");
   }
 
@@ -1012,6 +1014,13 @@ export default function App() {
     return base;
   }, [isSharedMode, activities.length]);
 
+  function switchTab(nextId) {
+    const curIdx = navItems.findIndex((i) => i.id === activeTab);
+    const nextIdx = navItems.findIndex((i) => i.id === nextId);
+    setTabDir(nextIdx >= curIdx ? "right" : "left");
+    setActiveTab(nextId);
+  }
+
   const incomeDelta = computePctDelta(monthSummary.incomePlanned, prevMonthInfo.summary.incomePlanned);
   const expenseDelta = computePctDelta(monthSummary.totalExpensesRealized, prevMonthInfo.summary.totalExpensesRealized);
   const balanceDelta = computePctDelta(monthSummary.balanceProjected, prevMonthInfo.summary.balanceProjected);
@@ -1147,8 +1156,8 @@ export default function App() {
               return (
                 <button
                   key={item.id}
-                  onClick={() => setActiveTab(item.id)}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition ${active ? t.navActive : t.navIdle}`}
+                  onClick={() => switchTab(item.id)}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-300 active:scale-95 ${active ? `${t.navActive} shadow-sm` : t.navIdle}`}
                 >
                   <Icon className="w-3.5 h-3.5" />
                   <span>{item.label}</span>
@@ -1160,9 +1169,9 @@ export default function App() {
             })}
           </nav>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto">
+          <div className="flex items-center gap-2">
             <div className="w-24 shrink-0"><YearPicker compact value={selectedYear} onChange={(v) => setSelectedYear(Number(v))} isDark={isDark} t={t} /></div>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 overflow-x-auto pb-1">
               {MONTHS.map((m, idx) => (
                 <button
                   key={m}
@@ -1229,7 +1238,7 @@ export default function App() {
         </>
       )}
 
-      <main key={activeTab} className="max-w-7xl mx-auto px-4 pt-6 space-y-6 animate-tabSlide">
+      <main key={activeTab} className={`max-w-7xl mx-auto px-4 pt-6 space-y-6 ${tabDir === "right" ? "animate-slideRight" : "animate-slideLeft"}`}>
         {upcomingBills.length > 0 && (
           <div className={`border border-amber-500/30 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 ${t.card}`}>
             <div className="flex items-center gap-2.5 text-xs">
@@ -1275,28 +1284,28 @@ export default function App() {
                   <p className={`text-xs ${t.muted}`}>Resumo do que já foi pago e do total entre despesas fixas e variáveis</p>
                 </div>
                 <div className="text-right">
-                  <span className={`text-[11px] ${t.muted}`}>Total de Gastos Previsto</span>
+                  <span className="text-sm font-semibold">Total de Gastos Previsto</span>
                   <p className={`text-lg font-bold tabular-nums ${t.roseText}`}>{formatMoney(monthSummary.totalExpensesPlanned)}</p>
                 </div>
               </div>
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                 <div className={`p-3 rounded-xl border ${t.surface}`}>
-                  <span className={t.muted}>Já foi gasto (Pago)</span>
+                  <span className="text-sm font-semibold">Já foi gasto (Pago)</span>
                   <p className={`text-base font-bold tabular-nums mt-0.5 ${t.emeraldText}`}>{formatMoney(monthSummary.totalExpensesRealized)}</p>
                 </div>
                 <div className={`p-3 rounded-xl border ${t.surface}`}>
-                  <span className={t.muted}>Falta pagar (Pendente)</span>
+                  <span className="text-sm font-semibold">Falta pagar (Pendente)</span>
                   <p className={`text-base font-bold tabular-nums mt-0.5 ${t.amberText}`}>{formatMoney(Math.max(0, monthSummary.totalExpensesPlanned - monthSummary.totalExpensesRealized))}</p>
                 </div>
                 <div className={`p-3 rounded-xl border ${t.surface}`}>
-                  <span className={t.muted}>Total Despesas Fixas</span>
+                  <span className="text-sm font-semibold">Total Despesas Fixas</span>
                   <p className={`text-base font-bold tabular-nums mt-0.5 ${t.amberText}`}>{formatMoney(monthSummary.fixedPlanned)}</p>
-                  <span className={`text-[10px] ${t.faint}`}>Pago: {formatMoney(monthSummary.fixedRealized)}</span>
+                  <span className={`text-xs ${t.muted}`}>Pago: {formatMoney(monthSummary.fixedRealized)}</span>
                 </div>
                 <div className={`p-3 rounded-xl border ${t.surface}`}>
-                  <span className={t.muted}>Total Despesas Variáveis</span>
+                  <span className="text-sm font-semibold">Total Despesas Variáveis</span>
                   <p className={`text-base font-bold tabular-nums mt-0.5 ${t.roseText}`}>{formatMoney(monthSummary.variablePlanned)}</p>
-                  <span className={`text-[10px] ${t.faint}`}>Pago: {formatMoney(monthSummary.variableRealized)}</span>
+                  <span className={`text-xs ${t.muted}`}>Pago: {formatMoney(monthSummary.variableRealized)}</span>
                 </div>
               </div>
               <div className="space-y-1.5">
@@ -1388,8 +1397,8 @@ export default function App() {
                     const over = spent > limit;
                     return (
                       <div key={cat} className="space-y-1">
-                        <div className="flex justify-between text-xs">
-                          <span>{cat}</span>
+                        <div className="flex justify-between items-center text-xs">
+                          <span className="flex items-center gap-2 font-medium"><CategoryIcon name={cat} />{cat}</span>
                           <span className={`tabular-nums ${over ? `${t.roseText} font-semibold` : t.muted}`}>{formatMoney(spent)} / {formatMoney(limit)}</span>
                         </div>
                         <div className={`h-1.5 w-full rounded-full overflow-hidden ${isDark ? "bg-[#1B2420]" : "bg-slate-200"}`}>
@@ -1431,7 +1440,7 @@ export default function App() {
               <div className={`border rounded-xl p-4 ${t.card}`}><span className="text-sm font-semibold">Total Ganhos</span><p className={`text-lg font-bold tabular-nums ${t.emeraldText}`}>{formatMoney(monthSummary.incomeRealized)}</p><span className={`text-[11px] ${t.faint}`}>Previsto: {formatMoney(monthSummary.incomePlanned)}</span></div>
               <div className={`border rounded-xl p-4 ${t.card}`}><span className="text-sm font-semibold">Despesas Fixas</span><p className={`text-lg font-bold tabular-nums ${t.amberText}`}>{formatMoney(monthSummary.fixedRealized)}</p><span className={`text-[11px] ${t.faint}`}>Previsto: {formatMoney(monthSummary.fixedPlanned)}</span></div>
               <div className={`border rounded-xl p-4 ${t.card}`}><span className="text-sm font-semibold">Despesas Variáveis</span><p className={`text-lg font-bold tabular-nums ${t.roseText}`}>{formatMoney(monthSummary.variableRealized)}</p><span className={`text-[11px] ${t.faint}`}>Lançado: {formatMoney(monthSummary.variablePlanned)}</span></div>
-              <div className={`border rounded-xl p-4 ${t.card}`}><span className={`text-xs ${t.muted}`}>Balanço ({MONTHS[selectedMonth]})</span><p className={`text-lg font-bold tabular-nums ${monthSummary.balanceRealized >= 0 ? t.emeraldText : t.roseText}`}>{formatMoney(monthSummary.balanceRealized)}</p><span className={`text-[11px] ${t.faint}`}>Projeção: {formatMoney(monthSummary.balanceProjected)}</span></div>
+              <div className={`border rounded-xl p-4 ${t.card}`}><span className="text-sm font-semibold">Balanço ({MONTHS[selectedMonth]})</span><p className={`text-lg font-bold tabular-nums ${monthSummary.balanceRealized >= 0 ? t.emeraldText : t.roseText}`}>{formatMoney(monthSummary.balanceRealized)}</p><span className={`text-[11px] ${t.faint}`}>Projeção: {formatMoney(monthSummary.balanceProjected)}</span></div>
             </div>
 
             <div className={`border rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 ${t.card}`}>
@@ -1466,7 +1475,7 @@ export default function App() {
                         <td className="py-3 px-4">
                           <div className="flex items-center gap-2">
                             {isSharedMode && (tx.visibility === "private" ? <Lock className={`w-3.5 h-3.5 ${t.faint}`} /> : <Globe className={`w-3.5 h-3.5 ${t.emeraldText}`} />)}
-                            <div><p className="font-medium">{tx.description}</p><p className={`text-[11px] ${t.faint}`}>{tx.category} {tx.installmentLabel ? `• ${tx.installmentLabel}` : ""}</p></div>
+                            <CategoryIcon name={tx.category} /><div><p className="font-medium">{tx.description}</p><p className={`text-[11px] ${t.muted}`}>{tx.category} {tx.installmentLabel ? `• ${tx.installmentLabel}` : ""}</p></div>
                           </div>
                         </td>
                         <td className="py-3 px-3"><span className={`px-2 py-0.5 rounded-md text-[11px] ${tx.kind === "income" ? `bg-emerald-500/10 ${t.emeraldText}` : tx.kind === "fixed" ? `bg-amber-500/10 ${t.amberText}` : `bg-sky-500/10 ${t.skyText}`}`}>{tx.kind === "income" ? "Ganho" : tx.kind === "fixed" ? "Fixa" : "Variável"}</span></td>
@@ -1564,8 +1573,8 @@ export default function App() {
                 <p className={`text-xs ${t.muted}`}>Compras lançadas nos cartões entram automaticamente em Despesas Variáveis</p>
               </div>
               <div className="flex gap-4 text-right tabular-nums">
-                <div><span className={`text-[11px] ${t.muted}`}>Total Cartões</span><p className={`text-lg font-bold ${t.roseText}`}>{formatMoney(cardTransactions.reduce((s, x) => s + Number(x.amount || 0), 0))}</p></div>
-                <div><span className={`text-[11px] ${t.muted}`}>A Pagar</span><p className={`text-lg font-bold ${t.amberText}`}>{formatMoney(cardTransactions.filter((x) => x.status !== "Pago").reduce((s, x) => s + Number(x.amount || 0), 0))}</p></div>
+                <div><span className="text-xs font-semibold">Total Cartões</span><p className={`text-lg font-bold ${t.roseText}`}>{formatMoney(cardTransactions.reduce((s, x) => s + Number(x.amount || 0), 0))}</p></div>
+                <div><span className="text-xs font-semibold">A Pagar</span><p className={`text-lg font-bold ${t.amberText}`}>{formatMoney(cardTransactions.filter((x) => x.status !== "Pago").reduce((s, x) => s + Number(x.amount || 0), 0))}</p></div>
               </div>
             </div>
 
@@ -1632,7 +1641,7 @@ export default function App() {
                 <div className="grid grid-cols-3 gap-2">
                   <div>
                     <label className={`text-[11px] ${t.muted}`}>Categoria</label>
-                    <div className="mt-1"><NiceSelect dropUp label="Categoria" value={cardForm.category} onChange={(v) => setCardForm({ ...cardForm, category: v })} options={CATEGORIES} isDark={isDark} t={t} /></div>
+                    <div className="mt-1"><NiceSelect dropUp label="Categoria" value={cardForm.category} onChange={(v) => setCardForm({ ...cardForm, category: v })} options={CATEGORIES.map((x) => ({ value: x, label: x, category: x }))} isDark={isDark} t={t} /></div>
                   </div>
                   <div>
                     <label className={`text-[11px] ${t.muted}`}>1ª Fatura</label>
@@ -1664,7 +1673,7 @@ export default function App() {
                       ) : cardTransactions.filter((tx) => cardFilter === "all" || (tx.paymentMethod || "").replace("Cartão: ", "") === cardFilter).map((tx) => (
                         <tr key={tx.id}>
                           <td className="py-3 px-4">
-                            <div className="flex items-center gap-2.5"><BankLogo name={tx.paymentMethod} /><div><div className="flex items-center gap-2.5"><BankLogo name={tx.paymentMethod} /><div><p className="font-medium">{tx.description}</p><p className={`text-[11px] ${t.muted}`}>{(tx.paymentMethod || "").replace("Cartão: ", "")} • {tx.category}</p></div></div></div></div>
+                            <div className="flex items-center gap-2.5"><BankLogo name={tx.paymentMethod} /><div><div className="flex items-center gap-2.5"><BankLogo name={tx.paymentMethod} /><div><div className="flex items-center gap-2"><p className="font-medium">{tx.description}</p></div><p className={`text-[11px] flex items-center gap-1.5 mt-0.5 ${t.muted}`}>{(tx.paymentMethod || "").replace("Cartão: ", "")} • <CategoryIcon name={tx.category} />{tx.category}</p></div></div></div></div>
                           </td>
                           <td className="py-3 px-3 font-medium">{tx.installmentLabel || "À vista"}</td>
                           <td className="py-3 px-3">
@@ -1777,7 +1786,7 @@ export default function App() {
                 <div className="space-y-2">
                   {top5Variables.map((tx, idx) => (
                     <div key={tx.id} className={`flex items-center justify-between p-2.5 rounded-xl border text-xs ${t.surface}`}>
-                      <span>{idx + 1}. {tx.description}</span>
+                      <span className="flex items-center gap-2"><CategoryIcon name={tx.category} />{idx + 1}. {tx.description}</span>
                       <span className="font-semibold tabular-nums">{formatMoney(tx.amount)}</span>
                     </div>
                   ))}
@@ -1795,7 +1804,7 @@ export default function App() {
           const Icon = item.icon;
           const active = activeTab === item.id;
           return (
-            <button key={item.id} onClick={() => setActiveTab(item.id)} className={`flex flex-col items-center gap-0.5 text-[10px] px-2 py-1 relative ${active ? `${t.emeraldText} font-semibold` : t.muted}`}>
+            <button key={item.id} onClick={() => switchTab(item.id)} className={`flex flex-col items-center gap-0.5 text-[10px] px-2 py-1 relative ${active ? `${t.emeraldText} font-semibold` : t.muted}`}>
               <Icon className="w-4 h-4" /><span>{item.label}</span>
               {item.badge > 0 && <span className="absolute top-0 right-1 w-2 h-2 rounded-full bg-amber-400" />}
             </button>
@@ -2010,7 +2019,7 @@ export default function App() {
               )}
 
               {form.kind !== "income" && (
-                <div><label className={`text-[11px] ${t.muted}`}>Categoria</label><div className="mt-1"><NiceSelect label="Categoria" value={form.category} onChange={(v) => setForm({ ...form, category: v })} options={CATEGORIES} isDark={isDark} t={t} /></div></div>
+                <div><label className={`text-[11px] ${t.muted}`}>Categoria</label><div className="mt-1"><NiceSelect label="Categoria" value={form.category} onChange={(v) => setForm({ ...form, category: v })} options={CATEGORIES.map((x) => ({ value: x, label: x, category: x }))} isDark={isDark} t={t} /></div></div>
               )}
               {form.kind === "variable" && (
                 <div><label className={`text-[11px] ${t.muted}`}>Pagamento</label><div className="mt-1"><NiceSelect dropUp label="Pagamento" value={form.paymentMethod} onChange={(v) => setForm({ ...form, paymentMethod: v })} options={["Pix", "Débito", "Crédito", "Crédito Parcelado", ...CREDIT_CARDS.map((c) => ({ value: `Cartão: ${c.name}`, label: c.name, card: c.name }))]} isDark={isDark} t={t} /></div></div>

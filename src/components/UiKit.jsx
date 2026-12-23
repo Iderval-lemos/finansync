@@ -1,5 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  Check, ChevronDown, ChevronLeft, ChevronRight,
+  Home, ShoppingCart, Bus, Utensils, HeartPulse,
+  Gamepad2, ShoppingBag, GraduationCap, Banknote, Tag
+} from "lucide-react";
 
 export const CREDIT_CARDS = [
   { name: "Nubank", color: "#8A05BE" },
@@ -19,13 +23,15 @@ export const CREDIT_CARDS = [
 export function GlobalStyles({ isDark }) {
   return (
     <style>{`
-      @keyframes dropDown { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
-      @keyframes dropUp { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
-      @keyframes tabSlide { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: translateX(0); } }
+      @keyframes dropDown { from { opacity: 0; transform: translateY(-8px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+      @keyframes dropUp { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+      @keyframes slideFromRight { 0% { opacity: 0; transform: translateX(46px) scale(0.985); } 65% { opacity: 1; transform: translateX(-6px) scale(1.002); } 100% { opacity: 1; transform: translateX(0) scale(1); } }
+      @keyframes slideFromLeft { 0% { opacity: 0; transform: translateX(-46px) scale(0.985); } 65% { opacity: 1; transform: translateX(6px) scale(1.002); } 100% { opacity: 1; transform: translateX(0) scale(1); } }
       @keyframes stampPop { 0% { opacity: 0; transform: scale(2.1) rotate(-16deg); } 70% { opacity: 1; transform: scale(0.95) rotate(-6deg); } 100% { opacity: 1; transform: scale(1) rotate(-7deg); } }
-      .animate-dropDown { animation: dropDown 0.16s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-      .animate-dropUp { animation: dropUp 0.16s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-      .animate-tabSlide { animation: tabSlide 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+      .animate-dropDown { animation: dropDown 0.2s cubic-bezier(0.34, 1.4, 0.64, 1) forwards; }
+      .animate-dropUp { animation: dropUp 0.2s cubic-bezier(0.34, 1.4, 0.64, 1) forwards; }
+      .animate-slideRight { animation: slideFromRight 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+      .animate-slideLeft { animation: slideFromLeft 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
       .animate-stampPop { animation: stampPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
       * { scrollbar-width: thin; scrollbar-color: ${isDark ? "rgba(16,185,129,0.28) transparent" : "rgba(100,116,139,0.3) transparent"}; }
       ::-webkit-scrollbar { width: 5px; height: 5px; }
@@ -33,6 +39,29 @@ export function GlobalStyles({ isDark }) {
       ::-webkit-scrollbar-thumb { background: ${isDark ? "rgba(16,185,129,0.28)" : "rgba(100,116,139,0.3)"}; border-radius: 999px; }
       ::-webkit-scrollbar-thumb:hover { background: rgba(16,185,129,0.55); }
     `}</style>
+  );
+}
+
+export function CategoryIcon({ name = "" }) {
+  const cat = String(name).trim();
+  const map = {
+    "Moradia": { Icon: Home, cls: "bg-amber-500/15 text-amber-400" },
+    "Mercado": { Icon: ShoppingCart, cls: "bg-emerald-500/15 text-emerald-400" },
+    "Transporte": { Icon: Bus, cls: "bg-sky-500/15 text-sky-400" },
+    "Restaurante": { Icon: Utensils, cls: "bg-orange-500/15 text-orange-400" },
+    "Saúde": { Icon: HeartPulse, cls: "bg-rose-500/15 text-rose-400" },
+    "Lazer": { Icon: Gamepad2, cls: "bg-violet-500/15 text-violet-400" },
+    "Compras": { Icon: ShoppingBag, cls: "bg-cyan-500/15 text-cyan-400" },
+    "Educação": { Icon: GraduationCap, cls: "bg-indigo-500/15 text-indigo-400" },
+    "Renda": { Icon: Banknote, cls: "bg-emerald-500/15 text-emerald-400" },
+    "Renda Extra": { Icon: Banknote, cls: "bg-emerald-500/15 text-emerald-400" }
+  };
+  const cfg = map[cat] || { Icon: Tag, cls: "bg-slate-500/15 text-slate-400" };
+  const Ico = cfg.Icon;
+  return (
+    <span className={`w-6 h-6 rounded-lg inline-flex items-center justify-center shrink-0 ${cfg.cls}`}>
+      <Ico className="w-3.5 h-3.5" />
+    </span>
   );
 }
 
@@ -77,6 +106,7 @@ export function NiceSelect({ value, onChange, options = [], placeholder = "Selec
       >
         <span className="flex items-center gap-2 min-w-0 truncate">
           {selected?.card && <BankLogo name={selected.card} />}
+          {selected?.category && <CategoryIcon name={selected.category} />}
           <span className="truncate">{selected ? selected.label : placeholder}</span>
         </span>
         <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${open ? "rotate-180 text-emerald-400" : t.muted}`} />
@@ -84,7 +114,7 @@ export function NiceSelect({ value, onChange, options = [], placeholder = "Selec
 
       {open && (
         <div
-          className={`absolute left-0 right-0 min-w-[160px] z-[90] border rounded-xl p-1.5 shadow-2xl max-h-56 overflow-y-auto space-y-0.5 backdrop-blur-md ${
+          className={`absolute left-0 right-0 min-w-[175px] z-[90] border rounded-xl p-1.5 shadow-2xl max-h-56 overflow-y-auto space-y-0.5 backdrop-blur-md ${
             dropUp ? "bottom-full mb-1.5 animate-dropUp" : "top-full mt-1.5 animate-dropDown"
           } ${isDark ? "bg-[#151C19]/95 border-[#EFE3CF]/15" : "bg-white/95 border-slate-200"}`}
         >
@@ -103,6 +133,7 @@ export function NiceSelect({ value, onChange, options = [], placeholder = "Selec
               >
                 <span className="flex items-center gap-2 min-w-0">
                   {opt.card && <BankLogo name={opt.card} />}
+                  {opt.category && <CategoryIcon name={opt.category} />}
                   <span className="truncate">{opt.label}</span>
                 </span>
                 {isSel && <Check className={`w-3.5 h-3.5 shrink-0 ${t.emeraldText}`} />}
@@ -127,7 +158,7 @@ export function YearPicker({ value, onChange, isDark = true, t, compact = false,
     return () => document.removeEventListener("mousedown", onDoc);
   }, [open]);
 
-  const years = Array.from({ length: 12 }, (_, i) => baseYear + i);
+  const years = Array.from({ length: 12 }, (_, i) => baseYear + i).filter((y) => y >= 1950 && y <= 2100);
 
   return (
     <div ref={ref} className="relative w-full">
@@ -149,9 +180,9 @@ export function YearPicker({ value, onChange, isDark = true, t, compact = false,
           } ${isDark ? "bg-[#151C19]/95 border-[#EFE3CF]/15" : "bg-white/95 border-slate-200"}`}
         >
           <div className="flex items-center justify-between">
-            <button type="button" onClick={() => setBaseYear((y) => y - 12)} className={`p-1 rounded-lg ${t.surface}`}><ChevronLeft className="w-3.5 h-3.5" /></button>
-            <span className="text-xs font-bold tabular-nums">{baseYear} – {baseYear + 11}</span>
-            <button type="button" onClick={() => setBaseYear((y) => y + 12)} className={`p-1 rounded-lg ${t.surface}`}><ChevronRight className="w-3.5 h-3.5" /></button>
+            <button type="button" disabled={baseYear <= 1950} onClick={() => setBaseYear((y) => Math.max(1950, y - 12))} className={`p-1 rounded-lg disabled:opacity-30 ${t.surface}`}><ChevronLeft className="w-3.5 h-3.5" /></button>
+            <span className="text-xs font-bold tabular-nums">{years[0]} – {years[years.length - 1]}</span>
+            <button type="button" disabled={baseYear + 12 > 2100} onClick={() => setBaseYear((y) => y + 12)} className={`p-1 rounded-lg disabled:opacity-30 ${t.surface}`}><ChevronRight className="w-3.5 h-3.5" /></button>
           </div>
           <div className="grid grid-cols-3 gap-1.5">
             {years.map((y) => {
