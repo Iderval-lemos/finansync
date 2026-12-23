@@ -28,6 +28,7 @@ import {
   Lock,
   Globe,
   Bell,
+  CalendarDays,
   Download,
   Upload,
   Copy,
@@ -66,6 +67,7 @@ import {
   loadCloudWorkspace
 } from "./lib/supabaseClient";
 import { BankLogo, CategoryIcon, NiceSelect, YearPicker, FireworksOverlay, GlobalStyles, CREDIT_CARDS } from "./components/UiKit";
+import { CalendarModal } from "./components/CalendarModal";
 
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const formatMoney = (v) => brl.format(Number(v || 0));
@@ -212,6 +214,9 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState("dashboard");
   const [tabDir, setTabDir] = useState("right");
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [navPill, setNavPill] = useState({ left: 0, width: 0, ready: false });
+  const navRefs = useRef({});
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
   const [selectedMonth, setSelectedMonth] = useState(now.getMonth());
   const [kindFilter, setKindFilter] = useState("all");
@@ -412,6 +417,16 @@ export default function App() {
       supabase.removeChannel(channel);
     };
   }, [workspace.id, session?.user?.id]);
+
+  useEffect(() => {
+    const syncPill = () => {
+      const el = navRefs.current[activeTab];
+      if (el) setNavPill({ left: el.offsetLeft, width: el.offsetWidth, ready: true });
+    };
+    const timer = setTimeout(syncPill, 30);
+    window.addEventListener("resize", syncPill);
+    return () => { clearTimeout(timer); window.removeEventListener("resize", syncPill); };
+  }, [activeTab, isSharedMode, session?.user?.id, cloudLoading]);
 
   useEffect(() => {
     if (!isSharedMode && activeTab === "shared") setActiveTab("dashboard");
@@ -1123,6 +1138,14 @@ export default function App() {
             </button>
 
             <button
+              onClick={() => setCalendarOpen(true)}
+              aria-label="Calendário Financeiro"
+              className={`p-2 rounded-xl border transition active:scale-95 ${t.card}`}
+            >
+              <CalendarDays className="w-4 h-4" />
+            </button>
+
+            <button
               onClick={() => setNotifOpen((o) => !o)}
               aria-label="Notificações"
               className={`p-2 rounded-xl border relative transition ${t.card}`}
@@ -1149,20 +1172,26 @@ export default function App() {
         </div>
 
         <div className="max-w-7xl mx-auto px-4 pb-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-          <nav className="hidden md:flex items-center gap-1">
+          <nav className="hidden md:flex items-center gap-1 relative p-1 rounded-xl">
+            <span
+              aria-hidden="true"
+              className="absolute top-1 bottom-1 rounded-lg bg-emerald-500 shadow-sm shadow-emerald-500/30 transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] pointer-events-none"
+              style={{ left: navPill.left, width: navPill.width, opacity: navPill.ready ? 1 : 0 }}
+            />
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
               return (
                 <button
                   key={item.id}
+                  ref={(el) => { navRefs.current[item.id] = el; }}
                   onClick={() => switchTab(item.id)}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-300 active:scale-95 ${active ? `${t.navActive} shadow-sm` : t.navIdle}`}
+                  className={`relative z-10 flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors duration-200 active:scale-95 ${active ? "text-[#0F1412] font-semibold" : t.navIdle}`}
                 >
                   <Icon className="w-3.5 h-3.5" />
                   <span>{item.label}</span>
                   {item.badge > 0 && (
-                    <span className="px-1.5 rounded-full bg-amber-500/20 text-amber-500 text-[10px]">{item.badge}</span>
+                    <span className={`px-1.5 rounded-full text-[10px] ${active ? "bg-[#0F1412]/20 text-[#0F1412]" : "bg-amber-500/20 text-amber-500"}`}>{item.badge}</span>
                   )}
                 </button>
               );
@@ -1187,6 +1216,35 @@ export default function App() {
           </div>
         </div>
       </header>
+
+      <CalendarModal
+        open={calendarOpen}
+        onClose={() => setCalendarOpen(false)}
+        transactions={visibleTransactions}
+        selectedMonth={selectedMonth}
+        selectedYear={selectedYear}
+        onTogglePaid={toggleTransactionPaid}
+        onNewForDay={(day, m, y) => {
+          setCalendarOpen(false);
+          setEditingTx(null);
+          setForm((prev) => ({
+            ...prev,
+            kind: "variable",
+            description: "",
+            amount: "",
+            status: "Pendente",
+            dueDay: String(day),
+            startMonth: m,
+            startYear: y,
+            repeatMonths: 1
+          }));
+          setQuickModalOpen(true);
+        }}
+        isDark={isDark}
+        t={t}
+        MONTHS={MONTHS}
+        formatMoney={formatMoney}
+      />
 
       {notifOpen && (
         <>
