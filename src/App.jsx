@@ -65,24 +65,11 @@ import {
   saveUserProfileAndPrefs,
   loadCloudWorkspace
 } from "./lib/supabaseClient";
+import { BankLogo, NiceSelect, CREDIT_CARDS } from "./components/UiKit";
 
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const formatMoney = (v) => brl.format(Number(v || 0));
 const CHART_COLORS = ["#10B981", "#F59E0B", "#38BDF8", "#A78BFA", "#FB7185", "#34D399", "#94A3B8"];
-const CREDIT_CARDS = [
-  { name: "Nubank", color: "#8A05BE" },
-  { name: "Caixa", color: "#005CA9" },
-  { name: "Santander Way", color: "#EC0000" },
-  { name: "Itaú", color: "#EC7000" },
-  { name: "Bradesco", color: "#CC092F" },
-  { name: "Banco do Brasil", color: "#EAB308" },
-  { name: "Inter", color: "#FF7A00" },
-  { name: "C6 Bank", color: "#52525B" },
-  { name: "Mercado Pago", color: "#009EE3" },
-  { name: "PicPay", color: "#11C76F" },
-  { name: "XP", color: "#D4AF37" },
-  { name: "Outro Cartão", color: "#64748B" }
-];
 
 function computePctDelta(current, previous) {
   if (!previous) return current > 0 ? 100 : 0;
@@ -1171,15 +1158,7 @@ export default function App() {
           </nav>
 
           <div className="flex items-center gap-1.5 overflow-x-auto">
-            <select
-              value={selectedYear}
-              onChange={(e) => setSelectedYear(Number(e.target.value))}
-              className={`border rounded-lg px-2 py-1 text-xs font-semibold tabular-nums ${t.card}`}
-            >
-              {availableYears.map((y) => (
-                <option key={y} value={y}>{y}</option>
-              ))}
-            </select>
+            <div className="w-24 shrink-0"><NiceSelect label="Ano" compact value={selectedYear} onChange={(v) => setSelectedYear(Number(v))} options={availableYears.map((y) => ({ value: y, label: String(y) }))} isDark={isDark} t={t} /></div>
             <div className="flex items-center gap-1">
               {MONTHS.map((m, idx) => (
                 <button
@@ -1488,7 +1467,7 @@ export default function App() {
                           </div>
                         </td>
                         <td className="py-3 px-3"><span className={`px-2 py-0.5 rounded-md text-[11px] ${tx.kind === "income" ? `bg-emerald-500/10 ${t.emeraldText}` : tx.kind === "fixed" ? `bg-amber-500/10 ${t.amberText}` : `bg-sky-500/10 ${t.skyText}`}`}>{tx.kind === "income" ? "Ganho" : tx.kind === "fixed" ? "Fixa" : "Variável"}</span></td>
-                        <td className={`py-3 px-3 ${t.muted}`}>{tx.kind === "fixed" ? `Dia ${tx.dueDay}` : tx.paymentMethod}</td>
+                        <td className={`py-3 px-3 ${t.muted}`}>{tx.kind === "fixed" ? `Dia ${tx.dueDay}` : (tx.paymentMethod || "").startsWith("Cartão:") ? <span className="inline-flex items-center gap-1.5"><BankLogo name={tx.paymentMethod} /><span>{tx.paymentMethod.replace("Cartão: ", "")}</span></span> : tx.paymentMethod}</td>
                         {isSharedMode && <td className="py-3 px-3">{tx.authorName}</td>}
                         <td className="py-3 px-3">
                           <button onClick={() => toggleTransactionPaid(tx)} className={`px-2.5 py-1 rounded-full text-[11px] font-medium ${tx.status === "Pago" || tx.status === "Recebido" ? `bg-emerald-500/15 ${t.emeraldText}` : tx.status === "Atrasado" ? `bg-rose-500/15 ${t.roseText}` : `bg-amber-500/15 ${t.amberText}`}`}>{tx.status}</button>
@@ -1594,7 +1573,7 @@ export default function App() {
                   return (
                     <div key={c.name} onClick={() => setCardFilter(cardFilter === c.name ? "all" : c.name)} className={`cursor-pointer border rounded-2xl p-4 space-y-2 transition ${cardFilter === c.name ? "border-emerald-500 ring-1 ring-emerald-500" : ""} ${t.card}`}>
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: info.color }} />{c.name}</span>
+                        <span className="text-xs font-bold flex items-center gap-2"><BankLogo name={c.name} />{c.name}</span>
                         <span className={`text-[11px] ${t.faint}`}>{c.count} compra(s)</span>
                       </div>
                       <p className="text-lg font-bold tabular-nums">{formatMoney(c.total)}</p>
@@ -1615,9 +1594,7 @@ export default function App() {
                 <h3 className="text-sm font-semibold">Nova Compra no Cartão</h3>
                 <div>
                   <label className={`text-[11px] ${t.muted}`}>Cartão</label>
-                  <select value={cardForm.cardName} onChange={(e) => setCardForm({ ...cardForm, cardName: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`}>
-                    {CREDIT_CARDS.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
-                  </select>
+                  <div className="mt-1"><NiceSelect label="Escolha o Cartão" value={cardForm.cardName} onChange={(v) => setCardForm({ ...cardForm, cardName: v })} options={CREDIT_CARDS.map((c) => ({ value: c.name, label: c.name, card: c.name }))} isDark={isDark} t={t} /></div>
                 </div>
                 <div>
                   <label className={`text-[11px] ${t.muted}`}>O que foi comprado (Descrição)</label>
@@ -1630,10 +1607,7 @@ export default function App() {
                   </div>
                   <div>
                     <label className={`text-[11px] ${t.muted}`}>Tipo do valor</label>
-                    <select value={cardForm.amountMode} onChange={(e) => setCardForm({ ...cardForm, amountMode: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`}>
-                      <option value="total">Valor total (divide)</option>
-                      <option value="installment">Valor da parcela</option>
-                    </select>
+                    <div className="mt-1"><NiceSelect label="Tipo do Valor" value={cardForm.amountMode} onChange={(v) => setCardForm({ ...cardForm, amountMode: v })} options={[{ value: "total", label: "Valor total (divide)" }, { value: "installment", label: "Valor da parcela" }]} isDark={isDark} t={t} /></div>
                   </div>
                 </div>
                 <div className={`p-3 rounded-xl border space-y-2 ${t.surface}`}>
@@ -1655,15 +1629,15 @@ export default function App() {
                 <div className="grid grid-cols-3 gap-2">
                   <div>
                     <label className={`text-[11px] ${t.muted}`}>Categoria</label>
-                    <select value={cardForm.category} onChange={(e) => setCardForm({ ...cardForm, category: e.target.value })} className={`w-full mt-1 border rounded-xl px-2 py-2 text-xs ${t.input}`}>{CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}</select>
+                    <div className="mt-1"><NiceSelect label="Categoria" value={cardForm.category} onChange={(v) => setCardForm({ ...cardForm, category: v })} options={CATEGORIES} isDark={isDark} t={t} /></div>
                   </div>
                   <div>
                     <label className={`text-[11px] ${t.muted}`}>1ª Fatura</label>
-                    <select value={cardForm.startMonth} onChange={(e) => setCardForm({ ...cardForm, startMonth: Number(e.target.value) })} className={`w-full mt-1 border rounded-xl px-2 py-2 text-xs ${t.input}`}>{MONTHS.map((m, i) => <option key={m} value={i}>{m}</option>)}</select>
+                    <div className="mt-1"><NiceSelect label="1ª Fatura" value={cardForm.startMonth} onChange={(v) => setCardForm({ ...cardForm, startMonth: Number(v) })} options={MONTHS.map((m, i) => ({ value: i, label: m }))} isDark={isDark} t={t} /></div>
                   </div>
                   <div>
                     <label className={`text-[11px] ${t.muted}`}>Ano</label>
-                    <select value={cardForm.startYear} onChange={(e) => setCardForm({ ...cardForm, startYear: Number(e.target.value) })} className={`w-full mt-1 border rounded-xl px-2 py-2 text-xs ${t.input}`}>{availableYears.map((y) => <option key={y} value={y}>{y}</option>)}</select>
+                    <div className="mt-1"><NiceSelect label="Ano" value={cardForm.startYear} onChange={(v) => setCardForm({ ...cardForm, startYear: Number(v) })} options={availableYears.map((y) => ({ value: y, label: String(y) }))} isDark={isDark} t={t} /></div>
                   </div>
                 </div>
                 <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-bold text-xs">Lançar no Cartão</button>
@@ -1687,8 +1661,7 @@ export default function App() {
                       ) : cardTransactions.filter((tx) => cardFilter === "all" || (tx.paymentMethod || "").replace("Cartão: ", "") === cardFilter).map((tx) => (
                         <tr key={tx.id}>
                           <td className="py-3 px-4">
-                            <p className="font-medium">{tx.description}</p>
-                            <p className={`text-[11px] ${t.muted}`}>{(tx.paymentMethod || "").replace("Cartão: ", "")} • {tx.category}</p>
+                            <div className="flex items-center gap-2.5"><BankLogo name={tx.paymentMethod} /><div><p className="font-medium">{tx.description}</p><p className={`text-[11px] ${t.muted}`}>{(tx.paymentMethod || "").replace("Cartão: ", "")} • {tx.category}</p></div></div>
                           </td>
                           <td className="py-3 px-3 font-medium">{tx.installmentLabel || "À vista"}</td>
                           <td className="py-3 px-3">
@@ -1718,9 +1691,7 @@ export default function App() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               <form onSubmit={handleAddPlanItem} className={`border rounded-2xl p-5 space-y-3 h-fit ${t.card}`}>
                 <h3 className="text-sm font-semibold">Novo Objetivo / Dívida / Cofrinho</h3>
-                <select value={planForm.kind} onChange={(e) => setPlanForm({ ...planForm, kind: e.target.value })} className={`w-full border rounded-xl px-3 py-2 text-xs ${t.input}`}>
-                  <option value="goal">Meta</option><option value="piggybank">Cofrinho</option><option value="debt">Dívida</option>
-                </select>
+                <NiceSelect label="Tipo do Planejamento" value={planForm.kind} onChange={(v) => setPlanForm({ ...planForm, kind: v })} options={[{ value: "goal", label: "Meta" }, { value: "piggybank", label: "Cofrinho" }, { value: "debt", label: "Dívida" }]} isDark={isDark} t={t} />
                 <input type="text" placeholder="Título" value={planForm.title} onChange={(e) => setPlanForm({ ...planForm, title: e.target.value })} className={`w-full border rounded-xl px-3 py-2 text-xs ${t.input}`} required />
                 <div className="grid grid-cols-2 gap-2">
                   <input type="number" step="0.01" placeholder="Alvo (R$)" value={planForm.target} onChange={(e) => setPlanForm({ ...planForm, target: e.target.value })} className={`border rounded-xl px-3 py-2 text-xs ${t.input}`} required />
@@ -1878,11 +1849,7 @@ export default function App() {
                 </div>
                 <div className="sm:col-span-2">
                   <label className={`text-[11px] ${t.muted}`}>Sexo</label>
-                  <select value={profileDraft.gender} onChange={(e) => setProfileDraft((p) => ({ ...p, gender: e.target.value }))} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`}>
-                    <option value="">Selecione...</option>
-                    <option value="Masculino">Masculino</option>
-                    <option value="Feminino">Feminino</option>
-                  </select>
+                  <div className="mt-1"><NiceSelect label="Sexo" value={profileDraft.gender} onChange={(v) => setProfileDraft((p) => ({ ...p, gender: v }))} options={[{ value: "", label: "Selecione..." }, { value: "Masculino", label: "Masculino" }, { value: "Feminino", label: "Feminino" }]} isDark={isDark} t={t} /></div>
                 </div>
                 <div>
                   <label className={`text-[11px] ${t.muted}`}>Idade</label>
@@ -1984,24 +1951,18 @@ export default function App() {
 
               <div>
                 <label className={`text-[11px] ${t.muted}`}>Status</label>
-                <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`}>
-                  {form.kind === "income" ? <><option value="Recebido">Recebido</option><option value="Previsto">Previsto</option></> : <><option value="Pago">Pago</option><option value="Pendente">Pendente</option><option value="Atrasado">Atrasado</option></>}
-                </select>
+                <div className="mt-1"><NiceSelect label="Status" value={form.status} onChange={(v) => setForm({ ...form, status: v })} options={form.kind === "income" ? ["Recebido", "Previsto"] : ["Pago", "Pendente", "Atrasado"]} isDark={isDark} t={t} /></div>
               </div>
 
               {/* Mês Inicial e Ano */}
               <div>
                 <label className={`text-[11px] ${t.muted}`}>{editingTx ? "Mês" : "Mês Inicial"}</label>
-                <select value={form.startMonth} onChange={(e) => setForm({ ...form, startMonth: Number(e.target.value) })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`}>
-                  {MONTHS.map((m, idx) => <option key={m} value={idx}>{m}</option>)}
-                </select>
+                <div className="mt-1"><NiceSelect label={editingTx ? "Mês" : "Mês Inicial"} value={form.startMonth} onChange={(v) => setForm({ ...form, startMonth: Number(v) })} options={MONTHS.map((m, idx) => ({ value: idx, label: m }))} isDark={isDark} t={t} /></div>
               </div>
 
               <div>
                 <label className={`text-[11px] ${t.muted}`}>Ano</label>
-                <select value={form.startYear} onChange={(e) => setForm({ ...form, startYear: Number(e.target.value) })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs tabular-nums ${t.input}`}>
-                  {availableYears.map((y) => <option key={y} value={y}>{y}</option>)}
-                </select>
+                <div className="mt-1"><NiceSelect label="Ano" value={form.startYear} onChange={(v) => setForm({ ...form, startYear: Number(v) })} options={availableYears.map((y) => ({ value: y, label: String(y) }))} isDark={isDark} t={t} /></div>
               </div>
 
               {/* Quantidade de meses para repetir */}
@@ -2039,16 +2000,16 @@ export default function App() {
               )}
 
               {form.kind !== "income" && (
-                <div><label className={`text-[11px] ${t.muted}`}>Categoria</label><select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`}>{CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
+                <div><label className={`text-[11px] ${t.muted}`}>Categoria</label><div className="mt-1"><NiceSelect label="Categoria" value={form.category} onChange={(v) => setForm({ ...form, category: v })} options={CATEGORIES} isDark={isDark} t={t} /></div></div>
               )}
               {form.kind === "variable" && (
-                <div><label className={`text-[11px] ${t.muted}`}>Pagamento</label><select value={form.paymentMethod} onChange={(e) => setForm({ ...form, paymentMethod: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`}><option value="Pix">Pix</option><option value="Débito">Débito</option><option value="Crédito">Crédito</option><option value="Crédito Parcelado">Crédito Parcelado</option>{CREDIT_CARDS.map((c) => <option key={c.name} value={`Cartão: ${c.name}`}>Cartão: {c.name}</option>)}</select></div>
+                <div><label className={`text-[11px] ${t.muted}`}>Pagamento</label><div className="mt-1"><NiceSelect label="Pagamento" value={form.paymentMethod} onChange={(v) => setForm({ ...form, paymentMethod: v })} options={["Pix", "Débito", "Crédito", "Crédito Parcelado", ...CREDIT_CARDS.map((c) => ({ value: `Cartão: ${c.name}`, label: c.name, card: c.name }))]} isDark={isDark} t={t} /></div></div>
               )}
               {form.kind === "fixed" && (
                 <div><label className={`text-[11px] ${t.muted}`}>Dia Vencimento</label><input type="number" min="1" max="31" value={form.dueDay} onChange={(e) => setForm({ ...form, dueDay: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`} /></div>
               )}
               {isSharedMode && (
-                <div><label className={`text-[11px] ${t.muted}`}>Visibilidade</label><select value={form.visibility} onChange={(e) => setForm({ ...form, visibility: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`}><option value="shared">Compartilhado (Casal)</option><option value="private">Privado</option></select></div>
+                <div><label className={`text-[11px] ${t.muted}`}>Visibilidade</label><div className="mt-1"><NiceSelect label="Visibilidade" value={form.visibility} onChange={(v) => setForm({ ...form, visibility: v })} options={[{ value: "shared", label: "Compartilhado (Casal)" }, { value: "private", label: "Privado" }]} isDark={isDark} t={t} /></div></div>
               )}
             </div>
             <button type="submit" className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-bold text-xs">{editingTx ? "Salvar Alterações" : "Adicionar Lançamento"}</button>
