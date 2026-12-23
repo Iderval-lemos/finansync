@@ -58,7 +58,7 @@ export default function CardsTab({
 
   return (
     <section className="space-y-4">
-      <div className="w-[140px] shrink-0 flex items-center gap-2 overflow-hidden">
+      <div className={`border rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3 ${t.card}`}>
         <div>
           <h2 className="text-sm font-semibold">Controle de Cartões ({MONTHS[selectedMonth]}/{selectedYear})</h2>
           <p className={`text-xs ${t.muted}`}>Compras lançadas entram automaticamente em Despesas Variáveis</p>
@@ -158,8 +158,8 @@ export default function CardsTab({
                   placeholder="0,00"
                   value={cardForm.amount}
                   onChange={(e) => setCardForm({ ...cardForm, amount: e.target.value })}
-                  style={{ height: "44px", minHeight: "44px", maxHeight: "44px", boxSizing: "border-box" }}
-                  className="w-full text-sm font-semibold px-3.5 rounded-xl border border-white/10 bg-black/50 text-white focus:outline-none focus:border-emerald-500 transition"
+                  style={{ height: "44px", minHeight: "44px" }}
+                  className="w-full text-sm font-semibold px-3.5 rounded-xl border border-white/10 bg-black/50 text-white focus:outline-none focus:border-emerald-500 transition box-border"
                   required
                 />
             </div>
@@ -252,7 +252,7 @@ export default function CardsTab({
             </div>
             <div className="space-y-2.5">
               {CREDIT_CARDS.map((c) => (
-                <div key={c.name} className="flex items-center gap-3 w-full py-1.5">
+                <div key={c.name} className="flex items-center justify-between gap-3">
                   <span className="text-xs font-medium flex items-center gap-2"><BankLogo name={c.name} />{c.name}</span>
                   <input
                     type="number" step="10" min="0" placeholder="Sem limite"
@@ -264,27 +264,29 @@ export default function CardsTab({
               ))}
             </div>
             
-        {/* Lista de cartões personalizados cadastrados pelo usuário */}
+        {/* Cartões adicionados pelo usuário */}
         {customCardsList.map((cName) => (
-          <div key={cName} className="flex items-center gap-3 w-full py-1.5">
-            <div className="w-[140px] shrink-0 flex items-center gap-2 overflow-hidden">
+          <div key={cName} className="flex items-center gap-3 w-full py-1">
+            <div className="w-36 shrink-0 flex items-center gap-2 overflow-hidden">
               <div className="w-6 h-6 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 font-bold text-[10px] flex items-center justify-center shrink-0">
                 {cName.slice(0, 2).toUpperCase()}
               </div>
               <span className="text-xs font-semibold text-zinc-200 truncate">{cName}</span>
             </div>
-            <input
-              type="number"
-              placeholder="Sem limite"
-              value={draftLimits[cName] || ""}
-              onChange={(e) => setDraftLimits((p) => ({ ...p, [cName]: Number(e.target.value) || 0 }))}
-              className="h-11 flex-1 text-xs font-medium px-3.5 rounded-xl border border-white/10 bg-zinc-900/90 text-white focus:outline-none focus:border-emerald-500 transition"
-            />
+            <div className="flex-1">
+              <input
+                type="number"
+                placeholder="Sem limite"
+                value={draftLimits[cName] || ""}
+                onChange={(e) => setDraftLimits((p) => ({ ...p, [cName]: Number(e.target.value) || 0 }))}
+                className="h-10 w-full text-xs font-medium px-3 rounded-xl border border-white/10 bg-zinc-900/90 text-white focus:outline-none focus:border-emerald-500 transition"
+              />
+            </div>
           </div>
         ))}
 
         {/* Botão verde para cadastrar novo cartão */}
-        <div className="pt-1 pb-2">
+        <div className="pt-2 pb-2">
           {!isAddingCard ? (
             <button
               type="button"
@@ -303,27 +305,27 @@ export default function CardsTab({
                   placeholder="Ex.: Sicoob, Sicredi, BTG..."
                   value={newCardName}
                   onChange={(e) => setNewCardName(e.target.value)}
-                  className="h-10 flex-1 px-3 text-xs rounded-xl border border-white/10 bg-zinc-900 text-white focus:border-emerald-500 focus:outline-none"
+                  className="h-9 flex-1 px-3 text-xs rounded-xl border border-white/10 bg-zinc-900 text-white focus:border-emerald-500 focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => {
                     const trimmed = newCardName.trim();
                     if (trimmed && !customCardsList.includes(trimmed)) {
-                      setCustomCardsList((prev) => [...prev, trimmed]);
-                      setDraftLimits((prev) => ({ ...prev, [trimmed]: 0 }));
+                      setCustomCardsList((p) => [...p, trimmed]);
+                      setDraftLimits((p) => ({ ...p, [trimmed]: 0 }));
                     }
                     setNewCardName("");
                     setIsAddingCard(false);
                   }}
-                  className="h-10 px-4 bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs rounded-xl transition cursor-pointer"
+                  className="h-9 px-3.5 bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs rounded-xl transition cursor-pointer"
                 >
                   Adicionar
                 </button>
                 <button
                   type="button"
                   onClick={() => { setIsAddingCard(false); setNewCardName(""); }}
-                  className="h-10 px-2.5 text-zinc-400 hover:text-white text-xs cursor-pointer"
+                  className="h-9 px-2 text-zinc-400 hover:text-white text-xs cursor-pointer"
                 >
                   Cancelar
                 </button>
