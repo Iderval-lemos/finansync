@@ -69,6 +69,20 @@ import {
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const formatMoney = (v) => brl.format(Number(v || 0));
 const CHART_COLORS = ["#10B981", "#F59E0B", "#38BDF8", "#A78BFA", "#FB7185", "#34D399", "#94A3B8"];
+const CREDIT_CARDS = [
+  { name: "Nubank", color: "#8A05BE" },
+  { name: "Caixa", color: "#005CA9" },
+  { name: "Santander Way", color: "#EC0000" },
+  { name: "Itaú", color: "#EC7000" },
+  { name: "Bradesco", color: "#CC092F" },
+  { name: "Banco do Brasil", color: "#EAB308" },
+  { name: "Inter", color: "#FF7A00" },
+  { name: "C6 Bank", color: "#52525B" },
+  { name: "Mercado Pago", color: "#009EE3" },
+  { name: "PicPay", color: "#11C76F" },
+  { name: "XP", color: "#D4AF37" },
+  { name: "Outro Cartão", color: "#64748B" }
+];
 
 function computePctDelta(current, previous) {
   if (!previous) return current > 0 ? 100 : 0;
@@ -245,6 +259,13 @@ export default function App() {
     startMonth: now.getMonth(),
     startYear: now.getFullYear(),
     repeatMonths: 1
+  });
+
+  const [cardFilter, setCardFilter] = useState("all");
+  const [cardForm, setCardForm] = useState({
+    cardName: "Nubank", description: "", amount: "", amountMode: "total",
+    installments: 1, category: "Compras", startMonth: now.getMonth(),
+    startYear: now.getFullYear(), dueDay: String(now.getDate())
   });
 
   const [planForm, setPlanForm] = useState({
@@ -551,6 +572,25 @@ export default function App() {
   );
 
   const monthBills = useMemo(() => monthTransactions.filter((tx) => tx.kind !== "income").sort((a, b) => (a.status === "Pago" && b.status !== "Pago" ? 1 : a.status !== "Pago" && b.status === "Pago" ? -1 : Number(a.dueDay || 31) - Number(b.dueDay || 31))), [monthTransactions]);
+
+  const cardTransactions = useMemo(
+    () => monthTransactions.filter((tx) => tx.kind === "variable" && ((tx.paymentMethod || "").startsWith("Cartão:") || (tx.paymentMethod || "").includes("Crédito"))),
+    [monthTransactions]
+  );
+
+  const cardSummaryByBank = useMemo(() => {
+    const map = {};
+    cardTransactions.forEach((tx) => {
+      const label = (tx.paymentMethod || "Cartão").replace("Cartão: ", "");
+      if (!map[label]) map[label] = { name: label, total: 0, paid: 0, pending: 0, count: 0 };
+      const val = Number(tx.amount || 0);
+      map[label].total += val;
+      map[label].count += 1;
+      if (tx.status === "Pago") map[label].paid += val;
+      else map[label].pending += val;
+    });
+    return Object.values(map).sort((a, b) => b.total - a.total);
+  }, [cardTransactions]);
 
   const prevMonthInfo = useMemo(() => {
     const pm = selectedMonth === 0 ? 11 : selectedMonth - 1;
@@ -901,12 +941,82 @@ export default function App() {
     }
   }
 
+  async function handleSaveCardPurchase(e) {
+    e.preventDefault();
+    const rawVal = parseFloat(String(cardForm.amount).replace(",", ".")) || 0;
+    const count = Math.max(1, Math.min(24, Number(cardForm.installments) || 1));
+    if (!cardForm.description.trim() || rawVal <= 0) {
+      showToast("Preencha a descrição e um valor válido.");
+      return;
+    }
+    const perInstallment = cardForm.amountMode === "total" ? Number((rawVal / count).toFixed(2)) : rawVal;
+    const nowIso = new Date().toISOString();
+    const baseMonth = Number(cardForm.startMonth);
+    const baseYear = Number(cardForm.startYear);
+    const createdList = [];
+
+    for (let i = 0; i < count; i++) {
+      const totalM = baseYear * 12 + baseMonth + i;
+      createdList.push({
+        id: uuidv4(),
+        year: Math.floor(totalM / 12),
+        month: totalM % 12,
+        kind: "variable",
+        description: cardForm.description.trim(),
+        amount: perInstallment,
+        status: "Pendente",
+        category: cardForm.category,
+        paymentMethod: `Cartão: ${cardForm.cardName}`,
+        installmentLabel: count > 1 ? `${i + 1}/${count}` : "À vista",
+        dueDay: Number(cardForm.dueDay) || 10,
+        recurrence: count > 1 ? "Parcelado" : "Única",
+        visibility: isSharedMode ? "shared" : "private",
+        splitMode: isSharedMode ? "50_50" : "author_100",
+        splitAuthorPct: isSharedMode ? 50 : 100,
+        authorId: currentUser.id,
+        authorName: currentUser.name,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+        history: [{ at: nowIso, by: currentUser.name, action: "Criado", detail: `Cartão ${cardForm.cardName} (${i + 1}/${count})` }]
+      });
+    }
+
+    setTransactions((prev) => [...createdList, ...prev]);
+    const dbRows = createdList.map((tx) => mapTxToDb(tx, workspace.id, currentUser.id));
+    if (isOnline) {
+      const { error } = await supabase.from("transactions").insert(dbRows);
+      if (error) showToast("Erro ao salvar: " + error.message);
+      else showToast(count > 1 ? `${count}x no ${cardForm.cardName} salvas!` : `Compra no ${cardForm.cardName} salva!`);
+    } else {
+      let q = syncQueue;
+      dbRows.forEach((r) => { q = enqueueSyncMutation({ type: "UPSERT_TX", payload: r }); });
+      setSyncQueue(q);
+      showToast("Sem internet — salvo na fila.");
+    }
+    setCardForm((p) => ({ ...p, description: "", amount: "", installments: 1 }));
+    setSelectedMonth(baseMonth);
+    setSelectedYear(baseYear);
+  }
+
+  async function handlePayCardInvoice(cardLabel) {
+    const targets = cardTransactions.filter((tx) => (tx.paymentMethod || "").replace("Cartão: ", "") === cardLabel && tx.status !== "Pago");
+    if (targets.length === 0) return;
+    const nowIso = new Date().toISOString();
+    const ids = targets.map((tx) => tx.id);
+    setTransactions((prev) => prev.map((tx) => (ids.includes(tx.id) ? { ...tx, status: "Pago", updatedAt: nowIso } : tx)));
+    if (isOnline) {
+      await supabase.from("transactions").update({ status: "Pago", updated_at: nowIso }).in("id", ids);
+    }
+    showToast(`Fatura ${cardLabel} (${targets.length} item(ns)) marcada como Paga!`);
+  }
+
   const totalAlertsCount = upcomingBills.length + activities.length;
 
   const navItems = useMemo(() => {
     const base = [
       { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
       { id: "transactions", label: "Lançamentos", icon: Receipt },
+      { id: "cards", label: "Cartões", icon: CreditCard },
       { id: "planning", label: "Planejamento", icon: PiggyBank },
       { id: "reports", label: "Relatórios", icon: FileBarChart2 }
     ];
@@ -1464,6 +1574,141 @@ export default function App() {
           </section>
         )}
 
+        {activeTab === "cards" && (
+          <section className="space-y-4">
+            <div className={`border rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3 ${t.card}`}>
+              <div>
+                <h2 className="text-sm font-semibold">Controle de Cartões ({MONTHS[selectedMonth]}/{selectedYear})</h2>
+                <p className={`text-xs ${t.muted}`}>Compras lançadas nos cartões entram automaticamente em Despesas Variáveis</p>
+              </div>
+              <div className="flex gap-4 text-right tabular-nums">
+                <div><span className={`text-[11px] ${t.muted}`}>Total Cartões</span><p className={`text-lg font-bold ${t.roseText}`}>{formatMoney(cardTransactions.reduce((s, x) => s + Number(x.amount || 0), 0))}</p></div>
+                <div><span className={`text-[11px] ${t.muted}`}>A Pagar</span><p className={`text-lg font-bold ${t.amberText}`}>{formatMoney(cardTransactions.filter((x) => x.status !== "Pago").reduce((s, x) => s + Number(x.amount || 0), 0))}</p></div>
+              </div>
+            </div>
+
+            {cardSummaryByBank.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {cardSummaryByBank.map((c) => {
+                  const info = CREDIT_CARDS.find((b) => b.name === c.name) || { color: "#10B981" };
+                  return (
+                    <div key={c.name} onClick={() => setCardFilter(cardFilter === c.name ? "all" : c.name)} className={`cursor-pointer border rounded-2xl p-4 space-y-2 transition ${cardFilter === c.name ? "border-emerald-500 ring-1 ring-emerald-500" : ""} ${t.card}`}>
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: info.color }} />{c.name}</span>
+                        <span className={`text-[11px] ${t.faint}`}>{c.count} compra(s)</span>
+                      </div>
+                      <p className="text-lg font-bold tabular-nums">{formatMoney(c.total)}</p>
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className={t.muted}>Pend.: {formatMoney(c.pending)}</span>
+                        {c.pending > 0 && (
+                          <button type="button" onClick={(e) => { e.stopPropagation(); handlePayCardInvoice(c.name); }} className={`px-2 py-0.5 rounded-lg bg-emerald-500/15 font-medium ${t.emeraldText}`}>Pagar fatura</button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <form onSubmit={handleSaveCardPurchase} className={`border rounded-2xl p-5 space-y-3 h-fit ${t.card}`}>
+                <h3 className="text-sm font-semibold">Nova Compra no Cartão</h3>
+                <div>
+                  <label className={`text-[11px] ${t.muted}`}>Cartão</label>
+                  <select value={cardForm.cardName} onChange={(e) => setCardForm({ ...cardForm, cardName: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`}>
+                    {CREDIT_CARDS.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className={`text-[11px] ${t.muted}`}>O que foi comprado (Descrição)</label>
+                  <input type="text" placeholder="Ex.: TV, Mercado, Tênis..." value={cardForm.description} onChange={(e) => setCardForm({ ...cardForm, description: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`} required />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className={`text-[11px] ${t.muted}`}>Valor (R$)</label>
+                    <input type="number" step="0.01" placeholder="0,00" value={cardForm.amount} onChange={(e) => setCardForm({ ...cardForm, amount: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs tabular-nums ${t.input}`} required />
+                  </div>
+                  <div>
+                    <label className={`text-[11px] ${t.muted}`}>Tipo do valor</label>
+                    <select value={cardForm.amountMode} onChange={(e) => setCardForm({ ...cardForm, amountMode: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`}>
+                      <option value="total">Valor total (divide)</option>
+                      <option value="installment">Valor da parcela</option>
+                    </select>
+                  </div>
+                </div>
+                <div className={`p-3 rounded-xl border space-y-2 ${t.surface}`}>
+                  <div className="flex items-center justify-between">
+                    <label className={`text-[11px] font-medium ${t.muted}`}>Parcelar em quantas vezes?</label>
+                    <input type="number" min="1" max="24" value={cardForm.installments} onChange={(e) => setCardForm({ ...cardForm, installments: Math.max(1, Math.min(24, Number(e.target.value) || 1)) })} className={`w-16 border rounded-lg px-2 py-1 text-xs text-center tabular-nums ${t.input}`} />
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[1, 2, 3, 6, 10, 12].map((q) => (
+                      <button key={q} type="button" onClick={() => setCardForm({ ...cardForm, installments: q })} className={`px-2 py-1 rounded-lg border text-[11px] ${Number(cardForm.installments) === q ? t.pillActive : t.pillInactive}`}>{q === 1 ? "À vista" : `${q}x`}</button>
+                    ))}
+                  </div>
+                  {Number(cardForm.amount) > 0 && (
+                    <p className={`text-[11px] ${t.emeraldText}`}>
+                      {cardForm.installments}x de {formatMoney(cardForm.amountMode === "total" ? Number(cardForm.amount) / Math.max(1, Number(cardForm.installments)) : Number(cardForm.amount))}/mês
+                    </p>
+                  )}
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className={`text-[11px] ${t.muted}`}>Categoria</label>
+                    <select value={cardForm.category} onChange={(e) => setCardForm({ ...cardForm, category: e.target.value })} className={`w-full mt-1 border rounded-xl px-2 py-2 text-xs ${t.input}`}>{CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}</select>
+                  </div>
+                  <div>
+                    <label className={`text-[11px] ${t.muted}`}>1ª Fatura</label>
+                    <select value={cardForm.startMonth} onChange={(e) => setCardForm({ ...cardForm, startMonth: Number(e.target.value) })} className={`w-full mt-1 border rounded-xl px-2 py-2 text-xs ${t.input}`}>{MONTHS.map((m, i) => <option key={m} value={i}>{m}</option>)}</select>
+                  </div>
+                  <div>
+                    <label className={`text-[11px] ${t.muted}`}>Ano</label>
+                    <select value={cardForm.startYear} onChange={(e) => setCardForm({ ...cardForm, startYear: Number(e.target.value) })} className={`w-full mt-1 border rounded-xl px-2 py-2 text-xs ${t.input}`}>{availableYears.map((y) => <option key={y} value={y}>{y}</option>)}</select>
+                  </div>
+                </div>
+                <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-bold text-xs">Lançar no Cartão</button>
+              </form>
+
+              <div className={`lg:col-span-2 border rounded-2xl overflow-hidden ${t.card}`}>
+                <div className="p-4 flex items-center justify-between border-b border-[#EFE3CF]/10">
+                  <h3 className="text-sm font-semibold">Compras & Parcelamentos {cardFilter !== "all" ? `(${cardFilter})` : ""}</h3>
+                  {cardFilter !== "all" && <button onClick={() => setCardFilter("all")} className={`text-xs ${t.emeraldText}`}>Mostrar todos</button>}
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className={`border-b text-[11px] uppercase ${t.divider} ${t.muted}`}>
+                        <th className="py-3 px-4">Cartão / Compra</th><th className="py-3 px-3">Parcela</th><th className="py-3 px-3">Status</th><th className="py-3 px-4 text-right">Valor</th><th className="py-3 px-4 text-right">Ações</th>
+                      </tr>
+                    </thead>
+                    <tbody className={`divide-y ${t.divider}`}>
+                      {cardTransactions.filter((tx) => cardFilter === "all" || (tx.paymentMethod || "").replace("Cartão: ", "") === cardFilter).length === 0 ? (
+                        <tr><td colSpan={5} className={`py-10 text-center ${t.faint}`}>Nenhuma compra no cartão em {MONTHS[selectedMonth]}/{selectedYear}.</td></tr>
+                      ) : cardTransactions.filter((tx) => cardFilter === "all" || (tx.paymentMethod || "").replace("Cartão: ", "") === cardFilter).map((tx) => (
+                        <tr key={tx.id}>
+                          <td className="py-3 px-4">
+                            <p className="font-medium">{tx.description}</p>
+                            <p className={`text-[11px] ${t.muted}`}>{(tx.paymentMethod || "").replace("Cartão: ", "")} • {tx.category}</p>
+                          </td>
+                          <td className="py-3 px-3 font-medium">{tx.installmentLabel || "À vista"}</td>
+                          <td className="py-3 px-3">
+                            <button onClick={() => toggleTransactionPaid(tx)} className={`px-2.5 py-1 rounded-full text-[11px] font-medium ${tx.status === "Pago" ? `bg-emerald-500/15 ${t.emeraldText}` : `bg-amber-500/15 ${t.amberText}`}`}>{tx.status}</button>
+                          </td>
+                          <td className="py-3 px-4 text-right font-semibold tabular-nums">{formatMoney(tx.amount)}</td>
+                          <td className="py-3 px-4 text-right">
+                            <button onClick={() => openEditModal(tx)} className={`p-1.5 ${t.muted}`}><Edit3 className="w-3.5 h-3.5" /></button>
+                            <button onClick={() => deleteTransaction(tx)} className={`p-1.5 ${t.roseText}`}><Trash2 className="w-3.5 h-3.5" /></button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
         {activeTab === "planning" && (
           <section className="space-y-4">
             <div className={`border rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3 ${t.card}`}>
@@ -1797,7 +2042,7 @@ export default function App() {
                 <div><label className={`text-[11px] ${t.muted}`}>Categoria</label><select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`}>{CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
               )}
               {form.kind === "variable" && (
-                <div><label className={`text-[11px] ${t.muted}`}>Pagamento</label><select value={form.paymentMethod} onChange={(e) => setForm({ ...form, paymentMethod: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`}><option value="Pix">Pix</option><option value="Débito">Débito</option><option value="Crédito">Crédito</option><option value="Crédito Parcelado">Crédito Parcelado</option></select></div>
+                <div><label className={`text-[11px] ${t.muted}`}>Pagamento</label><select value={form.paymentMethod} onChange={(e) => setForm({ ...form, paymentMethod: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`}><option value="Pix">Pix</option><option value="Débito">Débito</option><option value="Crédito">Crédito</option><option value="Crédito Parcelado">Crédito Parcelado</option>{CREDIT_CARDS.map((c) => <option key={c.name} value={`Cartão: ${c.name}`}>Cartão: {c.name}</option>)}</select></div>
               )}
               {form.kind === "fixed" && (
                 <div><label className={`text-[11px] ${t.muted}`}>Dia Vencimento</label><input type="number" min="1" max="31" value={form.dueDay} onChange={(e) => setForm({ ...form, dueDay: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`} /></div>
