@@ -1,58 +1,8 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import {
-  ResponsiveContainer,
-  ComposedChart,
-  Bar,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  PieChart,
-  Pie,
-  Cell,
-  Legend
+import { ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell, Legend
 } from "recharts";
 import {
-  LayoutDashboard,
-  Receipt,
-  Users,
-  PiggyBank,
-  FileBarChart2,
-  Plus,
-  TrendingUp,
-  Wallet,
-  AlertTriangle,
-  CheckCircle2,
-  Clock,
-  Lock,
-  Globe,
-  Bell,
-  CalendarDays,
-  Download,
-  Upload,
-  Copy,
-  Check,
-  Trash2,
-  Edit3,
-  History,
-  ArrowUpRight,
-  ArrowDownRight,
-  CreditCard,
-  Sparkles,
-  X,
-  Share2,
-  Printer,
-  Settings,
-  Sun,
-  Moon,
-  Monitor,
-  ShieldCheck,
-  LogOut,
-  Cloud,
-  WifiOff,
-  Loader2
-} from "lucide-react";
+  LayoutDashboard, Receipt, Users, PiggyBank, FileBarChart2, Plus, TrendingUp, Wallet, AlertTriangle, CheckCircle2, Clock, Lock, Globe, Bell, CalendarDays, Download, Upload, Copy, Check, Trash2, Edit3, History, ArrowUpRight, ArrowDownRight, CreditCard, Sparkles, X, Share2, Printer, Settings, Sun, Moon, Monitor, ShieldCheck, LogOut, Cloud, WifiOff, Loader2 } from "lucide-react";
 import { MONTHS, CATEGORIES, loadSyncQueue, enqueueSyncMutation } from "./lib/syncEngine";
 import { exportTransactionsToCSV, parseCSVImport } from "./lib/csvUtils";
 import {
@@ -1930,15 +1880,61 @@ export default function App() {
               <span>Salvar Configurações</span>
             </button>
 
-            <div className="flex flex-wrap justify-between gap-2 pt-1">
-              <button type="button" onClick={() => { seedExampleToCloud(); setSettingsOpen(false); }} className={`px-3 py-2 rounded-xl border text-xs ${t.surface}`}>Preencher exemplos</button>
-              <button type="button" onClick={handleDownloadBackup} className={`px-3 py-2 rounded-xl border text-xs ${t.surface} ${t.emeraldText}`}>Backup (.json)</button>
-              <button type="button" onClick={() => backupInputRef.current?.click()} className={`px-3 py-2 rounded-xl border text-xs ${t.surface}`}>Restaurar (.json)</button>
-              <input ref={backupInputRef} type="file" accept=".json" onChange={handleRestoreBackup} className="hidden" />
-              <button type="button" onClick={handleDownloadBackup} className={`px-3 py-2 rounded-xl border text-xs ${t.surface} ${t.emeraldText}`}>Backup (.json)</button>
-              <button type="button" onClick={() => backupInputRef.current?.click()} className={`px-3 py-2 rounded-xl border text-xs ${t.surface}`}>Restaurar (.json)</button>
-              <input ref={backupInputRef} type="file" accept=".json" onChange={handleRestoreBackup} className="hidden" />
-              <button type="button" onClick={() => setConfirmClearOpen(true)} className={`px-3 py-2 rounded-xl border border-rose-500/30 text-xs ${t.surface} ${t.roseText}`}>Zerar lançamentos</button>
+            <div className="pt-6 border-t border-white/10 space-y-3">
+              <div>
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                  Gerenciamento de Dados
+                </h4>
+                <p className="text-[11px] text-zinc-500">
+                  Faça backup, restaure seus lançamentos ou limpe seus dados com segurança.
+                </p>
+              </div>
+
+              <input
+                ref={backupInputRef}
+                type="file"
+                accept=".json"
+                onChange={handleRestoreBackup}
+                className="hidden"
+              />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleDownloadBackup}
+                  className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-medium transition hover:bg-emerald-500/10 hover:border-emerald-500/40 ${t.surface} ${t.emeraldText}`}
+                >
+                  <Download size={15} />
+                  <span>Fazer Backup (.json)</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => backupInputRef.current?.click()}
+                  className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-medium transition hover:bg-white/5 ${t.surface} text-zinc-200`}
+                >
+                  <Upload size={15} />
+                  <span>Restaurar (.json)</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => { seedExampleToCloud(); setSettingsOpen(false); }}
+                  className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-medium transition hover:bg-white/5 ${t.surface} text-zinc-400 hover:text-zinc-200`}
+                >
+                  <Sparkles size={15} />
+                  <span>Preencher Exemplos</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setConfirmClearOpen(true)}
+                  className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-medium transition"
+                >
+                  <Trash2 size={15} />
+                  <span>Zerar Lançamentos</span>
+                </button>
+              </div>
             </div>
 
             <div className={`pt-4 border-t text-center space-y-1 ${t.divider}`}>
