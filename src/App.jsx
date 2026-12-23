@@ -281,6 +281,7 @@ export default function App() {
 
   const activeTheme = settingsOpen ? profileDraft.theme : settings.theme;
   const isDark = activeTheme === "dark" || (activeTheme === "system" && systemPrefersDark);
+  useEffect(() => { document.documentElement.dataset.theme = isDark ? "dark" : "light"; }, [isDark]);
   const t = useMemo(() => getThemeTokens(isDark), [isDark]);
   const isSharedMode = settings.usageMode === "shared";
 

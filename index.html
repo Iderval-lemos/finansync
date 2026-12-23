@@ -74,7 +74,47 @@
       }
     </style>
   
-  </head>
+  <style id="finansync-unified-colors">
+  /* Padrão unificado de cores (caixas, bordas e botões neutros) no modo escuro */
+  [data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]),
+  [data-theme="dark"] select,
+  [data-theme="dark"] textarea {
+    background-color: #0F1412 !important;
+    border-color: #EFE3CF !important;
+    color: #EAE6DC !important;
+  }
+
+  [data-theme="dark"] input::placeholder,
+  [data-theme="dark"] textarea::placeholder {
+    color: #EAE6DC !important;
+    opacity: 0.45 !important;
+  }
+
+  [data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):focus,
+  [data-theme="dark"] select:focus,
+  [data-theme="dark"] textarea:focus {
+    border-color: #10b981 !important;
+    outline: none !important;
+    box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.35) !important;
+  }
+
+  [data-theme="dark"] select option {
+    background-color: #0F1412 !important;
+    color: #EAE6DC !important;
+  }
+
+  /* Todos os botões neutros com borda completa em todo o sistema */
+  [data-theme="dark"] button[class~="border"]:not([class~="bg-emerald-400"]):not([class~="bg-emerald-500"]):not([class~="bg-emerald-600"]):not([class~="bg-emerald-500/10"]):not([class~="bg-emerald-500/15"]):not([class~="bg-emerald-500/20"]):not([class~="bg-rose-500"]):not([class~="bg-rose-500/5"]):not([class~="bg-rose-500/10"]):not([class~="bg-rose-500/15"]):not([class~="bg-rose-500/20"]):not([class~="bg-red-500"]):not([class~="bg-amber-500"]):not([class~="bg-amber-500/5"]):not([class~="bg-amber-500/15"]):not([class~="bg-blue-500"]):not([class~="bg-blue-500/5"]):not([class~="bg-blue-500/15"]):not([class~="bg-sky-500"]):not([class~="border-emerald-400"]):not([class~="border-emerald-500"]):not([class~="border-emerald-500/20"]):not([class~="border-emerald-500/30"]):not([class~="border-emerald-500/40"]):not([class~="border-emerald-500/50"]):not([class~="border-rose-500/20"]):not([class~="border-rose-500/30"]):not([class~="border-amber-500/20"]):not([class~="border-blue-500/20"]):not([class~="border-transparent"]):not([class~="bg-transparent"]) {
+    background-color: #0F1412 !important;
+    border-color: #EFE3CF !important;
+    color: #EAE6DC !important;
+  }
+
+  [data-theme="dark"] button[class~="border"]:not([class~="bg-emerald-400"]):not([class~="bg-emerald-500"]):not([class~="bg-emerald-600"]):not([class~="bg-emerald-500/10"]):not([class~="bg-emerald-500/15"]):not([class~="bg-emerald-500/20"]):not([class~="bg-rose-500"]):not([class~="bg-rose-500/5"]):not([class~="bg-rose-500/10"]):not([class~="bg-rose-500/15"]):not([class~="bg-rose-500/20"]):not([class~="bg-red-500"]):not([class~="bg-amber-500"]):not([class~="bg-amber-500/5"]):not([class~="bg-amber-500/15"]):not([class~="bg-blue-500"]):not([class~="bg-blue-500/5"]):not([class~="bg-blue-500/15"]):not([class~="bg-sky-500"]):not([class~="border-emerald-400"]):not([class~="border-emerald-500"]):not([class~="border-emerald-500/20"]):not([class~="border-emerald-500/30"]):not([class~="border-emerald-500/40"]):not([class~="border-emerald-500/50"]):not([class~="border-rose-500/20"]):not([class~="border-rose-500/30"]):not([class~="border-amber-500/20"]):not([class~="border-blue-500/20"]):not([class~="border-transparent"]):not([class~="bg-transparent"]):hover {
+    border-color: #10b981 !important;
+  }
+</style>
+</head>
   <body class="bg-[#0F1412] text-[#EFE3CF] antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
