@@ -36,6 +36,44 @@
       }
     </style>
   
+  
+    <style id="finansync-pro-style">
+      /* Input de data no padrão do sistema com ícone em verde esmeralda */
+      input[type="date"] {
+        color-scheme: dark !important;
+        accent-color: #10b981 !important;
+        cursor: pointer !important;
+      }
+      input[type="date"]::-webkit-calendar-picker-indicator {
+        cursor: pointer !important;
+        filter: invert(58%) sepia(82%) saturate(450%) hue-rotate(114deg) brightness(96%) contrast(88%) !important;
+        opacity: 0.95 !important;
+        padding: 4px !important;
+        border-radius: 6px !important;
+        transition: transform 0.2s, opacity 0.2s, background-color 0.2s !important;
+      }
+      input[type="date"]::-webkit-calendar-picker-indicator:hover {
+        opacity: 1 !important;
+        transform: scale(1.15) !important;
+        background-color: rgba(16, 185, 129, 0.15) !important;
+      }
+
+      /* Elimina setas brancas de todos os inputs numéricos */
+      input[type="number"]::-webkit-outer-spin-button,
+      input[type="number"]::-webkit-inner-spin-button,
+      input::-webkit-outer-spin-button,
+      input::-webkit-inner-spin-button {
+        -webkit-appearance: none !important;
+        appearance: none !important;
+        margin: 0 !important;
+        display: none !important;
+      }
+      input[type="number"] {
+        -moz-appearance: textfield !important;
+        appearance: textfield !important;
+      }
+    </style>
+  
   </head>
   <body class="bg-[#0F1412] text-[#EFE3CF] antialiased">
     <div id="root"></div>

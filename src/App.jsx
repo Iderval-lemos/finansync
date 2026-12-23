@@ -124,6 +124,62 @@ async function sendAppNotification(title, body) {
   }
 }
 
+
+function FinancialMarketBackground() {
+  return (
+    <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none">
+      {/* Brilho esmeralda suave no topo */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(16,185,129,0.12),rgba(255,255,255,0))]" />
+      
+      {/* Gráficos de Projeção e Candles Financeiros */}
+      <svg className="absolute inset-0 w-full h-full opacity-[0.065]" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="fin-grid-pattern" width="48" height="48" patternUnits="userSpaceOnUse">
+            <path d="M 48 0 L 0 0 0 48" fill="none" stroke="currentColor" strokeWidth="0.8" className="text-emerald-500" />
+            <circle cx="48" cy="0" r="1.2" fill="currentColor" className="text-emerald-400" />
+          </pattern>
+          <linearGradient id="fin-chart-glow" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0%" stopColor="#10b981" stopOpacity="0.1" />
+            <stop offset="65%" stopColor="#10b981" stopOpacity="0.8" />
+            <stop offset="100%" stopColor="#34d399" stopOpacity="1" />
+          </linearGradient>
+          <linearGradient id="fin-chart-fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#10b981" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+
+        {/* Grade de coordenadas financeiras */}
+        <rect width="100%" height="100%" fill="url(#fin-grid-pattern)" />
+        
+        {/* Curva de projeção de alta (Bullish Projection Curve) */}
+        <path d="M0,720 Q350,690 550,560 T950,420 T1350,260 T1850,110 L1850,900 L0,900 Z" fill="url(#fin-chart-fill)" />
+        <path d="M0,720 Q350,690 550,560 T950,420 T1350,260 T1850,110" fill="none" stroke="url(#fin-chart-glow)" strokeWidth="2.5" strokeDasharray="6 4" />
+        <path d="M0,800 Q400,760 700,630 T1250,470 T1650,330 T2050,160" fill="none" stroke="#10b981" strokeWidth="1.5" strokeOpacity="0.35" />
+
+        {/* Velas de mercado financeiro (Candlesticks) */}
+        <g className="text-emerald-400" stroke="currentColor" fill="currentColor" opacity="0.45">
+          <line x1="220" y1="640" x2="220" y2="690" strokeWidth="1.2" />
+          <rect x="216" y="650" width="8" height="26" rx="1.5" />
+
+          <line x1="420" y1="540" x2="420" y2="600" strokeWidth="1.2" />
+          <rect x="416" y="555" width="8" height="32" rx="1.5" />
+
+          <line x1="680" y1="430" x2="680" y2="500" strokeWidth="1.2" />
+          <rect x="676" y="445" width="8" height="36" rx="1.5" />
+
+          <line x1="1020" y1="300" x2="1020" y2="370" strokeWidth="1.2" />
+          <rect x="1016" y="315" width="8" height="38" rx="1.5" />
+
+          <line x1="1380" y1="180" x2="1380" y2="250" strokeWidth="1.2" />
+          <rect x="1376" y="195" width="8" height="36" rx="1.5" />
+        </g>
+      </svg>
+    </div>
+  );
+}
+
+
 export default function App() {
   const now = new Date();
   const [session, setSession] = useState(null);
@@ -1072,6 +1128,7 @@ export default function App() {
   if (authLoading) {
     return (
       <div className={`min-h-screen flex items-center justify-center ${t.page}`}>
+      <FinancialMarketBackground />
         <Loader2 className="w-7 h-7 animate-spin text-emerald-500" />
       </div>
     );

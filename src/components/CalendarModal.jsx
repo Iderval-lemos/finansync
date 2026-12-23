@@ -1,38 +1,69 @@
 import React, { useState, useMemo } from "react";
 import { 
   X, Calendar as CalIcon, AlertCircle, Target, CreditCard, 
-  CheckCircle2, TrendingUp, Layers, Filter 
+  CheckCircle2, TrendingUp, ChevronLeft, ChevronRight, Layers
 } from "lucide-react";
 
 export function CalendarModal({
   open,
   onClose,
-  selectedMonth,
-  selectedYear,
+  selectedMonth = new Date().getMonth(),
+  selectedYear = new Date().getFullYear(),
   transactions = [],
   planning = [],
-  MONTHS = [],
+  MONTHS = [
+    "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+    "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
+  ],
   t = {},
   formatMoney = (v) => `R$ ${Number(v || 0).toFixed(2)}`
 }) {
-  // null = Exibe o mês inteiro em ordem cronológica (padrão ao abrir!)
+  const safeMonths = Array.isArray(MONTHS) && MONTHS.length === 12 ? MONTHS : [
+    "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+    "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
+  ];
+
+  // Controle de navegação próprio para navegar de mês em mês dentro do modal
+  const [viewMonth, setViewMonth] = useState(Number(selectedMonth) || 0);
+  const [viewYear, setViewYear] = useState(Number(selectedYear) || new Date().getFullYear());
   const [selectedDay, setSelectedDay] = useState(null);
 
   if (!open) return null;
 
-  const daysInMonth = new Date(selectedYear, selectedMonth + 1, 0).getDate();
-  const firstDayOfWeek = new Date(selectedYear, selectedMonth, 1).getDay();
+  // Cálculos matematicamente seguros (nunca geram NaN ou erro de array)
+  const daysInMonth = Math.max(28, Math.min(31, new Date(viewYear, viewMonth + 1, 0).getDate() || 30));
+  const firstDayOfWeek = Math.max(0, Math.min(6, new Date(viewYear, viewMonth, 1).getDay() || 0));
 
-  // Filtrar transações do mês e ano selecionados
-  const monthTxs = transactions.filter(
-    (tx) => tx.year === selectedYear && tx.month === selectedMonth
-  );
+  function handlePrevMonth() {
+    if (viewMonth === 0) {
+      setViewMonth(11);
+      setViewYear((y) => y - 1);
+    } else {
+      setViewMonth((m) => m - 1);
+    }
+    setSelectedDay(null);
+  }
 
-  // Mapear todos os eventos do mês em uma lista cronológica
+  function handleNextMonth() {
+    if (viewMonth === 11) {
+      setViewMonth(0);
+      setViewYear((y) => y + 1);
+    } else {
+      setViewMonth((m) => m + 1);
+    }
+    setSelectedDay(null);
+  }
+
+  // Filtrar eventos do mês visível
+  const monthTxs = (transactions || []).filter((tx) => {
+    if (!tx) return false;
+    return Number(tx.year) === viewYear && Number(tx.month) === viewMonth;
+  });
+
+  // Lista de eventos ordenados por dia
   const allMonthEvents = useMemo(() => {
     const list = [];
 
-    // 1. Transações (Despesas, Cartões, Contas e Ganhos/Receitas)
     monthTxs.forEach((tx) => {
       const day = Math.min(Math.max(1, Number(tx.dueDay) || 10), daysInMonth);
       const isIncome = tx.kind === "income";
@@ -43,9 +74,9 @@ export function CalendarModal({
         tx.category?.toLowerCase().includes("divida") ||
         tx.paymentMethod?.toLowerCase().includes("cartão");
 
-      let eventType = "bill"; // conta a pagar
-      if (isIncome) eventType = "income"; // ganho / receita
-      else if (isCardOrDebt) eventType = "card_debt"; // cartão ou dívida
+      let eventType = "bill";
+      if (isIncome) eventType = "income";
+      else if (isCardOrDebt) eventType = "card_debt";
 
       list.push({
         id: tx.id,
@@ -54,22 +85,17 @@ export function CalendarModal({
         amount: tx.amount,
         kind: tx.kind,
         category: tx.category,
-        paymentMethod: tx.paymentMethod,
         status: tx.status,
         type: eventType
       });
     });
 
-    // 2. Metas do Planejamento
-    planning.forEach((p) => {
+    (planning || []).forEach((p) => {
       let pDay = 15;
       if (p.deadline) {
         const d = new Date(p.deadline);
         if (!isNaN(d.getTime())) pDay = Math.min(Math.max(1, d.getDate()), daysInMonth);
-      } else if (p.targetDay) {
-        pDay = Math.min(Math.max(1, Number(p.targetDay)), daysInMonth);
       }
-
       list.push({
         id: p.id || `goal-${p.title}`,
         day: pDay,
@@ -82,11 +108,9 @@ export function CalendarModal({
       });
     });
 
-    // Ordenar do dia 1 ao dia 31
     return list.sort((a, b) => a.day - b.day);
   }, [monthTxs, planning, daysInMonth]);
 
-  // Totais do mês
   const totalBills = allMonthEvents
     .filter((e) => e.kind === "expense")
     .reduce((acc, cur) => acc + Number(cur.amount || 0), 0);
@@ -95,45 +119,64 @@ export function CalendarModal({
     .filter((e) => e.kind === "income")
     .reduce((acc, cur) => acc + Number(cur.amount || 0), 0);
 
-  // Lista visível (ou todos os dias ou o dia clicado)
   const visibleEvents = selectedDay
     ? allMonthEvents.filter((e) => e.day === selectedDay)
     : allMonthEvents;
 
-  // Agrupamento para as bolinhas indicadoras no grid
-  const daysSummaryMap = useMemo(() => {
-    const map = {};
-    for (let d = 1; d <= daysInMonth; d++) {
-      map[d] = { hasIncome: false, hasBill: false, hasCard: false, hasGoal: false, count: 0 };
+  // Mapa de bolinhas indicadoras
+  const daysSummaryMap = {};
+  for (let d = 1; d <= daysInMonth; d++) {
+    daysSummaryMap[d] = { hasIncome: false, hasBill: false, hasCard: false, hasGoal: false, count: 0 };
+  }
+  allMonthEvents.forEach((e) => {
+    if (daysSummaryMap[e.day]) {
+      daysSummaryMap[e.day].count += 1;
+      if (e.type === "income") daysSummaryMap[e.day].hasIncome = true;
+      if (e.type === "bill") daysSummaryMap[e.day].hasBill = true;
+      if (e.type === "card_debt") daysSummaryMap[e.day].hasCard = true;
+      if (e.type === "goal") daysSummaryMap[e.day].hasGoal = true;
     }
-    allMonthEvents.forEach((e) => {
-      if (map[e.day]) {
-        map[e.day].count += 1;
-        if (e.type === "income") map[e.day].hasIncome = true;
-        if (e.type === "bill") map[e.day].hasBill = true;
-        if (e.type === "card_debt") map[e.day].hasCard = true;
-        if (e.type === "goal") map[e.day].hasGoal = true;
-      }
-    });
-    return map;
-  }, [allMonthEvents, daysInMonth]);
+  });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-      <div className="w-full max-w-4xl rounded-2xl border border-white/10 bg-zinc-950 p-5 sm:p-6 shadow-2xl space-y-5 text-white max-h-[92vh] flex flex-col">
+    <div 
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in"
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+    >
+      <div className="w-full max-w-4xl rounded-2xl border border-white/10 bg-zinc-950 p-5 sm:p-6 shadow-2xl space-y-5 text-white max-h-[92vh] flex flex-col relative z-10">
         
-        {/* Cabeçalho */}
+        {/* Cabeçalho com Navegação de Meses */}
         <div className="flex items-center justify-between border-b border-white/10 pb-4">
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
               <CalIcon size={24} />
             </div>
             <div>
-              <h2 className="text-lg font-bold">
-                Cronograma — {MONTHS[selectedMonth]} {selectedYear}
-              </h2>
+              <div className="flex items-center gap-2">
+                <h2 className="text-lg font-bold">
+                  {safeMonths[viewMonth]} de {viewYear}
+                </h2>
+                <div className="flex items-center gap-1 bg-white/5 p-1 rounded-lg border border-white/5">
+                  <button
+                    type="button"
+                    onClick={handlePrevMonth}
+                    className="p-1 rounded hover:bg-white/10 text-zinc-300 hover:text-white transition"
+                    title="Mês anterior"
+                  >
+                    <ChevronLeft size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleNextMonth}
+                    className="p-1 rounded hover:bg-white/10 text-zinc-300 hover:text-white transition"
+                    title="Próximo mês"
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                </div>
+              </div>
               <p className="text-xs text-zinc-400">
-                Ganhos, contas a pagar, faturas e metas em ordem de vencimento
+                Cronograma detalhado de entradas, despesas, faturas e metas
               </p>
             </div>
           </div>
@@ -146,10 +189,10 @@ export function CalendarModal({
           </button>
         </div>
 
-        {/* Resumo do Mês (Ganhos Previstos x Contas & Dívidas) */}
+        {/* Resumo Rápido */}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
           <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-            <span className="text-zinc-400 block mb-0.5 font-medium">Ganhos / Receitas</span>
+            <span className="text-zinc-400 block mb-0.5 font-medium">Ganhos Previstos</span>
             <span className="text-emerald-400 font-bold text-sm sm:text-base">
               + {formatMoney(totalIncomes)}
             </span>
@@ -161,28 +204,28 @@ export function CalendarModal({
             </span>
           </div>
           <div className="col-span-2 sm:col-span-1 p-3 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between sm:block">
-            <span className="text-zinc-400 block mb-0.5 font-medium">Lançamentos Agendados</span>
+            <span className="text-zinc-400 block mb-0.5 font-medium">Lançamentos</span>
             <span className="text-white font-bold text-sm sm:text-base">
               {allMonthEvents.length} item(ns)
             </span>
           </div>
         </div>
 
-        {/* Grade e Lista */}
+        {/* Grid e Timeline */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-5 overflow-hidden flex-1">
           
-          {/* Mini Calendário à esquerda */}
+          {/* Mini Calendário */}
           <div className="md:col-span-5 flex flex-col justify-between bg-zinc-900/40 p-3.5 rounded-2xl border border-white/5">
             <div>
               <div className="flex items-center justify-between mb-3 text-xs text-zinc-400">
-                <span className="font-semibold text-zinc-300">Dias com Lançamentos</span>
+                <span className="font-semibold text-zinc-300">Selecione o Dia</span>
                 {selectedDay && (
                   <button
                     type="button"
                     onClick={() => setSelectedDay(null)}
                     className="text-emerald-400 hover:underline flex items-center gap-1 text-[11px]"
                   >
-                    <Layers size={12} /> Ver Mês Inteiro
+                    <Layers size={12} /> Ver Mês Todo
                   </button>
                 )}
               </div>
@@ -197,7 +240,7 @@ export function CalendarModal({
                 ))}
                 {Array.from({ length: daysInMonth }).map((_, i) => {
                   const day = i + 1;
-                  const info = daysSummaryMap[day];
+                  const info = daysSummaryMap[day] || { count: 0 };
                   const isSelected = selectedDay === day;
 
                   return (
@@ -205,7 +248,6 @@ export function CalendarModal({
                       key={day}
                       type="button"
                       onClick={() => setSelectedDay(selectedDay === day ? null : day)}
-                      title={info.count > 0 ? `${info.count} lançamento(s) no dia ${day}` : `Dia ${day}`}
                       className={`h-9 rounded-lg flex flex-col items-center justify-center relative transition border text-xs ${
                         isSelected
                           ? "bg-emerald-500 text-black font-bold border-emerald-400 shadow-md shadow-emerald-500/20"
@@ -217,18 +259,10 @@ export function CalendarModal({
                       <span>{day}</span>
                       {info.count > 0 && (
                         <div className="flex items-center gap-0.5 mt-0.5">
-                          {info.hasIncome && (
-                            <span className={`w-1 h-1 rounded-full ${isSelected ? "bg-black" : "bg-emerald-400"}`} />
-                          )}
-                          {info.hasBill && (
-                            <span className={`w-1 h-1 rounded-full ${isSelected ? "bg-black" : "bg-rose-500"}`} />
-                          )}
-                          {info.hasCard && (
-                            <span className={`w-1 h-1 rounded-full ${isSelected ? "bg-black" : "bg-amber-400"}`} />
-                          )}
-                          {info.hasGoal && (
-                            <span className={`w-1 h-1 rounded-full ${isSelected ? "bg-black" : "bg-blue-400"}`} />
-                          )}
+                          {info.hasIncome && <span className={`w-1 h-1 rounded-full ${isSelected ? "bg-black" : "bg-emerald-400"}`} />}
+                          {info.hasBill && <span className={`w-1 h-1 rounded-full ${isSelected ? "bg-black" : "bg-rose-500"}`} />}
+                          {info.hasCard && <span className={`w-1 h-1 rounded-full ${isSelected ? "bg-black" : "bg-amber-400"}`} />}
+                          {info.hasGoal && <span className={`w-1 h-1 rounded-full ${isSelected ? "bg-black" : "bg-blue-400"}`} />}
                         </div>
                       )}
                     </button>
@@ -237,21 +271,20 @@ export function CalendarModal({
               </div>
             </div>
 
-            {/* Legenda */}
             <div className="pt-3 border-t border-white/5 grid grid-cols-2 gap-1.5 text-[11px] text-zinc-400 mt-3">
               <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-400" /> Ganhos</span>
-              <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-rose-500" /> Contas a Pagar</span>
+              <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-rose-500" /> Contas</span>
               <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-400" /> Cartão / Dívida</span>
               <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-400" /> Metas</span>
             </div>
           </div>
 
-          {/* Lista Cronológica do Mês à direita */}
+          {/* Lista Detalhada */}
           <div className="md:col-span-7 bg-zinc-900/50 border border-white/10 rounded-2xl p-4 flex flex-col justify-between overflow-hidden">
             <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-3">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-zinc-300 uppercase tracking-wider">
-                  {selectedDay ? `Lançamentos do Dia ${selectedDay}` : `Cronograma do Mês Inteiro`}
+                  {selectedDay ? `Dia ${selectedDay} de ${safeMonths[viewMonth]}` : `Cronograma Completo do Mês`}
                 </span>
                 <span className="px-2 py-0.5 rounded-full bg-white/10 text-zinc-300 text-[10px] font-bold">
                   {visibleEvents.length}
@@ -263,7 +296,7 @@ export function CalendarModal({
                   onClick={() => setSelectedDay(null)}
                   className="text-xs text-emerald-400 hover:underline font-medium"
                 >
-                  Exibir todos os dias
+                  Ver todos os dias
                 </button>
               )}
             </div>
@@ -275,7 +308,7 @@ export function CalendarModal({
                   <p className="text-xs">
                     {selectedDay
                       ? `Nenhum ganho ou conta agendada para o dia ${selectedDay}.`
-                      : "Nenhuma conta ou ganho cadastrado para este mês."}
+                      : `Nenhuma conta ou ganho cadastrado para ${safeMonths[viewMonth]}.`}
                   </p>
                 </div>
               ) : (
@@ -284,7 +317,6 @@ export function CalendarModal({
                   const isGoal = item.type === "goal";
                   const isDebt = item.type === "card_debt";
 
-                  // Estilos por tipo
                   const cardBg = isInc
                     ? "bg-emerald-500/5 border-emerald-500/20 hover:border-emerald-500/40"
                     : isDebt
@@ -306,7 +338,6 @@ export function CalendarModal({
                       key={item.id}
                       className={`p-3 rounded-xl border flex items-center justify-between text-xs transition ${cardBg}`}
                     >
-                      {/* Dia e Descrição */}
                       <div className="flex items-center gap-3">
                         <div className="flex flex-col items-center justify-center min-w-[42px] py-1 px-1.5 rounded-lg bg-white/10 font-bold border border-white/5">
                           <span className="text-[9px] uppercase tracking-wider text-zinc-400">DIA</span>
@@ -320,9 +351,7 @@ export function CalendarModal({
                             {isInc && <TrendingUp size={14} className="text-emerald-400 shrink-0" />}
                             {isDebt && <CreditCard size={14} className="text-amber-400 shrink-0" />}
                             {isGoal && <Target size={14} className="text-blue-400 shrink-0" />}
-                            {!isInc && !isDebt && !isGoal && (
-                              <AlertCircle size={14} className="text-rose-400 shrink-0" />
-                            )}
+                            {!isInc && !isDebt && !isGoal && <AlertCircle size={14} className="text-rose-400 shrink-0" />}
                             <span className="line-clamp-1">{item.description}</span>
                           </div>
                           <span className="text-[11px] text-zinc-400">
@@ -331,20 +360,13 @@ export function CalendarModal({
                         </div>
                       </div>
 
-                      {/* Valor */}
                       <div className="text-right shrink-0">
                         <span className={`font-bold text-sm block ${tagColor}`}>
                           {isInc ? "+ " : isGoal ? "" : "- "}
                           {formatMoney(item.amount)}
                         </span>
                         <span className="text-[10px] text-zinc-400">
-                          {isInc
-                            ? "Ganho previsto"
-                            : isDebt
-                            ? "Fatura / Dívida"
-                            : isGoal
-                            ? "Meta programada"
-                            : "Conta a vencer"}
+                          {isInc ? "Receita" : isDebt ? "Fatura / Dívida" : isGoal ? "Meta" : "Conta a vencer"}
                         </span>
                       </div>
                     </div>
@@ -360,7 +382,7 @@ export function CalendarModal({
                 onClick={onClose}
                 className="px-4 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-medium transition"
               >
-                Concluir
+                Fechar
               </button>
             </div>
           </div>
