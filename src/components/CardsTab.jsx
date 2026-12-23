@@ -130,26 +130,26 @@ export default function CardsTab({
         <form onSubmit={onSaveCardPurchase} className={`border rounded-2xl p-5 space-y-3 h-fit ${t.card}`}>
           <h3 className="text-sm font-semibold">Nova Compra no Cartão</h3>
           <div>
-            <label className={`text-[11px] ${t.muted}`}>Cartão</label>
+            <label className={`text-sm font-semibold text-zinc-200 block mb-1.5 text-[11px] ${t.muted}`}>Cartão</label>
             <div className="mt-1"><NiceSelect value={cardForm.cardName} onChange={(v) => setCardForm({ ...cardForm, cardName: v })} options={CREDIT_CARDS.map((x) => ({ value: x.name, label: x.name, card: x.name }))} isDark={isDark} t={t} /></div>
           </div>
           <div>
-            <label className={`text-[11px] ${t.muted}`}>O que foi comprado (Descrição)</label>
+            <label className={`text-sm font-semibold text-zinc-200 block mb-1.5 text-[11px] ${t.muted}`}>O que foi comprado (Descrição)</label>
             <input type="text" placeholder="Ex.: TV, Mercado, Tênis..." value={cardForm.description} onChange={(e) => setCardForm({ ...cardForm, description: e.target.value })} className={`h-11 w-full text-sm px-3.5 rounded-xl border transition focus:outline-none focus:border-emerald-500 ${t.input}`} required />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className={`text-[11px] ${t.muted}`}>Valor (R$)</label>
+              <label className={`text-sm font-semibold text-zinc-200 block mb-1.5 text-[11px] ${t.muted}`}>Valor (R$)</label>
               <input type="number" step="0.01" placeholder="0,00" value={cardForm.amount} onChange={(e) => setCardForm({ ...cardForm, amount: e.target.value })} className={`h-11 w-full text-sm px-3.5 rounded-xl border transition focus:outline-none focus:border-emerald-500 ${t.input}`} required />
             </div>
             <div>
-              <label className={`text-[11px] ${t.muted}`}>Tipo do Valor</label>
+              <label className={`text-sm font-semibold text-zinc-200 block mb-1.5 text-[11px] ${t.muted}`}>Tipo do Valor</label>
               <div className="mt-1"><NiceSelect value={cardForm.amountMode} onChange={(v) => setCardForm({ ...cardForm, amountMode: v })} options={[{ value: "total", label: "Valor total (divide)" }, { value: "installment", label: "Valor da parcela" }]} isDark={isDark} t={t} /></div>
             </div>
           </div>
           <div className={`p-3 rounded-xl border space-y-2 ${t.surface}`}>
             <div className="flex items-center justify-between">
-              <label className={`text-[11px] font-medium ${t.muted}`}>Parcelar em quantas vezes?</label>
+              <label className={`text-sm font-semibold text-zinc-200 block mb-1.5 text-[11px]  ${t.muted}`}>Parcelar em quantas vezes?</label>
               <input type="number" min="1" max="24" value={cardForm.installments} onChange={(e) => setCardForm({ ...cardForm, installments: Math.max(1, Math.min(24, Number(e.target.value) || 1)) })} className={`w-16 border rounded-lg px-2 py-1 text-xs text-center tabular-nums ${t.input}`} />
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -164,9 +164,9 @@ export default function CardsTab({
             )}
           </div>
           <div className="grid grid-cols-3 gap-2">
-            <div><label className={`text-[11px] ${t.muted}`}>Categoria</label><div className="mt-1"><NiceSelect dropUp value={cardForm.category} onChange={(v) => setCardForm({ ...cardForm, category: v })} options={CATEGORIES.map((x) => ({ value: x, label: x, category: x }))} isDark={isDark} t={t} /></div></div>
-            <div><label className={`text-[11px] ${t.muted}`}>1ª Fatura</label><div className="mt-1"><NiceSelect dropUp value={cardForm.startMonth} onChange={(v) => setCardForm({ ...cardForm, startMonth: Number(v) })} options={MONTHS.map((m, i) => ({ value: i, label: m }))} isDark={isDark} t={t} /></div></div>
-            <div><label className={`text-[11px] ${t.muted}`}>Ano</label><div className="mt-1"><YearPicker dropUp value={cardForm.startYear} onChange={(v) => setCardForm({ ...cardForm, startYear: Number(v) })} isDark={isDark} t={t} /></div></div>
+            <div><label className={`text-sm font-semibold text-zinc-200 block mb-1.5 text-[11px] ${t.muted}`}>Categoria</label><div className="mt-1"><NiceSelect dropUp value={cardForm.category} onChange={(v) => setCardForm({ ...cardForm, category: v })} options={CATEGORIES.map((x) => ({ value: x, label: x, category: x }))} isDark={isDark} t={t} /></div></div>
+            <div><label className={`text-sm font-semibold text-zinc-200 block mb-1.5 text-[11px] ${t.muted}`}>1ª Fatura</label><div className="mt-1"><NiceSelect dropUp value={cardForm.startMonth} onChange={(v) => setCardForm({ ...cardForm, startMonth: Number(v) })} options={MONTHS.map((m, i) => ({ value: i, label: m }))} isDark={isDark} t={t} /></div></div>
+            <div><label className={`text-sm font-semibold text-zinc-200 block mb-1.5 text-[11px] ${t.muted}`}>Ano</label><div className="mt-1"><YearPicker dropUp value={cardForm.startYear} onChange={(v) => setCardForm({ ...cardForm, startYear: Number(v) })} isDark={isDark} t={t} /></div></div>
           </div>
           <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-bold text-xs">Lançar no Cartão</button>
         </form>
