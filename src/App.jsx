@@ -1,3 +1,6 @@
+import { buildTxNotification, buildPlanNotification, getPartnerFallbackName, loadStoredNotifs, saveStoredNotifs, loadSnapshot, saveSnapshot, formatRelativeTime } from "./lib/sharedNotifications";
+import { ForgotPasswordModal } from "./components/ForgotPasswordModal";
+import { LoginAnimatedBackground } from "./components/LoginAnimatedBackground";
 import { CardFireworks } from "./components/CardFireworks";
 import { FinanSyncDatePicker } from "./components/FinanSyncDatePicker";
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -189,6 +192,16 @@ export default function App() {
   const [cloudLoading, setCloudLoading] = useState(false);
 
   const [authMode, setAuthMode] = useState("login");
+  const [loginFailCount, setLoginFailCount] = useState(0);
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotStep, setForgotStep] = useState("email");
+  const [sharedNotifs, setSharedNotifs] = useState([]);
+  const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
+  const notifDropdownRef = useRef(null);
+  const sharedChannelRef = useRef(null);
+  const snapReadyRef = useRef(false);
+  const latestTxsRef = useRef([]);
+  const latestPlansRef = useRef([]);
   const [authName, setAuthName] = useState("");
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
@@ -348,6 +361,7 @@ export default function App() {
       setAuthLoading(false);
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (_event === "PASSWORD_RECOVERY") { setForgotStep("new_password"); setForgotOpen(true); }
       setSession(nextSession || null);
     });
     return () => sub.subscription.unsubscribe();
@@ -636,6 +650,156 @@ export default function App() {
   }, [visibleTransactions, selectedYear, selectedMonth]);
 
   const monthSummary = useMemo(() => summarizeMonth(monthTransactions), [monthTransactions]);
+
+  // Manter refs atualizadas para identificar exclusões e evitar notificar a própria pessoa
+  useEffect(() => { latestTxsRef.current = Array.isArray(transactions) ? transactions : []; }, [transactions]);
+  useEffect(() => { latestPlansRef.current = Array.isArray(planning) ? planning : []; }, [planning]);
+
+  function pushSharedNotif(item) {
+    if (!workspace?.id || !currentUser?.id || !item?.message) return;
+    setSharedNotifs((prev) => {
+      const next = [
+        {
+          id: item.id || `nf-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          type: item.type || "variable",
+          title: item.title || "Atualização financeira",
+          message: item.message,
+          createdAt: item.createdAt || new Date().toISOString(),
+          read: false
+        },
+        ...prev
+      ].slice(0, 60);
+      saveStoredNotifs(workspace.id, currentUser.id, next);
+      return next;
+    });
+    if (typeof showToast === "function") {
+      showToast(`🔔 ${item.message}`);
+    }
+  }
+
+  // Carregar histórico de notificações salvas por usuário
+  useEffect(() => {
+    if (!workspace?.id || !currentUser?.id) return;
+    setSharedNotifs(loadStoredNotifs(workspace.id, currentUser.id));
+    snapReadyRef.current = false;
+  }, [workspace?.id, currentUser?.id]);
+
+  // Detectar alterações feitas pela outra pessoa enquanto este usuário estava offline
+  useEffect(() => {
+    if (!session?.user || !workspace?.id || !currentUser?.id) return;
+    const txs = Array.isArray(transactions) ? transactions : [];
+    const plans = Array.isArray(planning) ? planning : [];
+    if (txs.length === 0 && plans.length === 0) return;
+
+    const prevSnap = loadSnapshot(workspace.id, currentUser.id);
+    if (!snapReadyRef.current) {
+      snapReadyRef.current = true;
+      if (prevSnap && prevSnap.txMap && prevSnap.planMap) {
+        const partnerName = getPartnerFallbackName(workspace.members, currentUser.id);
+        txs.forEach((tx) => {
+          if (!tx?.id || tx.visibility === "private") return;
+          if (String(tx.authorId || "") === String(currentUser.id)) return;
+          const sig = `${tx.updatedAt || ""}|${tx.amount}|${tx.status}|${tx.description}|${tx.paymentMethod || ""}`;
+          if (!(tx.id in prevSnap.txMap)) {
+            pushSharedNotif(buildTxNotification(tx, "create", getPartnerFallbackName(workspace.members, currentUser.id, tx.authorName)));
+          } else if (prevSnap.txMap[tx.id] !== sig) {
+            const prevStatus = String(prevSnap.txMap[tx.id]).split("|")[2];
+            const act = prevStatus !== tx.status && tx.status === "paid" ? "paid" : "update";
+            pushSharedNotif(buildTxNotification(tx, act, getPartnerFallbackName(workspace.members, currentUser.id, tx.authorName)));
+          }
+        });
+        plans.forEach((p) => {
+          if (!p?.id) return;
+          if (p.authorId && String(p.authorId) === String(currentUser.id)) return;
+          const sig = `${p.updatedAt || ""}|${p.current}|${p.target}|${p.title}`;
+          if (!(p.id in prevSnap.planMap)) {
+            pushSharedNotif(buildPlanNotification(p, "create", partnerName));
+          } else if (prevSnap.planMap[p.id] !== sig) {
+            pushSharedNotif(buildPlanNotification(p, "update", partnerName));
+          }
+        });
+      }
+      saveSnapshot(workspace.id, currentUser.id, txs, plans);
+      return;
+    }
+    saveSnapshot(workspace.id, currentUser.id, txs, plans);
+  }, [transactions, planning, session?.user, workspace?.id, currentUser?.id]);
+
+  // Escutar alterações financeiras em tempo real (NUNCA notifica quem fez, NUNCA notifica configurações/tema)
+  useEffect(() => {
+    if (!session?.user || !workspace?.id || !currentUser?.id || !supabase) return;
+    const ch = supabase
+      .channel(`finansync-shared-${workspace.id}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "transactions", filter: `workspace_id=eq.${workspace.id}` },
+        (payload) => {
+          const ev = payload.eventType;
+          const row = ev === "DELETE" ? payload.old : payload.new;
+          if (!row) return;
+          if (row.visibility === "private") return;
+          // Nunca notificar a própria pessoa que criou/alterou
+          const actorId = row.updated_by || row.author_id || "";
+          if (actorId && String(actorId) === String(currentUser.id)) return;
+          const prevLocal = latestTxsRef.current.find((x) => x.id === row.id);
+          const txLike = {
+            id: row.id,
+            kind: row.kind || prevLocal?.kind || "variable",
+            description: row.description || prevLocal?.description || "Lançamento",
+            amount: row.amount ?? prevLocal?.amount ?? 0,
+            category: row.category || prevLocal?.category || "",
+            paymentMethod: row.payment_method || row.paymentMethod || prevLocal?.paymentMethod || "",
+            status: row.status || prevLocal?.status || "pending",
+            authorName: getPartnerFallbackName(workspace.members, currentUser.id, row.author_name || prevLocal?.authorName)
+          };
+          const act = ev === "DELETE" ? "delete" : ev === "INSERT" ? "create" : row.status === "paid" && prevLocal?.status !== "paid" ? "paid" : "update";
+          pushSharedNotif(buildTxNotification(txLike, act, txLike.authorName));
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "planning_items", filter: `workspace_id=eq.${workspace.id}` },
+        (payload) => {
+          const ev = payload.eventType;
+          const row = ev === "DELETE" ? payload.old : payload.new;
+          if (!row) return;
+          const actorId = row.updated_by || row.author_id || "";
+          if (actorId && String(actorId) === String(currentUser.id)) return;
+          const prevLocal = latestPlansRef.current.find((p) => p.id === row.id);
+          const planLike = {
+            id: row.id,
+            type: row.type || row.kind || prevLocal?.type || "goal",
+            title: row.title || row.description || prevLocal?.title || "Planejamento",
+            target: row.target ?? row.target_amount ?? prevLocal?.target ?? 0,
+            current: row.current ?? row.current_amount ?? prevLocal?.current ?? 0
+          };
+          const partnerName = getPartnerFallbackName(workspace.members, currentUser.id, row.author_name);
+          const act = ev === "DELETE" ? "delete" : ev === "INSERT" ? "create" : "update";
+          pushSharedNotif(buildPlanNotification(planLike, act, partnerName));
+        }
+      )
+      .subscribe();
+
+    sharedChannelRef.current = ch;
+    return () => {
+      try { supabase.removeChannel(ch); } catch {}
+      sharedChannelRef.current = null;
+    };
+  }, [session?.user, workspace?.id, currentUser?.id]);
+
+  // Fechar dropdown de notificações ao clicar fora
+  useEffect(() => {
+    if (!notifDropdownOpen) return;
+    function onOut(e) {
+      if (notifDropdownRef.current && !notifDropdownRef.current.contains(e.target)) {
+        setNotifDropdownOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", onOut);
+    return () => document.removeEventListener("mousedown", onOut);
+  }, [notifDropdownOpen]);
+
+  const unreadNotifsCount = useMemo(() => sharedNotifs.filter((n) => !n.read).length, [sharedNotifs]);
   const yearSummary = useMemo(() => summarizeMonth(visibleTransactions.filter((tx) => tx.year === selectedYear)), [visibleTransactions, selectedYear]);
   const cardLimits = useMemo(() => budgets.__cardLimits || {}, [budgets]);
   const categoryBudgets = useMemo(() => Object.fromEntries(Object.entries(budgets).filter(([k]) => k !== "__cardLimits")), [budgets]);
@@ -1147,7 +1311,17 @@ export default function App() {
 
   if (authLoading) {
     return (
-      <div className={`min-h-screen flex items-center justify-center ${t.page}`}>
+      <div className={`relative min-h-screen flex items-center justify-center ${t.page}`}>
+        <LoginAnimatedBackground />
+        <ForgotPasswordModal
+          open={forgotOpen}
+          step={forgotStep}
+          setStep={setForgotStep}
+          initialEmail={typeof authEmail !== "undefined" ? authEmail : ""}
+          supabase={supabase}
+          onClose={() => { setForgotOpen(false); setForgotStep("email"); }}
+          onSuccess={(msg) => { setForgotOpen(false); setForgotStep("email"); setLoginFailCount(0); showToast?.(msg); }}
+        />
       <FinancialMarketBackground />
         <Loader2 className="w-7 h-7 animate-spin text-emerald-500" />
       </div>
@@ -1157,7 +1331,7 @@ export default function App() {
   if (!session) {
     return (
       <div className={`min-h-screen flex items-center justify-center p-4 ${t.page}`}>
-        <div className={`w-full max-w-md border rounded-3xl p-6 sm:p-8 space-y-6 ${t.card}`}>
+        <div className={`relative z-10 w-full max-w-md border rounded-3xl p-6 sm:p-8 space-y-6 ${t.card}`}>
           <div className="text-center space-y-2">
             <div className="w-12 h-12 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
               <Wallet className={`w-6 h-6 ${t.emeraldText}`} />
@@ -1251,18 +1425,100 @@ export default function App() {
               <CalendarDays className="w-4 h-4" />
             </button>
 
-            <button
-              onClick={() => setNotifOpen((o) => !o)}
-              aria-label="Notificações"
-              className={`p-2 rounded-xl border relative transition ${t.card}`}
-            >
-              <Bell className="w-4 h-4" />
-              {totalAlertsCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-amber-500 text-[#0F1412] text-[10px] font-bold flex items-center justify-center">
-                  {totalAlertsCount}
-                </span>
-              )}
-            </button>
+            <div ref={notifDropdownRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setNotifDropdownOpen((p) => !p)}
+                  title="Notificações da conta compartilhada"
+                  className={`relative p-2.5 rounded-xl border transition cursor-pointer ${t.surface || ""}`}
+                >
+                  <Bell size={18} />
+                  {unreadNotifsCount > 0 && (
+                    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center shadow-lg">
+                      {unreadNotifsCount > 9 ? "9+" : unreadNotifsCount}
+                    </span>
+                  )}
+                </button>
+                {notifDropdownOpen && (
+                  <div className={`absolute right-0 top-full mt-2 z-[60] w-80 sm:w-96 rounded-2xl border shadow-2xl overflow-hidden ${isDark ? "bg-[#121916] border-[#2A3832] text-[#EAE6DC]" : "bg-white border-zinc-200 text-zinc-900"}`}>
+                    <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-bold">Notificações Compartilhadas</p>
+                        <p className="text-[10px] text-zinc-400">Gastos, ganhos, cartões e planejamento</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {unreadNotifsCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSharedNotifs((prev) => {
+                                const next = prev.map((n) => ({ ...n, read: true }));
+                                saveStoredNotifs(workspace?.id, currentUser?.id, next);
+                                return next;
+                              });
+                            }}
+                            className="text-[10px] font-semibold text-emerald-400 hover:underline cursor-pointer"
+                          >
+                            Marcar lidas
+                          </button>
+                        )}
+                        {sharedNotifs.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSharedNotifs([]);
+                              saveStoredNotifs(workspace?.id, currentUser?.id, []);
+                            }}
+                            className="text-[10px] text-zinc-400 hover:text-rose-400 cursor-pointer"
+                          >
+                            Limpar
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <div className="max-h-80 overflow-y-auto divide-y divide-white/5">
+                      {sharedNotifs.length === 0 ? (
+                        <div className="py-10 px-4 text-center space-y-1">
+                          <Bell size={24} className="mx-auto text-zinc-500 opacity-60" />
+                          <p className="text-xs text-zinc-400">Nenhuma novidade da outra pessoa ainda.</p>
+                        </div>
+                      ) : (
+                        sharedNotifs.map((n) => {
+                          const dotColor =
+                            n.type === "income" ? "bg-emerald-400" :
+                            n.type === "card" ? "bg-amber-400" :
+                            n.type === "debt" ? "bg-rose-400" :
+                            n.type === "piggy" ? "bg-yellow-400" :
+                            n.type === "goal" ? "bg-cyan-400" :
+                            "bg-rose-400";
+                          return (
+                            <div
+                              key={n.id}
+                              onClick={() => {
+                                setSharedNotifs((prev) => {
+                                  const next = prev.map((x) => (x.id === n.id ? { ...x, read: true } : x));
+                                  saveStoredNotifs(workspace?.id, currentUser?.id, next);
+                                  return next;
+                                });
+                              }}
+                              className={`px-4 py-3 text-xs cursor-pointer transition hover:bg-white/5 flex gap-2.5 ${!n.read ? "bg-emerald-500/[0.06]" : ""}`}
+                            >
+                              <span className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${dotColor}`} />
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center justify-between gap-2">
+                                  <p className="font-bold truncate">{n.title}</p>
+                                  <span className="text-[10px] text-zinc-500 shrink-0">{formatRelativeTime(n.createdAt)}</span>
+                                </div>
+                                <p className="text-[11px] opacity-80 mt-0.5 leading-snug">{n.message}</p>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
 
             <button
               onClick={() => {
@@ -1327,6 +1583,15 @@ export default function App() {
       <SeriesDeleteModal target={deleteTarget} futureCount={findSeriesMatches(deleteTarget).length} monthLabel={deleteTarget ? `${MONTHS[deleteTarget.month]}/${deleteTarget.year}` : ""} onClose={() => setDeleteTarget(null)} onDeleteOne={() => { executeDeleteIds([deleteTarget.id]); setDeleteTarget(null); }} onDeleteSeries={() => { executeDeleteIds(findSeriesMatches(deleteTarget).map((x) => x.id)); setDeleteTarget(null); }} t={t} />
       <CategoryLimitsModal open={catLimitsOpen} onClose={() => setCatLimitsOpen(false)} categories={CATEGORIES} budgets={categoryBudgets} onSave={(next) => saveAllBudgets(next, cardLimits)} t={t} />
       <SeriesDeleteModal target={deleteTarget} futureCount={findSeriesMatches(deleteTarget).length} monthLabel={deleteTarget ? `${MONTHS[deleteTarget.month]}/${deleteTarget.year}` : ""} onClose={() => setDeleteTarget(null)} onDeleteOne={() => { executeDeleteIds([deleteTarget.id]); setDeleteTarget(null); }} onDeleteSeries={() => { executeDeleteIds(findSeriesMatches(deleteTarget).map((x) => x.id)); setDeleteTarget(null); }} t={t} />
+      <ForgotPasswordModal
+        open={forgotOpen}
+        step={forgotStep}
+        setStep={setForgotStep}
+        initialEmail={typeof authEmail !== "undefined" ? authEmail : ""}
+        supabase={supabase}
+        onClose={() => { setForgotOpen(false); setForgotStep("email"); }}
+        onSuccess={(msg) => { setForgotOpen(false); setForgotStep("email"); setLoginFailCount(0); showToast?.(msg); }}
+      />
       <CalendarModal
         open={calendarOpen}
         onClose={() => setCalendarOpen(false)}
