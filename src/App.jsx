@@ -1457,9 +1457,9 @@ export default function App() {
                   type="button"
                   onClick={() => setNotifDropdownOpen((p) => !p)}
                   title="Notificações da conta compartilhada"
-                  className={`relative p-2.5 rounded-xl border transition cursor-pointer ${t.surface || ""}`}
+                  className={`relative p-2 rounded-xl border transition active:scale-95 ${t.card} cursor-pointer`}
                 >
-                  <Bell size={18} />
+                  <Bell size={16} />
                   {unreadNotifsCount > 0 && (
                     <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center shadow-lg">
                       {unreadNotifsCount > 9 ? "9+" : unreadNotifsCount}
