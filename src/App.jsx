@@ -549,13 +549,25 @@ export default function App() {
     setAuthBusy(true);
     try {
       if (authMode === "signup") {
+        if ((authPassword || "").length < 8) {
+          setAuthError("A senha deve ter pelo menos 8 caracteres.");
+          return;
+        }
+        if (!/[A-Z]/.test(authPassword || "")) {
+          setAuthError("A senha deve conter pelo menos 1 letra maiúscula (A-Z).");
+          return;
+        }
+        if (!/[^A-Za-z0-9]/.test(authPassword || "")) {
+          setAuthError("A senha deve conter pelo menos 1 caractere especial (ex.: !@#$%&*).");
+          return;
+        }
         const { data, error } = await supabase.auth.signUp({
           email: authEmail.trim(),
           password: authPassword,
           options: { data: { full_name: authName.trim() || authEmail.split("@")[0] } }
         });
         if (error) throw error;
-        if (!data.session) setAuthError("Conta criada! Verifique seu e-mail ou desative a confirmação no Supabase.");
+        if (!data.session) setAuthError("Conta criada com sucesso! Verifique seu e-mail para ativar sua conta.");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email: authEmail.trim(), password: authPassword });
         if (error) { setLoginFailCount((c) => c + 1); throw error; }
@@ -1371,9 +1383,26 @@ export default function App() {
               <input type="email" placeholder="seuemail@exemplo.com" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} className={`w-full mt-1 border rounded-xl px-3 py-2.5 text-xs ${t.input}`} required />
             </div>
             <div>
-              <label className={`text-[11px] ${t.muted}`}>Senha (mínimo 6 caracteres)</label>
+              <label className={`text-[11px] ${t.muted}`}>{authMode === "login" ? "Senha" : "Senha (mín. 8 caracteres, 1 maiúscula e 1 especial)"}</label>
               <input type="password" placeholder="••••••" value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} className={`w-full mt-1 border rounded-xl px-3 py-2.5 text-xs ${t.input}`} required />
             </div>
+            {authMode === "signup" && (
+              <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 space-y-1 text-[11px]">
+                {[
+                  { ok: (authPassword || "").length >= 8, label: "Pelo menos 8 caracteres" },
+                  { ok: /[A-Z]/.test(authPassword || ""), label: "Pelo menos 1 letra maiúscula (A-Z)" },
+                  { ok: /[^A-Za-z0-9]/.test(authPassword || ""), label: "Pelo menos 1 caractere especial (!@#$%...)" }
+                ].map((rule) => (
+                  <p
+                    key={rule.label}
+                    className={`flex items-center gap-1.5 font-medium ${rule.ok ? "text-emerald-400" : "opacity-60"}`}
+                  >
+                    <span>{rule.ok ? "✓" : "•"}</span>
+                    <span>{rule.label}</span>
+                  </p>
+                ))}
+              </div>
+            )}
             {authError && <p className={`text-xs p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 ${t.roseText}`}>{authError}</p>}
             <button type="submit" disabled={authBusy} className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-bold text-xs flex items-center justify-center gap-2 transition disabled:opacity-60">
               {authBusy && <Loader2 className="w-4 h-4 animate-spin" />}
