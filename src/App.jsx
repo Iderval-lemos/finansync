@@ -1343,9 +1343,7 @@ export default function App() {
         />
         <div className={`relative z-10 w-full max-w-md border rounded-3xl p-6 sm:p-8 space-y-6 ${t.card}`}>
           <div className="text-center space-y-2">
-            <div className="relative z-10 w-12 h-12 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
-              <Wallet className={`w-6 h-6 ${t.emeraldText}`} />
-            </div>
+            
             <img
                 src={`${import.meta.env.BASE_URL}logo-finansync.png`}
                 alt="FinanSync"
@@ -1377,12 +1375,7 @@ export default function App() {
               <input type="password" placeholder="••••••" value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} className={`w-full mt-1 border rounded-xl px-3 py-2.5 text-xs ${t.input}`} required />
             </div>
             {authError && <p className={`text-xs p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 ${t.roseText}`}>{authError}</p>}
-            {authMode === "login" && loginFailCount > 0 && loginFailCount < 3 && (
-              <p className="text-[11px] text-amber-400 text-center font-medium">
-                Senha incorreta — tentativa {loginFailCount} de 3.
-              </p>
-            )}
-            {authMode === "login" && loginFailCount >= 3 && (
+            {authMode === "login" && (
               <button
                 type="button"
                 onClick={() => {
