@@ -1375,6 +1375,10 @@ export default function App() {
               <input type="password" placeholder="••••••" value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} className={`w-full mt-1 border rounded-xl px-3 py-2.5 text-xs ${t.input}`} required />
             </div>
             {authError && <p className={`text-xs p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 ${t.roseText}`}>{authError}</p>}
+            <button type="submit" disabled={authBusy} className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-bold text-xs flex items-center justify-center gap-2 transition disabled:opacity-60">
+              {authBusy && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>{authMode === "login" ? "Entrar na minha conta" : "Criar conta gratuita"}</span>
+            </button>
             {authMode === "login" && (
               <button
                 type="button"
@@ -1387,10 +1391,6 @@ export default function App() {
                 Esqueceu a senha?
               </button>
             )}
-            <button type="submit" disabled={authBusy} className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-bold text-xs flex items-center justify-center gap-2 transition disabled:opacity-60">
-              {authBusy && <Loader2 className="w-4 h-4 animate-spin" />}
-              <span>{authMode === "login" ? "Entrar na minha conta" : "Criar conta gratuita"}</span>
-            </button>
           </form>
 
           <p className={`text-[11px] text-center pt-2 border-t ${t.divider} ${t.muted}`}>
@@ -2365,6 +2365,15 @@ export default function App() {
             <div className={`pt-4 border-t text-center space-y-1 ${t.divider}`}>
               <p className="text-xs font-semibold">FinanSync</p>
               <p className={`text-xs ${t.emeraldText} font-medium`}>Criado e desenvolvido por Iderval Lemos</p>
+            <p className="text-[11px] opacity-80 pt-1 leading-relaxed">
+              Dúvidas, sugestões ou problemas técnicos? Fale com a nossa equipe:{" "}
+              <a
+                href="mailto:contato.finansync@gmail.com"
+                className="text-emerald-400 hover:underline font-semibold"
+              >
+                contato.finansync@gmail.com
+              </a>
+            </p>
             </div>
           </form>
         </div>
