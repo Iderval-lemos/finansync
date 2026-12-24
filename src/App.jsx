@@ -569,7 +569,19 @@ export default function App() {
         if (error) throw error;
         if (!data.session) setAuthError("Conta criada com sucesso! Verifique seu e-mail para ativar sua conta.");
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email: authEmail.trim(), password: authPassword });
+        const { data: loginData, error } = await supabase.auth.signInWithPassword({ email: authEmail.trim(), password: authPassword });
+        if (error) {
+          const msgLower = String(error.message || error.code || "").toLowerCase();
+          if (msgLower.includes("email not confirmed") || msgLower.includes("email_not_confirmed")) {
+            setAuthError("Você ainda não confirmou seu e-mail. Verifique sua caixa de entrada (e o spam) e clique no link de ativação antes de entrar.");
+            return;
+          }
+        }
+        if (!error && loginData?.user && !loginData.user.email_confirmed_at) {
+          await supabase.auth.signOut();
+          setAuthError("Você ainda não confirmou seu e-mail. Verifique sua caixa de entrada (e o spam) e clique no link de ativação antes de entrar.");
+          return;
+        }
         if (error) { setLoginFailCount((c) => c + 1); throw error; }
       }
     } catch (err) {
