@@ -137,7 +137,7 @@ function FinancialMarketBackground() {
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(16,185,129,0.12),rgba(255,255,255,0))]" />
       
       {/* Gráficos de Projeção e Candles Financeiros */}
-      <svg className="absolute inset-0 w-full h-full opacity-[0.065]" xmlns="http://www.w3.org/2000/svg">
+      <svg className="absolute inset-0 w-full h-full opacity-[0.18]" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <pattern id="fin-grid-pattern" width="48" height="48" patternUnits="userSpaceOnUse">
             <path d="M 48 0 L 0 0 0 48" fill="none" stroke="currentColor" strokeWidth="0.8" className="text-emerald-500" />
@@ -558,7 +558,7 @@ export default function App() {
         if (!data.session) setAuthError("Conta criada! Verifique seu e-mail ou desative a confirmação no Supabase.");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email: authEmail.trim(), password: authPassword });
-        if (error) throw error;
+        if (error) { setLoginFailCount((c) => c + 1); throw error; }
       }
     } catch (err) {
       setAuthError(translateAuthError(err.message));
@@ -1330,13 +1330,29 @@ export default function App() {
 
   if (!session) {
     return (
-      <div className={`min-h-screen flex items-center justify-center p-4 ${t.page}`}>
+      <div className={`overflow-hidden relative min-h-screen flex items-center justify-center p-4 ${t.page}`}>
+        <LoginAnimatedBackground />
+        <ForgotPasswordModal
+          open={forgotOpen}
+          step={forgotStep}
+          setStep={setForgotStep}
+          initialEmail={typeof authEmail !== "undefined" ? authEmail : ""}
+          supabase={supabase}
+          onClose={() => { setForgotOpen(false); setForgotStep("email"); }}
+          onSuccess={(msg) => { setForgotOpen(false); setForgotStep("email"); setLoginFailCount(0); showToast?.(msg); }}
+        />
         <div className={`relative z-10 w-full max-w-md border rounded-3xl p-6 sm:p-8 space-y-6 ${t.card}`}>
           <div className="text-center space-y-2">
-            <div className="w-12 h-12 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
+            <div className="relative z-10 w-12 h-12 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
               <Wallet className={`w-6 h-6 ${t.emeraldText}`} />
             </div>
-            <h1 className="text-xl font-bold">FinanSync</h1>
+            <img
+                src={`${import.meta.env.BASE_URL}logo-finansync.png`}
+                alt="FinanSync"
+                className="w-16 h-16 rounded-2xl mx-auto mb-3 object-cover border border-emerald-500/40 shadow-lg shadow-emerald-500/25"
+                onError={(e) => { e.currentTarget.style.display = "none"; }}
+              />
+              <h1 className="text-xl font-bold">FinanSync</h1>
             <p className={`text-xs ${t.muted}`}>Entre com sua conta para acessar seus dados de qualquer aparelho</p>
           </div>
 
@@ -1361,6 +1377,23 @@ export default function App() {
               <input type="password" placeholder="••••••" value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} className={`w-full mt-1 border rounded-xl px-3 py-2.5 text-xs ${t.input}`} required />
             </div>
             {authError && <p className={`text-xs p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 ${t.roseText}`}>{authError}</p>}
+            {authMode === "login" && loginFailCount > 0 && loginFailCount < 3 && (
+              <p className="text-[11px] text-amber-400 text-center font-medium">
+                Senha incorreta — tentativa {loginFailCount} de 3.
+              </p>
+            )}
+            {authMode === "login" && loginFailCount >= 3 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setForgotStep("email");
+                  setForgotOpen(true);
+                }}
+                className="w-full py-2.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 font-bold text-xs transition cursor-pointer"
+              >
+                Esqueceu a senha?
+              </button>
+            )}
             <button type="submit" disabled={authBusy} className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-bold text-xs flex items-center justify-center gap-2 transition disabled:opacity-60">
               {authBusy && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>{authMode === "login" ? "Entrar na minha conta" : "Criar conta gratuita"}</span>
@@ -1376,7 +1409,8 @@ export default function App() {
   }
 
   return (
-    <div className={`min-h-screen pb-24 md:pb-10 transition-colors duration-200 selection:bg-emerald-500/30 ${t.page}`}>
+    <div className={`relative min-h-screen pb-24 md:pb-10 transition-colors duration-200 selection:bg-emerald-500/30 ${t.page}`}>
+      <FinancialMarketBackground />
       <GlobalStyles isDark={isDark} />
       <FireworksOverlay trigger={fireworksKey} />
       {toast && (
