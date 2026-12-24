@@ -1457,9 +1457,7 @@ export default function App() {
       <header className={`no-print sticky top-0 z-30 backdrop-blur-md border-b ${t.header}`}>
         <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 shrink-0 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
-              <Wallet className={`w-5 h-5 ${t.emeraldText}`} />
-            </div>
+            <img src={`${import.meta.env.BASE_URL}logo-finansync.png?v=3`} alt="FinanSync" className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover border border-emerald-500/40 shadow-md shadow-emerald-500/20 shrink-0" />
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h1 className="font-semibold tracking-tight text-base truncate">FinanSync</h1>
