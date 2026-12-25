@@ -1,3 +1,4 @@
+import { FinanSyncSelect } from "./FinanSyncSelect";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Calendar,
@@ -426,7 +427,7 @@ export function ProfileSettingsCard({
 
             <div>
               <label className="text-xs font-semibold block mb-1.5 opacity-85">Sexo</label>
-              <select
+              <FinanSyncSelect
                 value={draft.gender}
                 onChange={(e) => setDraft({ ...draft, gender: e.target.value })}
                 className="w-full h-10 px-3 rounded-xl border text-xs font-medium focus:outline-none"
@@ -434,7 +435,7 @@ export function ProfileSettingsCard({
                 {GENDERS.map((g) => (
                   <option key={g} value={g}>{g}</option>
                 ))}
-              </select>
+              </FinanSyncSelect>
             </div>
 
             <div>
@@ -452,7 +453,7 @@ export function ProfileSettingsCard({
 
             <div>
               <label className="text-xs font-semibold block mb-1.5 opacity-85">Moeda principal</label>
-              <select
+              <FinanSyncSelect
                 value={draft.currency}
                 onChange={(e) => setDraft({ ...draft, currency: e.target.value })}
                 className="w-full h-10 px-3 rounded-xl border text-xs font-medium focus:outline-none"
@@ -460,7 +461,7 @@ export function ProfileSettingsCard({
                 {CURRENCIES.map((c) => (
                   <option key={c.value} value={c.value}>{c.label}</option>
                 ))}
-              </select>
+              </FinanSyncSelect>
             </div>
 
             <div>
@@ -504,7 +505,7 @@ export function ProfileSettingsCard({
 
             <div className="sm:col-span-2">
               <label className="text-xs font-semibold block mb-1.5 opacity-85">Objetivo financeiro principal</label>
-              <select
+              <FinanSyncSelect
                 value={draft.financialGoal}
                 onChange={(e) => setDraft({ ...draft, financialGoal: e.target.value })}
                 className="w-full h-10 px-3 rounded-xl border text-xs font-medium focus:outline-none"
@@ -512,7 +513,7 @@ export function ProfileSettingsCard({
                 {GOALS.map((g) => (
                   <option key={g} value={g}>{g}</option>
                 ))}
-              </select>
+              </FinanSyncSelect>
             </div>
           </div>
 

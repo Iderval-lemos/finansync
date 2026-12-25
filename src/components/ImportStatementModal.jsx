@@ -1,3 +1,4 @@
+import { FinanSyncSelect } from "./FinanSyncSelect";
 import React, { useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -238,26 +239,26 @@ export function ImportStatementModal({
 
             <div>
               <label className="text-[11px] font-semibold block mb-1.5 opacity-80">Status ao importar</label>
-              <select
+              <FinanSyncSelect
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
                 className="w-full h-10 px-3 rounded-xl border text-xs font-semibold"
               >
                 <option value="paid">Pago / Recebido</option>
                 <option value="pending">Pendente</option>
-              </select>
+              </FinanSyncSelect>
             </div>
 
             <div>
               <label className="text-[11px] font-semibold block mb-1.5 opacity-80">Visibilidade</label>
-              <select
+              <FinanSyncSelect
                 value={visibility}
                 onChange={(e) => setVisibility(e.target.value)}
                 className="w-full h-10 px-3 rounded-xl border text-xs font-semibold"
               >
                 <option value="shared">Compartilhado</option>
                 <option value="private">Privado</option>
-              </select>
+              </FinanSyncSelect>
             </div>
           </div>
 
@@ -266,7 +267,7 @@ export function ImportStatementModal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.06]">
               <div>
                 <label className="text-[11px] font-semibold block mb-1.5 text-emerald-300">Cartão / Banco</label>
-                <select
+                <FinanSyncSelect
                   value={cardBank}
                   onChange={(e) => setCardBank(e.target.value)}
                   className="w-full h-10 px-3 rounded-xl border text-xs font-semibold"
@@ -274,11 +275,11 @@ export function ImportStatementModal({
                   {BANKS.map((b) => (
                     <option key={b} value={b}>{b}</option>
                   ))}
-                </select>
+                </FinanSyncSelect>
               </div>
               <div>
                 <label className="text-[11px] font-semibold block mb-1.5 text-emerald-300">Mês da fatura</label>
-                <select
+                <FinanSyncSelect
                   value={targetMonth}
                   onChange={(e) => setTargetMonth(Number(e.target.value))}
                   className="w-full h-10 px-3 rounded-xl border text-xs font-semibold"
@@ -286,11 +287,11 @@ export function ImportStatementModal({
                   {FULL_MONTHS.map((m, idx) => (
                     <option key={m} value={idx}>{m}</option>
                   ))}
-                </select>
+                </FinanSyncSelect>
               </div>
               <div>
                 <label className="text-[11px] font-semibold block mb-1.5 text-emerald-300">Ano da fatura</label>
-                <select
+                <FinanSyncSelect
                   value={targetYear}
                   onChange={(e) => setTargetYear(Number(e.target.value))}
                   className="w-full h-10 px-3 rounded-xl border text-xs font-semibold"
@@ -298,7 +299,7 @@ export function ImportStatementModal({
                   {safeYears.map((y) => (
                     <option key={y} value={y}>{y}</option>
                   ))}
-                </select>
+                </FinanSyncSelect>
               </div>
             </div>
           )}
@@ -420,7 +421,7 @@ export function ImportStatementModal({
                             )}
                           </td>
                           <td className="py-2 px-2">
-                            <select
+                            <FinanSyncSelect
                               value={r.category}
                               onChange={(e) => {
                                 const val = e.target.value;
@@ -433,7 +434,7 @@ export function ImportStatementModal({
                               {safeCategories.map((c) => (
                                 <option key={c} value={c}>{c}</option>
                               ))}
-                            </select>
+                            </FinanSyncSelect>
                           </td>
                           <td className={`py-2 px-3 text-right font-bold whitespace-nowrap ${r.kind === "income" ? "text-emerald-400" : "text-rose-400"}`}>
                             {r.kind === "income" ? "+ " : "- "}{fmt(r.amount)}

@@ -1,3 +1,4 @@
+import { FinanSyncSelect } from "./components/FinanSyncSelect";
 import { YearDropdown } from "./components/YearDropdown";
 import { CurrencyRatesCard } from "./components/CurrencyRatesCard";
 import { ProfileSettingsCard } from "./components/ProfileSettingsCard";
@@ -243,6 +244,10 @@ export default function App() {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [tabDir, setTabDir] = useState("right");
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const monthsStripRef = useRef(null);
+  const [dueAlertDays, setDueAlertDays] = useState(() => {
+    try { return localStorage.getItem("finansync_due_alert_days") || "3"; } catch { return "3"; }
+  });
   const [importOpen, setImportOpen] = useState(false);
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const [catLimitsOpen, setCatLimitsOpen] = useState(false);
@@ -681,6 +686,42 @@ export default function App() {
   }, [visibleTransactions, selectedYear, selectedMonth]);
 
   const monthSummary = useMemo(() => summarizeMonth(monthTransactions), [monthTransactions]);
+
+  useEffect(() => {
+    const metaDays = session?.user?.user_metadata?.due_alert_days;
+    if (metaDays !== undefined && metaDays !== null && String(metaDays) !== "") {
+      const val = String(metaDays);
+      setDueAlertDays(val);
+      try { localStorage.setItem("finansync_due_alert_days", val); } catch {}
+    }
+  }, [session?.user?.id, session?.user?.user_metadata?.due_alert_days]);
+
+  function handleChangeDueAlertDays(nextVal) {
+    const clean = String(nextVal);
+    setDueAlertDays(clean);
+    try { localStorage.setItem("finansync_due_alert_days", clean); } catch {}
+    if (supabase && session?.user) {
+      supabase.auth.updateUser({ data: { due_alert_days: Number(clean) } }).catch(() => {});
+    }
+    showToast?.(
+      clean === "0"
+        ? "Aviso configurado para o dia do vencimento!"
+        : `Aviso configurado para ${clean} dia(s) antes do vencimento!`
+    );
+  }
+
+  // Rola automaticamente a barra de meses até o mês ativo (ex.: DEZ)
+  useEffect(() => {
+    const strip = monthsStripRef.current;
+    if (!strip) return;
+    const timer = setTimeout(() => {
+      const activeBtn = strip.querySelector('[data-month-active="true"]');
+      if (activeBtn) {
+        activeBtn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      }
+    }, 120);
+    return () => clearTimeout(timer);
+  }, [selectedMonth, selectedYear]);
 
   // Tutorial abre SOMENTE no primeiro acesso de NOVOS usuários (salvo na nuvem!)
   useEffect(() => {
@@ -1598,7 +1639,7 @@ export default function App() {
                   )}
                 </button>
                 {notifDropdownOpen && (
-                  <div className={`absolute right-0 top-full mt-2 z-[60] w-80 sm:w-96 rounded-2xl border shadow-2xl overflow-hidden ${isDark ? "bg-[#121916] border-[#2A3832] text-[#EAE6DC]" : "bg-white border-zinc-200 text-zinc-900"}`}>
+                  <div className={`fixed left-3 right-3 top-[68px] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 z-[60] sm:w-96 max-w-[calc(100vw-24px)] rounded-2xl border shadow-2xl overflow-hidden ${isDark ? "bg-[#121916] border-[#2A3832] text-[#EAE6DC]" : "bg-white border-zinc-200 text-zinc-900"}`}>
                     <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between gap-2">
                       <div>
                         <p className="text-xs font-bold">Notificações Compartilhadas</p>
@@ -1719,7 +1760,7 @@ export default function App() {
           </nav>
 
           <div className="flex items-center gap-2 w-full max-w-full min-w-0">
-              <div className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto fs-no-scrollbar md:grid md:grid-cols-12 md:gap-1.5 md:overflow-visible">
+              <div ref={monthsStripRef} className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto fs-no-scrollbar md:grid md:grid-cols-12 md:gap-1.5 md:overflow-visible">
                 {MONTHS.map((m, idx) => (
                   <button
                     key={String(m) + idx}
@@ -1865,7 +1906,7 @@ export default function App() {
             </div>
             <button
               onClick={seedExampleToCloud}
-              className={`px-5 py-2.5 min-h-[40px] rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap inline-flex items-center justify-center transition cursor-pointer sm: rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[8.5px] sm: tracking-tighter sm:tracking-normal font-medium`}
+              className={`px-6 h-11 rounded-xl text-sm font-bold whitespace-nowrap inline-flex items-center justify-center transition cursor-pointer min-h-[40px] rounded-xl sm: font-semibold whitespace-nowrap inline-flex items-center justify-center transition cursor-pointer sm: rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[8.5px] sm: tracking-tighter sm:tracking-normal font-medium`}
             >
               Preencher exemplos
             </button>
@@ -2398,6 +2439,29 @@ export default function App() {
               showToast={showToast}
              settings={settings} />
               <CurrencyRatesCard isDark={isDark} />
+              <div className={`border rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${isDark ? "bg-[#151D1A] border-[#26342E]" : "bg-white border-zinc-200"}`}>
+                <div className="min-w-0">
+                  <h4 className="text-xs sm:text-sm font-bold">Aviso de conta a vencer</h4>
+                  <p className="text-[11px] opacity-65">Escolha com quantos dias de antecedência deseja receber o alerta.</p>
+                </div>
+                <div className="w-full sm:w-44 shrink-0">
+                  <FinanSyncSelect
+                    value={dueAlertDays}
+                    onChange={(e) => handleChangeDueAlertDays(e.target.value)}
+                    className="w-full h-10 px-3 rounded-xl border text-xs font-bold focus:outline-none"
+                  >
+                    <option value="0">No dia do vencimento</option>
+                    <option value="1">1 dia antes</option>
+                    <option value="2">2 dias antes</option>
+                    <option value="3">3 dias antes</option>
+                    <option value="5">5 dias antes</option>
+                    <option value="7">7 dias antes</option>
+                    <option value="10">10 dias antes</option>
+                    <option value="15">15 dias antes</option>
+                    <option value="30">30 dias antes</option>
+                  </FinanSyncSelect>
+                </div>
+              </div>
             </div>
 
             <div className={`p-3 rounded-xl border flex items-center justify-between text-xs ${t.surface}`}>

@@ -1,3 +1,4 @@
+import { FinanSyncSelect } from "./FinanSyncSelect";
 import React, { useEffect, useMemo, useState } from "react";
 import { ArrowLeftRight, Coins, Loader2, RefreshCw } from "lucide-react";
 
@@ -191,15 +192,13 @@ export function CurrencyRatesCard({ isDark = true }) {
                 className="flex-1 min-w-0 h-9 px-2.5 rounded-lg border text-xs font-bold focus:outline-none"
                 placeholder="1,00"
               />
-              <select
-                value={fromCurr}
+              <div className="w-[88px] shrink-0"><FinanSyncSelect value={fromCurr}
                 onChange={(e) => setFromCurr(e.target.value)}
-                className="w-[74px] shrink-0 h-9 px-1.5 rounded-lg border text-xs font-bold focus:outline-none"
-              >
+                className="w-full h-9 px-2.5 rounded-lg border text-xs font-bold focus:outline-none" menuClassName="min-w-[115px] right-0 left-auto">
                 {Object.keys(CURRENCY_META).map((k) => (
                   <option key={k} value={k}>{k}</option>
                 ))}
-              </select>
+              </FinanSyncSelect></div>
             </div>
           </div>
 
@@ -218,7 +217,7 @@ export function CurrencyRatesCard({ isDark = true }) {
 
           <div className="min-w-0">
             <label className="text-[10px] font-semibold opacity-70 block mb-1">Converter para</label>
-            <select
+            <FinanSyncSelect
               value={toCurr}
               onChange={(e) => setToCurr(e.target.value)}
               className="w-full h-9 px-2.5 rounded-lg border text-xs font-bold focus:outline-none"
@@ -226,7 +225,7 @@ export function CurrencyRatesCard({ isDark = true }) {
               {Object.keys(CURRENCY_META).map((k) => (
                 <option key={k} value={k}>{k} — {CURRENCY_META[k].name}</option>
               ))}
-            </select>
+            </FinanSyncSelect>
           </div>
         </div>
 
