@@ -1,3 +1,4 @@
+import { OnboardingTutorial } from "./components/OnboardingTutorial";
 import { buildTxNotification, buildPlanNotification, getPartnerFallbackName, loadStoredNotifs, saveStoredNotifs, loadSnapshot, saveSnapshot, formatRelativeTime } from "./lib/sharedNotifications";
 import { ForgotPasswordModal } from "./components/ForgotPasswordModal";
 import { LoginAnimatedBackground } from "./components/LoginAnimatedBackground";
@@ -238,6 +239,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [tabDir, setTabDir] = useState("right");
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
   const [catLimitsOpen, setCatLimitsOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [applyEditToSeries, setApplyEditToSeries] = useState(false);
@@ -674,6 +676,27 @@ export default function App() {
   }, [visibleTransactions, selectedYear, selectedMonth]);
 
   const monthSummary = useMemo(() => summarizeMonth(monthTransactions), [monthTransactions]);
+
+  // Abre o tutorial automaticamente no primeiro acesso de cada usuário
+  useEffect(() => {
+    const uid = session?.user?.id;
+    if (!uid || forgotOpen) return;
+    try {
+      const done = localStorage.getItem(`finansync_tutorial_done_${uid}`);
+      if (done !== "1") {
+        const timer = setTimeout(() => setTutorialOpen(true), 450);
+        return () => clearTimeout(timer);
+      }
+    } catch {}
+  }, [session?.user?.id, forgotOpen]);
+
+  function closeTutorial() {
+    const uid = session?.user?.id;
+    if (uid) {
+      try { localStorage.setItem(`finansync_tutorial_done_${uid}`, "1"); } catch {}
+    }
+    setTutorialOpen(false);
+  }
 
   // Manter refs atualizadas para identificar exclusões e evitar notificar a própria pessoa
   useEffect(() => { latestTxsRef.current = Array.isArray(transactions) ? transactions : []; }, [transactions]);
@@ -1658,6 +1681,7 @@ export default function App() {
         onClose={() => { setForgotOpen(false); setForgotStep("email"); }}
         onSuccess={(msg) => { setForgotOpen(false); setForgotStep("email"); setLoginFailCount(0); showToast?.(msg); }}
       />
+      <OnboardingTutorial open={tutorialOpen} onFinish={closeTutorial} isDark={isDark} />
       <CalendarModal
         open={calendarOpen}
         onClose={() => setCalendarOpen(false)}
@@ -2404,6 +2428,13 @@ export default function App() {
             <div className={`pt-4 border-t text-center space-y-1 ${t.divider}`}>
               <p className="text-xs font-semibold">FinanSync</p>
               <p className={`text-xs ${t.emeraldText} font-medium`}>Criado e desenvolvido por Iderval Lemos</p>
+            <button
+              type="button"
+              onClick={() => setTutorialOpen(true)}
+              className="mt-2 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-semibold transition cursor-pointer"
+            >
+              Ver tutorial do aplicativo
+            </button>
             <p className="text-[11px] opacity-80 pt-1 leading-relaxed">
               Dúvidas, sugestões ou problemas técnicos? Fale com a nossa equipe:{" "}
               <a
