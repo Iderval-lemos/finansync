@@ -11,7 +11,7 @@ import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell, Legend
 } from "recharts";
 import {
-  LayoutDashboard, Receipt, Users, PiggyBank, FileBarChart2, Plus, TrendingUp, Wallet, AlertTriangle, CheckCircle2, Clock, Lock, Globe, Bell, CalendarDays, Download, Upload, Copy, Check, Trash2, Edit3, History, ArrowUpRight, ArrowDownRight, CreditCard, Sparkles, X, Share2, Printer, Settings, Sun, Moon, Monitor, ShieldCheck, LogOut, Cloud, WifiOff, Loader2 } from "lucide-react";
+  LayoutDashboard, Receipt, Users, PiggyBank, FileBarChart2, Plus, TrendingUp, Wallet, AlertTriangle, CheckCircle2, Clock, Lock, Globe, Bell, CalendarDays, Download, Upload, Copy, Check, Trash2, Edit3, History, ArrowUpRight, ArrowDownRight, CreditCard, Sparkles, X, Share2, Printer, Settings, Sun, Moon, Monitor, ShieldCheck, LogOut, Cloud, WifiOff, Loader2, FileSpreadsheet } from "lucide-react";
 import { MONTHS, CATEGORIES, loadSyncQueue, enqueueSyncMutation } from "./lib/syncEngine";
 import { exportTransactionsToCSV, parseCSVImport } from "./lib/csvUtils";
 import {
@@ -1731,6 +1731,16 @@ export default function App() {
                 </button>
               ))}
             </div>
+              <select
+                value={selectedYear}
+                onChange={(e) => setSelectedYear(Number(e.target.value))}
+                aria-label="Ano de referência"
+                className="shrink-0 w-[86px] h-9 px-2.5 rounded-xl border text-xs font-bold cursor-pointer focus:outline-none"
+              >
+                {(availableYears || [selectedYear - 1, selectedYear, selectedYear + 1]).map((yr) => (
+                  <option key={yr} value={yr}>{yr}</option>
+                ))}
+              </select>
               
             </div>
         </div>
@@ -2395,7 +2405,7 @@ export default function App() {
               supabase={supabase}
               isDark={isDark}
               showToast={showToast}
-            />
+             settings={settings} />
               <CurrencyRatesCard isDark={isDark} />
             </div>
 
@@ -2418,23 +2428,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className={`p-4 rounded-2xl border space-y-3 ${t.surface}`}>
-              <p className="text-xs font-semibold">Seu Perfil</p>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="sm:col-span-3">
-                  <label className={`text-[11px] ${t.muted}`}>Seu Nome</label>
-                  <input type="text" placeholder="Ex.: Iderval" value={profileDraft.ownerName} onChange={(e) => setProfileDraft((p) => ({ ...p, ownerName: e.target.value }))} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`} required />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className={`text-[11px] ${t.muted}`}>Sexo</label>
-                  <div className="mt-1"><NiceSelect label="Sexo" value={profileDraft.gender} onChange={(v) => setProfileDraft((p) => ({ ...p, gender: v }))} options={[{ value: "", label: "Selecione..." }, { value: "Masculino", label: "Masculino" }, { value: "Feminino", label: "Feminino" }]} isDark={isDark} t={t} /></div>
-                </div>
-                <div>
-                  <label className={`text-[11px] ${t.muted}`}>Idade</label>
-                  <input type="number" min="1" max="120" placeholder="Ex.: 35" value={profileDraft.age} onChange={(e) => setProfileDraft((p) => ({ ...p, age: e.target.value }))} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs tabular-nums ${t.input}`} />
-                </div>
-              </div>
-            </div>
+            
 
             <div className={`p-4 rounded-2xl border space-y-3 ${t.surface}`}>
               <div className="flex items-start gap-2.5">
@@ -2476,48 +2470,49 @@ export default function App() {
                 className="hidden"
               />
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
                 <button
                   type="button"
                   onClick={() => setImportOpen(true)}
-                  className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-medium transition hover:bg-emerald-500/10 hover:border-emerald-500/40 ${t.surface} ${t.emeraldText}`}
+                  className={`flex flex-col items-center justify-center gap-1.5 text-center min-h-[78px] px-2.5 py-3 rounded-xl border text-[11px] font-semibold leading-tight transition hover:bg-emerald-500/10 hover:border-emerald-500/40 cursor-pointer ${t.surface} ${t.emeraldText}`}
                 >
+                  <FileSpreadsheet size={20} className="shrink-0" />
                   <span>Importar CSV/OFX</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleDownloadBackup}
-                  className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-medium transition hover:bg-emerald-500/10 hover:border-emerald-500/40 ${t.surface} ${t.emeraldText}`}
+                  className={`flex flex-col items-center justify-center gap-1.5 text-center min-h-[78px] px-2.5 py-3 rounded-xl border text-[11px] font-semibold leading-tight transition hover:bg-emerald-500/10 hover:border-emerald-500/40 cursor-pointer ${t.surface} ${t.emeraldText}`}
                 >
-                  <Download size={15} />
+                  <Download size={20} className="shrink-0" />
                   <span>Fazer Backup (.json)</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => backupInputRef.current?.click()}
-                  className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-medium transition hover:bg-white/5 ${t.surface} text-zinc-200`}
+                  className={`flex flex-col items-center justify-center gap-1.5 text-center min-h-[78px] px-2.5 py-3 rounded-xl border text-[11px] font-semibold leading-tight transition hover:bg-white/5 cursor-pointer ${t.surface}`}
                 >
-                  <Upload size={15} />
+                  <Upload size={20} className="shrink-0" />
                   <span>Restaurar (.json)</span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => { seedExampleToCloud(); setSettingsOpen(false); }}
-                  className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-medium transition hover:bg-white/5 ${t.surface} text-zinc-400 hover:text-zinc-200`}
+                  onClick={() => setImportOpen(true)}
+                  className={`flex flex-col items-center justify-center gap-1.5 text-center min-h-[78px] px-2.5 py-3 rounded-xl border text-[11px] font-semibold leading-tight transition hover:bg-white/5 cursor-pointer ${t.surface}`}
                 >
-                  <Sparkles size={15} />
+                  <Sparkles size={20} className="shrink-0" />
                   <span>Preencher Exemplos</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setConfirmClearOpen(true)}
-                  className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-medium transition"
+                  className="col-span-2 sm:col-span-1 flex flex-col items-center justify-center gap-1.5 text-center min-h-[78px] px-2.5 py-3 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-[11px] font-semibold leading-tight transition cursor-pointer"
                 >
-                  <Trash2 size={15} />
+                  <Trash2 size={20} className="shrink-0" />
                   <span>Zerar Lançamentos</span>
                 </button>
               </div>
