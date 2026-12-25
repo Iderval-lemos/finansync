@@ -1,3 +1,4 @@
+import { ImportStatementModal } from "./components/ImportStatementModal";
 import { OnboardingTutorial } from "./components/OnboardingTutorial";
 import { buildTxNotification, buildPlanNotification, getPartnerFallbackName, loadStoredNotifs, saveStoredNotifs, loadSnapshot, saveSnapshot, formatRelativeTime } from "./lib/sharedNotifications";
 import { ForgotPasswordModal } from "./components/ForgotPasswordModal";
@@ -239,6 +240,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [tabDir, setTabDir] = useState("right");
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const [catLimitsOpen, setCatLimitsOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -958,6 +960,46 @@ export default function App() {
     a.click();
     URL.revokeObjectURL(url);
     showToast("Backup completo baixado!");
+  }
+
+  async function handleImportStatementRows(items) {
+    if (!Array.isArray(items) || items.length === 0 || !workspace?.id || !currentUser?.id) return;
+    const nowIso = new Date().toISOString();
+    const newRows = items.map((item) => ({
+      id: uuidv4(),
+      kind: item.kind || "variable",
+      description: String(item.description || "Lançamento").trim(),
+      amount: Math.abs(Number(item.amount || 0)),
+      category: item.category || "Outros",
+      paymentMethod: item.paymentMethod || "Extrato / Conta",
+      dueDay: Math.max(1, Math.min(31, Number(item.dueDay) || 10)),
+      month: Number(item.month),
+      year: Number(item.year),
+      status: item.status || "paid",
+      visibility: item.visibility || "shared",
+      authorId: currentUser.id,
+      authorName: currentUser.name,
+      createdAt: nowIso,
+      updatedAt: nowIso
+    }));
+    setTransactions((prev) => [...newRows, ...prev]);
+    if (isOnline && session?.user) {
+      const { error: impErr } = await supabase
+        .from("transactions")
+        .insert(newRows.map((tx) => mapTxToDb(tx, workspace.id, currentUser.id)));
+      if (impErr) {
+        showToast("Erro ao salvar importação na nuvem.");
+        return;
+      }
+      showToast(`${newRows.length} lançamento(s) importado(s) com sucesso!`);
+    } else {
+      let q = syncQueue;
+      newRows.forEach((tx) => {
+        q = enqueueSyncMutation({ type: "UPSERT_TX", payload: mapTxToDb(tx, workspace.id, currentUser.id) });
+      });
+      setSyncQueue(q);
+      showToast(`${newRows.length} lançamento(s) salvos offline!`);
+    }
   }
 
   function handleRestoreBackup(e) {
@@ -1682,6 +1724,18 @@ export default function App() {
         onSuccess={(msg) => { setForgotOpen(false); setForgotStep("email"); setLoginFailCount(0); showToast?.(msg); }}
       />
       <OnboardingTutorial open={tutorialOpen} onFinish={closeTutorial} isDark={isDark} />
+      <ImportStatementModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onImport={handleImportStatementRows}
+        existingTransactions={transactions}
+        categories={CATEGORIES}
+        selectedMonth={selectedMonth}
+        selectedYear={selectedYear}
+        availableYears={availableYears}
+        isDark={isDark}
+        formatMoney={formatMoney}
+      />
       <CalendarModal
         open={calendarOpen}
         onClose={() => setCalendarOpen(false)}
@@ -2386,7 +2440,15 @@ export default function App() {
                 className="hidden"
               />
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setImportOpen(true)}
+                  className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-medium transition hover:bg-emerald-500/10 hover:border-emerald-500/40 ${t.surface} ${t.emeraldText}`}
+                >
+                  <span>Importar CSV/OFX</span>
+                </button>
+
                 <button
                   type="button"
                   onClick={handleDownloadBackup}
