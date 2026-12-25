@@ -130,6 +130,17 @@
     -webkit-overflow-scrolling: touch;
   }
 </style>
+<style id="finansync-scrollbar-clean">
+  .fs-no-scrollbar {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+  .fs-no-scrollbar::-webkit-scrollbar {
+    display: none !important;
+    height: 0 !important;
+    width: 0 !important;
+  }
+</style>
 </head>
   <body class="bg-[#0F1412] text-[#EFE3CF] antialiased">
     <div id="root"></div>

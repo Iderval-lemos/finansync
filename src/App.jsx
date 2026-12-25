@@ -1718,20 +1718,18 @@ export default function App() {
           </nav>
 
           <div className="flex items-center gap-2 w-full max-w-full min-w-0">
-              <div className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto pb-0.5">
+              <div className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto fs-no-scrollbar">
               {MONTHS.map((m, idx) => (
                 <button
                   key={m}
                   onClick={() => setSelectedMonth(idx)}
-                  className={`px-2 py-1 rounded-md text-[11px] font-medium border transition ${
-                    selectedMonth === idx ? "bg-emerald-500 text-[#0F1412] border-emerald-500 font-bold" : t.pillInactive
-                  }`}
+                  style={{ height: "32px", minHeight: "32px", maxHeight: "32px" }} className={`shrink-0 h-8 px-2.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold leading-none inline-flex items-center justify-center transition cursor-pointer text-[11px] font-medium border transition ${ selectedMonth === idx ? "bg-emerald-500 text-[#0F1412] border-emerald-500 font-bold" : t.pillInactive }`}
                 >
                   {m}
                 </button>
               ))}
             </div>
-              <select
+              <select style={{ height: "32px", minHeight: "32px", maxHeight: "32px", paddingTop: 0, paddingBottom: 0, lineHeight: "32px" }} className="shrink-0 w-[78px] min-w-[78px] h-8 px-2.5 rounded-lg border text-[11px] sm:text-xs font-bold cursor-pointer focus:outline-none box-border"
                 value={selectedYear}
                 onChange={(e) => setSelectedYear(Number(e.target.value))}
                 aria-label="Ano de referência"
@@ -1866,7 +1864,7 @@ export default function App() {
           </div>
         )}
 
-        {transactions.length === 0 && !cloudLoading && (
+        {(transactions.length === 0 && planning.length === 0) && !cloudLoading && (
           <div className={`border rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 ${t.card}`}>
             <div className="text-xs">
               <p className="font-semibold">Sua conta na nuvem está pronta e zerada!</p>
@@ -1874,7 +1872,7 @@ export default function App() {
             </div>
             <button
               onClick={seedExampleToCloud}
-              className="px-0 sm:px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[8.5px] sm:text-xs tracking-tighter sm:tracking-normal font-medium"
+              className={`px-5 py-2.5 min-h-[40px] rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap inline-flex items-center justify-center transition cursor-pointer sm: rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[8.5px] sm: tracking-tighter sm:tracking-normal font-medium`}
             >
               Preencher exemplos
             </button>
@@ -2198,7 +2196,7 @@ export default function App() {
                   <label className={`text-[11px] ${t.muted}`}>Ou entre no espaço de outra pessoa com o código dela:</label>
                   <div className="flex gap-2">
                     <input type="text" placeholder="Ex.: FIN-A1B2C3" value={joinCodeInput} onChange={(e) => setJoinCodeInput(e.target.value)} className={`flex-1 border rounded-xl px-0 sm:px-3 py-1.5 text-xs ${t.input}`} />
-                    <button type="submit" className="px-0 sm:px-3 py-1.5 rounded-xl bg-emerald-500 text-[#0F1412] text-[8.5px] sm:text-xs tracking-tighter sm:tracking-normal font-semibold">Entrar</button>
+                    <button type="submit" className="h-10 sm:h-11 px-6 min-w-[96px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] text-xs sm:text-sm font-extrabold whitespace-nowrap shrink-0 inline-flex items-center justify-center transition cursor-pointer">Entrar</button>
                   </div>
                 </form>
               </div>
@@ -2320,7 +2318,7 @@ export default function App() {
           <section className="space-y-4">
             <div className={`no-print border rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 ${t.card}`}>
               <div className="flex flex-wrap items-center gap-2">
-                <button onClick={handleCloseMonth} className="flex items-center gap-1.5 px-0 sm:px-3.5 py-2 rounded-xl bg-emerald-500 text-[#0F1412] font-semibold text-xs"><CheckCircle2 className="w-4 h-4" />Fechar Mês</button>
+                <button onClick={handleCloseMonth} className={`h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap inline-flex items-center justify-center gap-1.5 transition cursor-pointer flex items-center gap-1.5 px-0 sm:.5 rounded-xl bg-emerald-500 text-[#0F1412] font-semibold text-xs`}><CheckCircle2 className="w-4 h-4" />Fechar Mês</button>
                 <button onClick={() => window.print()} className={`flex items-center gap-1.5 px-0 sm:px-3 py-2 rounded-xl border text-xs ${t.surface}`}><Printer className="w-4 h-4" />PDF</button>
                 <button onClick={() => exportTransactionsToCSV(monthTransactions, selectedYear, selectedMonth)} className={`flex items-center gap-1.5 px-0 sm:px-3 py-2 rounded-xl border text-xs ${t.surface}`}><Download className="w-4 h-4" />Exportar CSV</button>
                 <button onClick={() => fileInputRef.current?.click()} className={`flex items-center gap-1.5 px-0 sm:px-3 py-2 rounded-xl border text-xs ${t.surface}`}><Upload className="w-4 h-4" />Importar CSV</button>
@@ -2498,6 +2496,7 @@ export default function App() {
                   <span>Restaurar (.json)</span>
                 </button>
 
+                {transactions.length === 0 && planning.length === 0 && (
                 <button
                   type="button"
                   onClick={() => setImportOpen(true)}
@@ -2506,6 +2505,7 @@ export default function App() {
                   <Sparkles size={20} className="shrink-0" />
                   <span>Preencher Exemplos</span>
                 </button>
+                )}
 
                 <button
                   type="button"
