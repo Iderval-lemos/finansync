@@ -191,7 +191,7 @@ export function ProfileSettingsCard({
 
       {/* MODO VISUALIZAÇÃO (somente leitura — nenhuma caixinha editável exposta!) */}
       {!isEditing ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <div className={`p-3 rounded-xl border ${isDark ? "bg-[#111815] border-white/10" : "bg-zinc-50 border-zinc-200"}`}>
             <span className="text-[10px] uppercase tracking-wider opacity-60 flex items-center gap-1">
               <User size={11} className="text-emerald-400" /> Nome de exibição
@@ -237,7 +237,7 @@ export function ProfileSettingsCard({
       ) : (
         /* MODO EDIÇÃO (aberto apenas ao clicar em "Editar perfil") */
         <form onSubmit={handleSave} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-xs font-semibold block mb-1.5 opacity-85">Nome de exibição</label>
               <input
@@ -316,7 +316,7 @@ export function ProfileSettingsCard({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-white/10">
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-white/10">
             <button
               type="button"
               onClick={cancelEditing}

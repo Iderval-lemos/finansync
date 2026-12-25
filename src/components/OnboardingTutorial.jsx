@@ -219,8 +219,8 @@ const STEPS = [
       },
       {
         icon: Settings,
-        title: "Importar CSV/OFX & Backup",
-        text: "Em Gerenciamento de Dados você importa extratos e faturas (.csv/.ofx) com detecção de duplicatas, faz Backup (.json), Restaura (.json), Preenche Exemplos ou Zera Lançamentos."
+        title: "Conversor de Moedas, CSV/OFX & Backup",
+        text: "Veja cotações ao vivo (Dólar, Euro e Libra) com conversor bidirecional. Em Gerenciamento de Dados você importa extratos e faturas (.csv/.ofx) com detecção de duplicatas, faz Backup (.json), Restaura (.json), Preenche Exemplos ou Zera Lançamentos."
       },
       {
         icon: ShieldCheck,
