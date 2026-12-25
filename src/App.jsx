@@ -1719,19 +1719,20 @@ export default function App() {
           </nav>
 
           <div className="flex items-center gap-2 w-full max-w-full min-w-0">
-              <div className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto fs-no-scrollbar">
-              {MONTHS.map((m, idx) => (
-                <button
-                  key={m}
-                  onClick={() => setSelectedMonth(idx)}
-                  style={{ height: "32px", minHeight: "32px", maxHeight: "32px" }} className={`shrink-0 h-8 px-2.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold leading-none inline-flex items-center justify-center transition cursor-pointer text-[11px] font-medium border transition ${ selectedMonth === idx ? "bg-emerald-500 text-[#0F1412] border-emerald-500 font-bold" : t.pillInactive }`}
-                >
-                  {m}
-                </button>
-              ))}
-            </div>
+              <div className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto fs-no-scrollbar md:grid md:grid-cols-12 md:gap-1.5 md:overflow-visible">
+                {MONTHS.map((m, idx) => (
+                  <button
+                    key={String(m) + idx}
+                    type="button"
+                    onClick={() => setSelectedMonth(idx)}
+                    style={{ height: "32px", minHeight: "32px", maxHeight: "32px" }}
+                    className={`shrink-0 md:shrink md:w-full h-8 px-3 md:px-1 rounded-lg border text-[11px] font-bold leading-none inline-flex items-center justify-center transition cursor-pointer ${selectedMonth === idx ? "bg-emerald-500 text-[#0F1412] border-emerald-400" : (t.pillInactive || "border-white/10")}`}
+                  >
+                    {String(m).slice(0, 3).toUpperCase()}
+                  </button>
+                ))}
+              </div>
               <YearDropdown value={selectedYear} onChange={(yr) => setSelectedYear(Number(yr))} isDark={isDark} />
-              
             </div>
         </div>
       </header>
