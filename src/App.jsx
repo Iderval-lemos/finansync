@@ -1,3 +1,4 @@
+import { YearDropdown } from "./components/YearDropdown";
 import { CurrencyRatesCard } from "./components/CurrencyRatesCard";
 import { ProfileSettingsCard } from "./components/ProfileSettingsCard";
 import { ImportStatementModal } from "./components/ImportStatementModal";
@@ -1729,16 +1730,7 @@ export default function App() {
                 </button>
               ))}
             </div>
-              <select style={{ height: "32px", minHeight: "32px", maxHeight: "32px", paddingTop: 0, paddingBottom: 0, lineHeight: "32px" }} className="shrink-0 w-[78px] min-w-[78px] h-8 px-2.5 rounded-lg border text-[11px] sm:text-xs font-bold cursor-pointer focus:outline-none box-border"
-                value={selectedYear}
-                onChange={(e) => setSelectedYear(Number(e.target.value))}
-                aria-label="Ano de referência"
-                className="shrink-0 w-[86px] h-9 px-2.5 rounded-xl border text-xs font-bold cursor-pointer focus:outline-none"
-              >
-                {(availableYears || [selectedYear - 1, selectedYear, selectedYear + 1]).map((yr) => (
-                  <option key={yr} value={yr}>{yr}</option>
-                ))}
-              </select>
+              <YearDropdown value={selectedYear} onChange={(yr) => setSelectedYear(Number(yr))} isDark={isDark} />
               
             </div>
         </div>
@@ -1804,7 +1796,7 @@ export default function App() {
           <div onClick={() => setNotifOpen(false)} className="no-print fixed inset-0 z-40 bg-black/40" />
           <div className={`no-print fixed left-3 right-3 top-16 sm:left-auto sm:right-4 sm:w-96 border rounded-2xl shadow-2xl p-4 z-50 ${t.card}`}>
             <div className="flex items-center justify-between mb-3">
-              <span className={`text-[8.5px] sm:text-xs tracking-tighter sm:tracking-normal font-semibold uppercase tracking-wider ${t.muted}`}>Avisos e Notificações</span>
+              <span className={`text-xs sm:text-sm font-semibold uppercase tracking-wider ${t.muted}`}>Avisos e Notificações</span>
               <div className="flex items-center gap-3">
                 <button onClick={requestPushPermission} className={`text-[11px] font-medium hover:underline ${t.emeraldText}`}>
                   Ativar avisos no celular
@@ -1849,7 +1841,7 @@ export default function App() {
         </>
       )}
 
-      <main key={activeTab} className={`max-w-7xl mx-auto px-0 sm:px-4 pt-6 space-y-6 ${tabDir === "right" ? "animate-slideRight" : "animate-slideLeft"}`}>
+      <main key={activeTab} className={`max-w-7xl mx-auto px-4 pt-6 space-y-6 ${tabDir === "right" ? "animate-slideRight" : "animate-slideLeft"}`}>
         {upcomingBills.length > 0 && (
           <div className={`border border-amber-500/30 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 ${t.card}`}>
             <div className="flex items-center gap-2.5 text-xs">
@@ -1858,7 +1850,7 @@ export default function App() {
                 <strong>Atenção:</strong> você tem <strong>{upcomingBills.length}</strong> conta(s) vencendo em até 3 dias ou atrasada(s) ({upcomingBills[0].description} — {upcomingBills[0].urgency}).
               </span>
             </div>
-            <button onClick={() => setNotifOpen(true)} className={`text-[8.5px] sm:text-xs tracking-tighter sm:tracking-normal font-semibold hover:underline ${t.amberText}`}>
+            <button onClick={() => setNotifOpen(true)} className={`text-xs sm:text-sm font-semibold hover:underline ${t.amberText}`}>
               Ver contas
             </button>
           </div>
@@ -2059,7 +2051,7 @@ export default function App() {
               </div>
 
               <div className={`border rounded-2xl p-5 space-y-3 ${t.card}`}>
-                <div className="flex items-center justify-between"><div className="flex items-center justify-between"><h3 className="text-sm font-semibold">Limites por Categoria</h3><button type="button" onClick={() => setCatLimitsOpen(true)} className={`text-[8.5px] sm:text-xs tracking-tighter sm:tracking-normal font-medium hover:underline ${t.emeraldText}`}>Editar limites</button></div><button type="button" onClick={() => setCatLimitsOpen(true)} className={`text-[8.5px] sm:text-xs tracking-tighter sm:tracking-normal font-medium hover:underline ${t.emeraldText}`}>Editar limites</button></div>
+                <div className="flex items-center justify-between"><div className="flex items-center justify-between"><h3 className="text-sm font-semibold">Limites por Categoria</h3><button type="button" onClick={() => setCatLimitsOpen(true)} className={`text-xs sm:text-sm font-medium hover:underline ${t.emeraldText}`}>Editar limites</button></div><button type="button" onClick={() => setCatLimitsOpen(true)} className={`text-xs sm:text-sm font-medium hover:underline ${t.emeraldText}`}>Editar limites</button></div>
                 <div className="space-y-3">
                   {Object.entries(categoryBudgets).slice(0, 6).map(([cat, limit]) => {
                     const spent = monthTransactions.filter((tx) => tx.kind === "variable" && tx.category === cat).reduce((s, tx) => s + Number(tx.amount || 0), 0);
@@ -2116,15 +2108,15 @@ export default function App() {
             <div className={`border rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 ${t.card}`}>
               <div className="flex flex-wrap items-center gap-2">
                 {[{ id: "all", label: "Todos" }, { id: "income", label: "Ganhos" }, { id: "fixed", label: "Fixas" }, { id: "variable", label: "Variáveis" }].map((f) => (
-                  <button key={f.id} onClick={() => setKindFilter(f.id)} className={`px-0 sm:px-3 py-1.5 rounded-lg text-[8.5px] sm:text-xs tracking-tighter sm:tracking-normal font-medium border transition ${kindFilter === f.id ? t.pillActive : t.pillInactive}`}>{f.label}</button>
+                  <button key={f.id} onClick={() => setKindFilter(f.id)} className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition ${kindFilter === f.id ? t.pillActive : t.pillInactive}`}>{f.label}</button>
                 ))}
                 {isSharedMode && (
-                  <button onClick={() => setOnlyPartnerFilter((v) => !v)} className={`px-0 sm:px-3 py-1.5 rounded-lg text-[8.5px] sm:text-xs tracking-tighter sm:tracking-normal font-medium border ${onlyPartnerFilter ? "bg-amber-500/20 border-amber-500/40 text-amber-500" : t.pillInactive}`}>
+                  <button onClick={() => setOnlyPartnerFilter((v) => !v)} className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium border ${onlyPartnerFilter ? "bg-amber-500/20 border-amber-500/40 text-amber-500" : t.pillInactive}`}>
                     De {partnerUser.name}
                   </button>
                 )}
               </div>
-              <input type="text" placeholder="Buscar..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className={`border rounded-lg px-0 sm:px-3 py-1.5 text-xs w-full sm:w-56 ${t.input}`} />
+              <input type="text" placeholder="Buscar..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className={`border rounded-lg px-4.5 py-1.5 text-xs w-full sm:w-56 ${t.input}`} />
             </div>
 
             <div className={`border rounded-2xl overflow-hidden ${t.card}`}>
@@ -2132,9 +2124,9 @@ export default function App() {
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className={`border-b text-[11px] uppercase tracking-wider ${t.divider} ${t.muted}`}>
-                      <th className="py-3 px-0 sm:px-4">Descrição</th><th className="py-3 px-0 sm:px-3">Bloco</th><th className="py-3 px-0 sm:px-3">Detalhes</th>
-                      {isSharedMode && <th className="py-3 px-0 sm:px-3">Resp.</th>}
-                      <th className="py-3 px-0 sm:px-3">Status</th><th className="py-3 px-0 sm:px-4 text-right">Valor</th><th className="py-3 px-0 sm:px-4 text-right">Ações</th>
+                      <th className="py-3 px-4">Descrição</th><th className="py-3 px-3.5">Bloco</th><th className="py-3 px-3.5">Detalhes</th>
+                      {isSharedMode && <th className="py-3 px-3.5">Resp.</th>}
+                      <th className="py-3 px-3.5">Status</th><th className="py-3 px-4 text-right">Valor</th><th className="py-3 px-4 text-right">Ações</th>
                     </tr>
                   </thead>
                   <tbody className={`divide-y text-xs ${t.divider}`}>
@@ -2142,20 +2134,20 @@ export default function App() {
                       <tr><td colSpan={isSharedMode ? 7 : 6} className={`py-10 text-center ${t.faint}`}>Nenhum lançamento neste mês.</td></tr>
                     ) : filteredTransactions.map((tx) => (
                       <tr key={tx.id}>
-                        <td className="py-3 px-0 sm:px-4">
+                        <td className="py-3 px-4">
                           <div className="flex items-center gap-2">
                             {isSharedMode && (tx.visibility === "private" ? <Lock className={`w-3.5 h-3.5 ${t.faint}`} /> : <Globe className={`w-3.5 h-3.5 ${t.emeraldText}`} />)}
                             <CategoryIcon name={tx.category} /><div><p className="font-medium">{tx.description}</p><p className={`text-[11px] ${t.muted}`}>{tx.category} {tx.installmentLabel ? `• ${tx.installmentLabel}` : ""}</p></div>
                           </div>
                         </td>
-                        <td className="py-3 px-0 sm:px-3"><span className={`px-2 py-0.5 rounded-md text-[11px] ${tx.kind === "income" ? `bg-emerald-500/10 ${t.emeraldText}` : tx.kind === "fixed" ? `bg-amber-500/10 ${t.amberText}` : `bg-sky-500/10 ${t.skyText}`}`}>{tx.kind === "income" ? "Ganho" : tx.kind === "fixed" ? "Fixa" : "Variável"}</span></td>
-                        <td className={`py-3 px-0 sm:px-3 ${t.muted}`}>{tx.kind === "fixed" ? `Dia ${tx.dueDay}` : (tx.paymentMethod || "").startsWith("Cartão:") ? <span className="inline-flex items-center gap-1.5"><BankLogo name={tx.paymentMethod} /><span>{tx.paymentMethod.replace("Cartão: ", "")}</span></span> : tx.paymentMethod}</td>
-                        {isSharedMode && <td className="py-3 px-0 sm:px-3">{tx.authorName}</td>}
-                        <td className="py-3 px-0 sm:px-3">
+                        <td className="py-3 px-3.5"><span className={`px-2 py-0.5 rounded-md text-[11px] ${tx.kind === "income" ? `bg-emerald-500/10 ${t.emeraldText}` : tx.kind === "fixed" ? `bg-amber-500/10 ${t.amberText}` : `bg-sky-500/10 ${t.skyText}`}`}>{tx.kind === "income" ? "Ganho" : tx.kind === "fixed" ? "Fixa" : "Variável"}</span></td>
+                        <td className={`py-3 px-3.5 ${t.muted}`}>{tx.kind === "fixed" ? `Dia ${tx.dueDay}` : (tx.paymentMethod || "").startsWith("Cartão:") ? <span className="inline-flex items-center gap-1.5"><BankLogo name={tx.paymentMethod} /><span>{tx.paymentMethod.replace("Cartão: ", "")}</span></span> : tx.paymentMethod}</td>
+                        {isSharedMode && <td className="py-3 px-3.5">{tx.authorName}</td>}
+                        <td className="py-3 px-3.5">
                           <button onClick={() => toggleTransactionPaid(tx)} className={`px-2.5 py-1 rounded-full text-[11px] font-medium ${tx.status === "Pago" || tx.status === "Recebido" ? `bg-emerald-500/15 ${t.emeraldText}` : tx.status === "Atrasado" ? `bg-rose-500/15 ${t.roseText}` : `bg-amber-500/15 ${t.amberText}`}`}>{tx.status}</button>
                         </td>
-                        <td className={`py-3 px-0 sm:px-4 text-right font-semibold tabular-nums ${tx.kind === "income" ? t.emeraldText : ""}`}>{tx.kind === "income" ? "+" : "-"}{formatMoney(tx.amount)}</td>
-                        <td className="py-3 px-0 sm:px-4 text-right">
+                        <td className={`py-3 px-4 text-right font-semibold tabular-nums ${tx.kind === "income" ? t.emeraldText : ""}`}>{tx.kind === "income" ? "+" : "-"}{formatMoney(tx.amount)}</td>
+                        <td className="py-3 px-4 text-right">
                           <div className="inline-flex items-center gap-1">
                             <button onClick={() => setHistoryTx(tx)} className={`p-1.5 rounded-lg ${t.muted}`}><History className="w-3.5 h-3.5" /></button>
                             <button onClick={() => openEditModal(tx)} className={`p-1.5 rounded-lg ${t.muted}`}><Edit3 className="w-3.5 h-3.5" /></button>
@@ -2177,8 +2169,8 @@ export default function App() {
               <div className={`border rounded-2xl p-5 space-y-3 ${t.card}`}>
                 <h2 className="text-sm font-semibold flex items-center gap-2"><ShieldCheck className={`w-4 h-4 ${t.emeraldText}`} />Conectar Outro Celular (Casal)</h2>
                 <p className={`text-xs ${t.muted}`}>Para sua esposa/parceiro acessar os mesmos lançamentos no celular dela, peça para ela criar a própria conta e digitar este código na aba Casal:</p>
-                <div className={`flex items-center justify-between border rounded-xl px-0 sm:px-3 py-2 ${t.surface}`}>
-                  <code className={`text-[8.5px] sm:text-xs tracking-tighter sm:tracking-normal font-mono font-bold ${t.emeraldText}`}>{workspace.inviteCode || "Carregando..."}</code>
+                <div className={`flex items-center justify-between border rounded-xl px-3.5 py-2 ${t.surface}`}>
+                  <code className={`text-xs sm:text-sm font-mono font-bold ${t.emeraldText}`}>{workspace.inviteCode || "Carregando..."}</code>
                   <button
                     onClick={() => {
                       if (!workspace.inviteCode) return;
@@ -2195,7 +2187,7 @@ export default function App() {
                 <form onSubmit={handleJoinPartner} className="pt-2 space-y-2 border-t border-dashed border-[#EFE3CF]/15">
                   <label className={`text-[11px] ${t.muted}`}>Ou entre no espaço de outra pessoa com o código dela:</label>
                   <div className="flex gap-2">
-                    <input type="text" placeholder="Ex.: FIN-A1B2C3" value={joinCodeInput} onChange={(e) => setJoinCodeInput(e.target.value)} className={`flex-1 border rounded-xl px-0 sm:px-3 py-1.5 text-xs ${t.input}`} />
+                    <input type="text" placeholder="Ex.: FIN-A1B2C3" value={joinCodeInput} onChange={(e) => setJoinCodeInput(e.target.value)} className={`flex-1 border rounded-xl px-4.5 py-1.5 text-xs ${t.input}`} />
                     <button type="submit" className="h-10 sm:h-11 px-6 min-w-[96px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] text-xs sm:text-sm font-extrabold whitespace-nowrap shrink-0 inline-flex items-center justify-center transition cursor-pointer">Entrar</button>
                   </div>
                 </form>
@@ -2259,12 +2251,12 @@ export default function App() {
               <form onSubmit={handleAddPlanItem} className={`border rounded-2xl p-5 space-y-3 h-fit ${t.card}`}>
                 <h3 className="text-sm font-semibold">Novo Objetivo / Dívida / Cofrinho</h3>
                 <NiceSelect label="Tipo do Planejamento" value={planForm.kind} onChange={(v) => setPlanForm({ ...planForm, kind: v })} options={[{ value: "goal", label: "Meta" }, { value: "piggybank", label: "Cofrinho" }, { value: "debt", label: "Dívida" }]} isDark={isDark} t={t} />
-                <input type="text" placeholder="Título" value={planForm.title} onChange={(e) => setPlanForm({ ...planForm, title: e.target.value })} className={`w-full border rounded-xl px-0 sm:px-3 py-2 text-xs ${t.input}`} required />
+                <input type="text" placeholder="Título" value={planForm.title} onChange={(e) => setPlanForm({ ...planForm, title: e.target.value })} className={`w-full border rounded-xl px-3.5 py-2 text-xs ${t.input}`} required />
                 <div className="grid grid-cols-2 gap-2">
-                  <input type="number" step="0.01" placeholder="Alvo (R$)" value={planForm.target} onChange={(e) => setPlanForm({ ...planForm, target: e.target.value })} className={`border rounded-xl px-0 sm:px-3 py-2 text-xs ${t.input}`} required />
-                  <input type="number" step="0.01" placeholder="Atual (R$)" value={planForm.current} onChange={(e) => setPlanForm({ ...planForm, current: e.target.value })} className={`border rounded-xl px-0 sm:px-3 py-2 text-xs ${t.input}`} />
+                  <input type="number" step="0.01" placeholder="Alvo (R$)" value={planForm.target} onChange={(e) => setPlanForm({ ...planForm, target: e.target.value })} className={`border rounded-xl px-3.5 py-2 text-xs ${t.input}`} required />
+                  <input type="number" step="0.01" placeholder="Atual (R$)" value={planForm.current} onChange={(e) => setPlanForm({ ...planForm, current: e.target.value })} className={`border rounded-xl px-3.5 py-2 text-xs ${t.input}`} />
                 </div>
-                <input type="date" value={planForm.dueDate} onChange={(e) => setPlanForm({ ...planForm, dueDate: e.target.value })} className={`w-full border rounded-xl px-0 sm:px-3 py-2 text-xs ${t.input}`} />
+                <input type="date" value={planForm.dueDate} onChange={(e) => setPlanForm({ ...planForm, dueDate: e.target.value })} className={`w-full border rounded-xl px-3.5 py-2 text-xs ${t.input}`} />
                 <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-500 text-[#0F1412] font-semibold text-xs">Adicionar</button>
               </form>
               <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -2276,7 +2268,7 @@ export default function App() {
                     <div key={item.id} className={`relative overflow-hidden border rounded-2xl p-5 space-y-3 transition-all duration-200 hover:-translate-y-0.5 ${pct >= 100 ? "border-emerald-500/40" : ""} ${t.card}`}>
                       {pct >= 100 && (
                         <><CardFireworks /><div className="pointer-events-none absolute inset-0 flex items-center justify-center z-10">
-                          <div className={`animate-stampPop border-4 rounded-xl px-0 sm:px-4 py-1.5 font-black text-sm tracking-widest uppercase shadow-xl ${isDark ? "bg-[#0F1412]/80" : "bg-white/85"} ${item.kind === "piggybank" ? "border-amber-400 text-amber-400" : "border-emerald-500 text-emerald-400"}`}>
+                          <div className={`animate-stampPop border-4 rounded-xl px-4 py-1.5 font-black text-sm tracking-widest uppercase shadow-xl ${isDark ? "bg-[#0F1412]/80" : "bg-white/85"} ${item.kind === "piggybank" ? "border-amber-400 text-amber-400" : "border-emerald-500 text-emerald-400"}`}>
                             {isDebt ? "DÍVIDA QUITADA" : item.kind === "piggybank" ? "COFRINHO COMPLETO" : "META CONCLUÍDA"}
                           </div>
                         </div></>
@@ -2300,7 +2292,7 @@ export default function App() {
                         </div>
                         <div className="flex gap-2">
                           <input type="number" step="0.01" min="0.01" placeholder="Outro valor (R$)" value={customVal} onChange={(e) => setPlanDeposits((prev) => ({ ...prev, [item.id]: e.target.value }))} className={`flex-1 min-w-0 border rounded-lg px-2.5 py-1.5 text-xs tabular-nums ${t.input}`} />
-                          <button type="button" onClick={() => { const v = parseFloat(String(customVal).replace(",", ".")) || 0; if (v <= 0) { showToast("Digite um valor maior que zero."); return; } handleAllocateSurplus(item.id, v); setPlanDeposits((prev) => ({ ...prev, [item.id]: "" })); }} className="px-0 sm:px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-semibold text-xs shrink-0">Aportar</button>
+                          <button type="button" onClick={() => { const v = parseFloat(String(customVal).replace(",", ".")) || 0; if (v <= 0) { showToast("Digite um valor maior que zero."); return; } handleAllocateSurplus(item.id, v); setPlanDeposits((prev) => ({ ...prev, [item.id]: "" })); }} className="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-semibold text-xs shrink-0">Aportar</button>
                         </div>
                         {monthSummary.balanceProjected > 0 && (
                           <button type="button" onClick={() => handleAllocateSurplus(item.id, monthSummary.balanceProjected * 0.25)} className={`w-full py-1.5 rounded-lg border text-[11px] font-medium ${t.surface} ${t.emeraldText}`}>Aportar 25% da sobra ({formatMoney(monthSummary.balanceProjected * 0.25)})</button>
@@ -2319,9 +2311,9 @@ export default function App() {
             <div className={`no-print border rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 ${t.card}`}>
               <div className="flex flex-wrap items-center gap-2">
                 <button onClick={handleCloseMonth} className={`h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap inline-flex items-center justify-center gap-1.5 transition cursor-pointer flex items-center gap-1.5 px-0 sm:.5 rounded-xl bg-emerald-500 text-[#0F1412] font-semibold text-xs`}><CheckCircle2 className="w-4 h-4" />Fechar Mês</button>
-                <button onClick={() => window.print()} className={`flex items-center gap-1.5 px-0 sm:px-3 py-2 rounded-xl border text-xs ${t.surface}`}><Printer className="w-4 h-4" />PDF</button>
-                <button onClick={() => exportTransactionsToCSV(monthTransactions, selectedYear, selectedMonth)} className={`flex items-center gap-1.5 px-0 sm:px-3 py-2 rounded-xl border text-xs ${t.surface}`}><Download className="w-4 h-4" />Exportar CSV</button>
-                <button onClick={() => fileInputRef.current?.click()} className={`flex items-center gap-1.5 px-0 sm:px-3 py-2 rounded-xl border text-xs ${t.surface}`}><Upload className="w-4 h-4" />Importar CSV</button>
+                <button onClick={() => window.print()} className={`h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap inline-flex items-center justify-center gap-1.5 transition cursor-pointer flex items-center gap-1.5 .5 py-2 rounded-xl border text-xs ${t.surface}`}><Printer className="w-4 h-4" />PDF</button>
+                <button onClick={() => exportTransactionsToCSV(monthTransactions, selectedYear, selectedMonth)} className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs ${t.surface}`}><Download className="w-4 h-4" />Exportar CSV</button>
+                <button onClick={() => fileInputRef.current?.click()} className={`h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap inline-flex items-center justify-center gap-1.5 transition cursor-pointer flex items-center gap-1.5 .5 py-2 rounded-xl border text-xs ${t.surface}`}><Upload className="w-4 h-4" />Importar CSV</button>
                 <input ref={fileInputRef} type="file" accept=".csv" onChange={handleImportCSV} className="hidden" />
               </div>
             </div>
