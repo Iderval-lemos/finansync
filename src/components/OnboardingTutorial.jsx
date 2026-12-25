@@ -207,28 +207,28 @@ const STEPS = [
   {
     id: "settings",
     badge: "Configurações & Segurança",
-    title: "Personalize e Proteja sua Conta",
-    subtitle: "Tudo sob o seu controle em um só lugar.",
+    title: "Seu Perfil, Dados e Segurança",
+    subtitle: "Tudo protegido, organizado e sob o seu controle.",
     icon: Settings,
     accent: "#10B981",
     items: [
       {
+        icon: Users,
+        title: "Seu Perfil (modo visualização)",
+        text: "Define nome, moeda (BRL/USD/EUR), dia de recebimento, renda de referência, meta de economia (%) e objetivo principal. Tudo fica travado em leitura e só abre ao clicar em 'Editar perfil' — após clicar em 'Salvar configurações', as caixinhas somem novamente."
+      },
+      {
         icon: Settings,
-        title: "Gerenciamento de Dados",
-        text: "Em Configurações você encontra: Fazer Backup (.json) para guardar uma cópia completa, Restaurar (.json), Preencher Exemplos e Zerar Lançamentos."
+        title: "Importar CSV/OFX & Backup",
+        text: "Em Gerenciamento de Dados você importa extratos e faturas (.csv/.ofx) com detecção de duplicatas, faz Backup (.json), Restaura (.json), Preenche Exemplos ou Zera Lançamentos."
       },
       {
         icon: ShieldCheck,
-        title: "Segurança da conta",
-        text: "Contas novas exigem e-mail confirmado e senha forte (mín. 8 caracteres, maiúscula e símbolo). Se esquecer a senha, clique em \"Esqueceu a senha?\" na tela de login para receber um código por e-mail."
-      },
-      {
-        icon: Sparkles,
-        title: "Tema & Suporte",
-        text: "Alterne entre modo escuro e claro e, se precisar de ajuda ou quiser enviar sugestões, fale com a equipe em contato.finansync@gmail.com."
+        title: "Segurança & Suporte",
+        text: "Contas novas exigem e-mail confirmado e senha forte (mín. 8 caracteres, maiúscula e símbolo). Esqueceu a senha? Use o botão na tela de login para receber um código no e-mail. Suporte: contato.finansync@gmail.com."
       }
     ],
-    tip: "Faça um backup (.json) de vez em quando para ter sempre uma cópia extra no seu aparelho."
+    tip: "As preferências do seu perfil ficam salvas na nuvem e sincronizam automaticamente em qualquer aparelho."
   },
   {
     id: "done",

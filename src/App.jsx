@@ -1,3 +1,4 @@
+import { ProfileSettingsCard } from "./components/ProfileSettingsCard";
 import { ImportStatementModal } from "./components/ImportStatementModal";
 import { OnboardingTutorial } from "./components/OnboardingTutorial";
 import { buildTxNotification, buildPlanNotification, getPartnerFallbackName, loadStoredNotifs, saveStoredNotifs, loadSnapshot, saveSnapshot, formatRelativeTime } from "./lib/sharedNotifications";
@@ -2384,6 +2385,13 @@ export default function App() {
           <form onSubmit={handleSaveSettings} className={`w-full sm:max-w-lg border rounded-t-3xl sm:rounded-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto ${t.card}`}>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2"><Settings className={`w-4 h-4 ${t.emeraldText}`} /><h3 className="text-sm font-bold">Configurações</h3></div>
+            <ProfileSettingsCard
+              currentUser={currentUser}
+              session={session}
+              supabase={supabase}
+              isDark={isDark}
+              showToast={showToast}
+            />
               <button type="button" onClick={() => setSettingsOpen(false)} className={t.muted}><X className="w-5 h-5" /></button>
             </div>
 
