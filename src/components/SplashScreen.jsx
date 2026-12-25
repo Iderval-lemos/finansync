@@ -4,10 +4,11 @@ export function SplashScreen({ onDone }) {
   const [fading, setFading] = useState(false);
 
   useEffect(() => {
-    const fadeTimer = setTimeout(() => setFading(true), 2150);
+    // 3 segundos completos visíveis + fade-out suave de 0.45s
+    const fadeTimer = setTimeout(() => setFading(true), 2650);
     const doneTimer = setTimeout(() => {
       onDone?.();
-    }, 2600);
+    }, 3100);
     return () => {
       clearTimeout(fadeTimer);
       clearTimeout(doneTimer);
@@ -24,11 +25,11 @@ export function SplashScreen({ onDone }) {
     >
       <style>{`
         @keyframes fsSplashLogoIn {
-          0% { opacity: 0; transform: scale(0.84) translateY(10px); }
-          100% { opacity: 1; transform: scale(1) translateY(0); }
+          0% { opacity: 1; transform: scale(0.92); }
+          100% { opacity: 1; transform: scale(1); }
         }
         @keyframes fsSplashTextIn {
-          0% { opacity: 0; transform: translateY(12px); }
+          0% { opacity: 0; transform: translateY(10px); }
           100% { opacity: 1; transform: translateY(0); }
         }
         @keyframes fsSplashGlow {
@@ -40,28 +41,21 @@ export function SplashScreen({ onDone }) {
           100% { width: 100%; }
         }
         .fs-splash-logo {
-          animation: fsSplashLogoIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+          animation: fsSplashLogoIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
         .fs-splash-title {
           opacity: 0;
-          animation: fsSplashTextIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.18s forwards;
+          animation: fsSplashTextIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards;
         }
         .fs-splash-tagline {
           opacity: 0;
-          animation: fsSplashTextIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.36s forwards;
+          animation: fsSplashTextIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.25s forwards;
         }
         .fs-splash-glow {
-          animation: fsSplashGlow 2.4s ease-in-out infinite;
+          animation: fsSplashGlow 2.8s ease-in-out infinite;
         }
         .fs-splash-bar {
-          animation: fsSplashBar 2.05s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .fs-splash-logo, .fs-splash-title, .fs-splash-tagline {
-            animation: none !important;
-            opacity: 1 !important;
-            transform: none !important;
-          }
+          animation: fsSplashBar 2.55s cubic-bezier(0.4, 0, 0.2, 1) forwards;
         }
       `}</style>
 
@@ -78,8 +72,10 @@ export function SplashScreen({ onDone }) {
       <div className="relative z-10 flex flex-col items-center text-center max-w-sm">
         <div className="fs-splash-logo relative mb-5">
           <img
-            src={`${import.meta.env.BASE_URL}logo-finansync.png?v=3`}
+            src={`${import.meta.env.BASE_URL}logo-finansync.png?v=4`}
             alt="FinanSync"
+            loading="eager"
+            decoding="sync"
             className="w-24 h-24 rounded-3xl object-cover border border-emerald-400/50 shadow-2xl shadow-emerald-500/30"
           />
         </div>
@@ -103,7 +99,7 @@ export function SplashScreen({ onDone }) {
           Clareza hoje. Liberdade financeira amanhã.
         </p>
 
-        {/* Barrinha minimalista de carregamento */}
+        {/* Barrinha de carregamento sincronizada com os 3 segundos */}
         <div className="fs-splash-tagline mt-7 w-40 h-1 rounded-full bg-white/10 overflow-hidden">
           <div className="fs-splash-bar h-full rounded-full bg-gradient-to-r from-emerald-600 via-emerald-400 to-emerald-300" />
         </div>
