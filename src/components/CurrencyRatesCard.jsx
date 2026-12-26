@@ -55,8 +55,8 @@ export function CurrencyRatesCard({ isDark = true }) {
   const [fromCurr, setFromCurr] = useState("BRL");
   const [toCurr, setToCurr] = useState("USD");
 
-  async function fetchRates() {
-    setLoading(true);
+  async function fetchRates(silent = false) {
+    if (!silent) setLoading(true);
     try {
       const pairs = FOREIGN_CODES.map((c) => `${c}-BRL`).join(",");
       const res = await fetch(`https://economia.awesomeapi.com.br/last/${pairs}`);
@@ -108,12 +108,23 @@ export function CurrencyRatesCard({ isDark = true }) {
         setIsFallback(true);
       }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }
 
   useEffect(() => {
-    fetchRates();
+    fetchRates(false);
+    const intervalId = setInterval(() => {
+      if (!document.hidden && navigator.onLine) {
+        fetchRates(true);
+      }
+    }, 60000);
+    const onOnline = () => fetchRates(true);
+    window.addEventListener("online", onOnline);
+    return () => {
+      clearInterval(intervalId);
+      window.removeEventListener("online", onOnline);
+    };
   }, []);
 
   const numAmount = Number(String(amount || "0").replace(",", ".")) || 0;
@@ -168,13 +179,13 @@ export function CurrencyRatesCard({ isDark = true }) {
               Cotação & Conversor (10 moedas)
             </h4>
             <p className="text-[10px] opacity-65 truncate">
-              {isFallback ? "Sem conexão — última referência" : `Atualizado às ${updatedLabel}`}
+              {isFallback ? "Sem conexão — última referência" : `Auto 1 min • Atualizado às ${updatedLabel}`}
             </p>
           </div>
         </div>
         <button
           type="button"
-          onClick={fetchRates}
+          onClick={() => fetchRates(false)}
           disabled={loading}
           title="Atualizar cotação"
           className="h-8 px-2.5 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0 disabled:opacity-50"
