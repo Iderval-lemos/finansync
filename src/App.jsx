@@ -1905,11 +1905,13 @@ export default function App() {
               <p className={t.muted}>Toque no botão + no topo para fazer seu primeiro lançamento ou preencha exemplos para testar.</p>
             </div>
             <button
-              onClick={seedExampleToCloud}
-              className={`px-6 h-11 rounded-xl text-sm font-bold whitespace-nowrap inline-flex items-center justify-center transition cursor-pointer min-h-[40px] rounded-xl sm: font-semibold whitespace-nowrap inline-flex items-center justify-center transition cursor-pointer sm: rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[8.5px] sm: tracking-tighter sm:tracking-normal font-medium`}
-            >
-              Preencher exemplos
-            </button>
+                type="button"
+                onClick={seedExampleToCloud}
+                style={{ fontSize: "15px", fontWeight: 700, lineHeight: 1.2, padding: "11px 22px", minHeight: "42px" }}
+                className="inline-flex items-center justify-center rounded-xl border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 whitespace-nowrap transition cursor-pointer shrink-0"
+              >
+                <span style={{ fontSize: "15px", fontWeight: 700, lineHeight: 1.2 }}>Preencher exemplos</span>
+              </button>
           </div>
         )}
 
