@@ -11,6 +11,11 @@ jobs:
     steps:
       - name: Ping Supabase REST API
         run: |
-          curl -sS -f "https://mcelaiuaqzyyefcwrtxs.supabase.co/rest/v1/workspaces?select=id&limit=1" \
-            -H "apikey: sb_publishable_deKoKhx4C6WODN0JJaXyCA_5dYERo9y"
+          BODY=$(curl -sS -w "\n%{http_code}" "https://mcelaiuaqzyyefcwrtxs.supabase.co/rest/v1/keep_alive?select=id&limit=1" \
+            -H "apikey: sb_publishable_deKoKhx4C6WODN0JJaXyCA_5dYERo9y" \
+            -H "Accept: application/json")
+          CODE=$(echo "$BODY" | tail -n1)
+          RESP=$(echo "$BODY" | sed "$d")
+          echo "HTTP: $CODE | Resposta: $RESP"
+          test "$CODE" -eq 200
           echo "Supabase ativo!"
