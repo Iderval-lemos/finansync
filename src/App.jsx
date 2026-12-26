@@ -13,7 +13,7 @@ import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell, Legend
 } from "recharts";
 import {
-  LayoutDashboard, Receipt, Users, PiggyBank, FileBarChart2, Plus, TrendingUp, Wallet, AlertTriangle, CheckCircle2, Clock, Lock, Globe, Bell, CalendarDays, Download, Upload, Copy, Check, Trash2, Edit3, History, ArrowUpRight, ArrowDownRight, CreditCard, Sparkles, X, Share2, Printer, Settings, Sun, Moon, Monitor, ShieldCheck, LogOut, Cloud, WifiOff, Loader2, FileSpreadsheet } from "lucide-react";
+  LayoutDashboard, Receipt, Users, PiggyBank, FileBarChart2, Plus, TrendingUp, Wallet, AlertTriangle, CheckCircle2, Clock, Lock, Globe, Bell, CalendarDays, Download, Upload, Copy, Check, Trash2, Edit3, History, ArrowUpRight, ArrowDownRight, CreditCard, Sparkles, X, Share2, Printer, Settings, Sun, Moon, Monitor, ShieldCheck, LogOut, Cloud, WifiOff, Loader2, FileSpreadsheet, Eye, EyeOff } from "lucide-react";
 import { MONTHS, CATEGORIES, loadSyncQueue, enqueueSyncMutation } from "./lib/syncEngine";
 import { exportTransactionsToCSV, parseCSVImport } from "./lib/csvUtils";
 import {
@@ -199,6 +199,11 @@ export default function App() {
 
   const [authMode, setAuthMode] = useState("login");
   const [loginFailCount, setLoginFailCount] = useState(0);
+  const [showAuthPass, setShowAuthPass] = useState(false);
+  const [authConfirmPassword, setAuthConfirmPassword] = useState("");
+  const [notifPerm, setNotifPerm] = useState(() =>
+    typeof Notification !== "undefined" ? Notification.permission : "unsupported"
+  );
   const [forgotOpen, setForgotOpen] = useState(false);
   const [forgotStep, setForgotStep] = useState("email");
   const [sharedNotifs, setSharedNotifs] = useState([]);
@@ -561,6 +566,10 @@ export default function App() {
     setAuthBusy(true);
     try {
       if (authMode === "signup") {
+        if (authPassword !== authConfirmPassword) {
+          setAuthError("As senhas não coincidem. Repita exatamente a mesma senha.");
+          return;
+        }
         if ((authPassword || "").length < 8) {
           setAuthError("A senha deve ter pelo menos 8 caracteres.");
           return;
@@ -576,7 +585,7 @@ export default function App() {
         const { data, error } = await supabase.auth.signUp({
           email: authEmail.trim(),
           password: authPassword,
-          options: { data: { full_name: authName.trim() || authEmail.split("@")[0] } }
+          options: { emailRedirectTo: window.location.origin + "/finansync/", data: { full_name: authName.trim() || authEmail.split("@")[0] } }
         });
         if (error) throw error;
         if (!data.session) setAuthError("Conta criada com sucesso! Verifique seu e-mail para ativar sua conta.");
@@ -772,6 +781,59 @@ export default function App() {
   useEffect(() => { latestTxsRef.current = Array.isArray(transactions) ? transactions : []; }, [transactions]);
   useEffect(() => { latestPlansRef.current = Array.isArray(planning) ? planning : []; }, [planning]);
 
+  async function requestSystemNotifPermission() {
+    if (typeof Notification === "undefined") {
+      showToast?.("Seu navegador não suporta notificações do sistema.");
+      return;
+    }
+    try {
+      const perm = await Notification.requestPermission();
+      setNotifPerm(perm);
+      if (perm === "granted") {
+        showToast?.("Notificações ativadas na barra do celular!");
+      } else if (perm === "denied") {
+        showToast?.("Permissão bloqueada. Libere nas configurações do navegador.");
+      }
+    } catch {}
+  }
+
+  function triggerSystemNotification(title, body) {
+    try {
+      if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+      const opts = {
+        body,
+        icon: "./logo-finansync.png?v=5",
+        badge: "./logo-finansync.png?v=5",
+        vibrate: [120, 60, 120],
+        tag: "finansync-shared-" + Date.now()
+      };
+      if (navigator.serviceWorker?.ready) {
+        navigator.serviceWorker.ready
+          .then((reg) => reg.showNotification(title || "FinanSync", opts))
+          .catch(() => {
+            try { new Notification(title || "FinanSync", opts); } catch {}
+          });
+      } else {
+        new Notification(title || "FinanSync", opts);
+      }
+    } catch {}
+  }
+
+  useEffect(() => {
+    if (!session?.user?.id || typeof Notification === "undefined") return;
+    setNotifPerm(Notification.permission);
+    const askedKey = `finansync_notif_asked_${session.user.id}`;
+    const isStandalone = window.matchMedia?.("(display-mode: standalone)")?.matches || window.navigator?.standalone === true;
+    if (isStandalone && Notification.permission === "default") {
+      try {
+        if (localStorage.getItem(askedKey) !== "1") {
+          localStorage.setItem(askedKey, "1");
+          Notification.requestPermission().then((p) => setNotifPerm(p)).catch(() => {});
+        }
+      } catch {}
+    }
+  }, [session?.user?.id]);
+
   function pushSharedNotif(item) {
     if (!workspace?.id || !currentUser?.id || !item?.message) return;
     setSharedNotifs((prev) => {
@@ -791,6 +853,7 @@ export default function App() {
     });
     if (typeof showToast === "function") {
       showToast(`🔔 ${item.message}`);
+      triggerSystemNotification(item.title || "FinanSync", item.message);
     }
   }
 
@@ -1512,8 +1575,8 @@ export default function App() {
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => { setAuthMode("login"); setAuthError(""); }} className={`py-2 rounded-xl text-xs font-semibold border transition ${authMode === "login" ? t.pillActive : t.pillInactive}`}>Entrar</button>
-            <button type="button" onClick={() => { setAuthMode("signup"); setAuthError(""); }} className={`py-2 rounded-xl text-xs font-semibold border transition ${authMode === "signup" ? t.pillActive : t.pillInactive}`}>Criar Conta</button>
+            <button type="button" onClick={() => { setAuthMode("login"); setAuthError(""); setAuthConfirmPassword(""); }} className={`py-2 rounded-xl text-xs font-semibold border transition ${authMode === "login" ? t.pillActive : t.pillInactive}`}>Entrar</button>
+            <button type="button" onClick={() => { setAuthMode("signup"); setAuthError(""); setAuthConfirmPassword(""); }} className={`py-2 rounded-xl text-xs font-semibold border transition ${authMode === "signup" ? t.pillActive : t.pillInactive}`}>Criar Conta</button>
           </div>
 
           <form onSubmit={handleAuthSubmit} className="space-y-3">
@@ -1529,8 +1592,46 @@ export default function App() {
             </div>
             <div>
               <label className={`text-[11px] ${t.muted}`}>{authMode === "login" ? "Senha" : "Senha (mín. 8 caracteres, 1 maiúscula e 1 especial)"}</label>
-              <input type="password" placeholder="••••••" value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} className={`w-full mt-1 border rounded-xl px-3 py-2.5 text-xs ${t.input}`} required />
+              <div className="relative">
+                <input type={showAuthPass ? "text" : "password"} placeholder="••••••" value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} className={`pr-10 w-full mt-1 border rounded-xl px-3 py-2.5 text-xs ${t.input}`} required />
+                <button
+                  type="button"
+                  onClick={() => setShowAuthPass((p) => !p)}
+                  aria-label={showAuthPass ? "Ocultar senha" : "Ver senha"}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-emerald-400 cursor-pointer bg-transparent border-0 p-1"
+                >
+                  {showAuthPass ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
             </div>
+            {authMode === "signup" && (
+              <div>
+                <label className="text-xs font-semibold block mb-1.5">Confirmar senha</label>
+                <div className="relative">
+                  <input
+                    type={showAuthPass ? "text" : "password"}
+                    placeholder="Repita a senha criada"
+                    value={authConfirmPassword}
+                    onChange={(e) => setAuthConfirmPassword(e.target.value)}
+                    className={`w-full border rounded-xl px-3.5 py-2.5 pr-10 text-xs ${t.input}`}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowAuthPass((p) => !p)}
+                    aria-label={showAuthPass ? "Ocultar senha" : "Ver senha"}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-emerald-400 cursor-pointer bg-transparent border-0 p-1"
+                  >
+                    {showAuthPass ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+                {authConfirmPassword.length > 0 && (
+                  <p className={`text-[11px] font-semibold mt-1 ${authPassword === authConfirmPassword ? "text-emerald-400" : "text-rose-400"}`}>
+                    {authPassword === authConfirmPassword ? "✓ As senhas conferem!" : "• As senhas não coincidem."}
+                  </p>
+                )}
+              </div>
+            )}
             {authMode === "signup" && (
               <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 space-y-1 text-[11px]">
                 {[
@@ -1675,6 +1776,18 @@ export default function App() {
                         )}
                       </div>
                     </div>
+                    {notifPerm === "default" && (
+                      <div className="px-4 py-2.5 border-b border-emerald-500/20 bg-emerald-500/10 flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-emerald-200 font-medium">Receber na barra do celular</span>
+                        <button
+                          type="button"
+                          onClick={requestSystemNotifPermission}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] text-[10px] font-extrabold cursor-pointer shrink-0"
+                        >
+                          Ativar avisos
+                        </button>
+                      </div>
+                    )}
                     <div className="max-h-80 overflow-y-auto divide-y divide-white/5">
                       {sharedNotifs.length === 0 ? (
                         <div className="py-10 px-4 text-center space-y-1">
@@ -2164,8 +2277,8 @@ export default function App() {
             </div>
 
             <div className={`border rounded-2xl overflow-hidden ${t.card}`}>
-              <div className="overflow-hidden">
-                <table className="w-full text-left border-collapse">
+              <div className="fs-x-scroll overflow-x-auto w-full max-w-full overflow-x-auto">
+                <table className="min-w-[680px] w-full text-left border-collapse">
                   <thead>
                     <tr className={`border-b text-[11px] uppercase tracking-wider ${t.divider} ${t.muted}`}>
                       <th className="py-3 px-4">Descrição</th><th className="py-3 px-3.5">Bloco</th><th className="py-3 px-3.5">Detalhes</th>

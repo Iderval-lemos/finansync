@@ -1,4 +1,4 @@
-const CACHE_NAME = "finansync-offline-1798302042160";
+const CACHE_NAME = "finansync-offline-1798329223740";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -45,5 +45,19 @@ self.addEventListener("fetch", (event) => {
         }
         return Response.error();
       })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if (client.url.includes("/finansync") && "focus" in client) {
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow("/finansync/");
+    })
   );
 });

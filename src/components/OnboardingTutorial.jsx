@@ -187,6 +187,11 @@ const STEPS = [
     accent: "#FB7185",
     items: [
       {
+        icon: Users,
+        title: "Como ativar o Modo Casal",
+        text: "Para usar a conta compartilhada, vá em Configurações, selecione o modo Casal e clique em Salvar alterações. Depois é só abrir a aba Casal para gerar ou digitar o código de conexão."
+      },
+      {
         icon: Bell,
         title: "Notificações inteligentes",
         text: "Sempre que alguém da conta compartilhada lançar, editar, pagar ou excluir um gasto, ganho, compra no cartão (dizendo qual cartão foi!) ou meta/cofrinho/dívida, a outra pessoa é avisada no sininho."
@@ -220,7 +225,7 @@ const STEPS = [
       {
         icon: Settings,
         title: "Conversor de Moedas, CSV/OFX & Backup",
-        text: "Veja cotações ao vivo (Dólar, Euro e Libra) com conversor bidirecional. Em Gerenciamento de Dados você importa extratos e faturas (.csv/.ofx) com detecção de duplicatas, faz Backup (.json), Restaura (.json), Preenche Exemplos ou Zera Lançamentos."
+        text: "Em Cotação & Conversor (10 moedas) você acompanha em tempo real quanto vale R$ 1 em Dólar, Euro, Libra, Iene, Franco, Dólar Canadense, Australiano, Yuan e Peso Argentino — com atualização automática a cada 1 minuto e conversão nos dois sentidos. Em Gerenciamento de Dados você importa extratos e faturas (.csv/.ofx) com detecção de duplicatas, faz Backup (.json), Restaura (.json), Preenche Exemplos ou Zera Lançamentos."
       },
       {
         icon: ShieldCheck,
