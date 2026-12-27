@@ -344,6 +344,14 @@ export default function App() {
   }, [transactions]);
 
   function showToast(msg) {
+    /* silent-cloud-toasts */
+    const __toastTxt = String(msg || "");
+    if (
+      !/erro|inválid|falha|não foi|não coincidem|🔔|copiad|baixado|restaurad|importado|excluídos permanentemente|senha alterada|notificações ativadas|permissão bloqueada|offline|já possui/i.test(__toastTxt) &&
+      /salvo|salva|salvos|nuvem|atualizad|lançamento|excluído|excluída|adicionad|pago|recebido|configurad/i.test(__toastTxt)
+    ) {
+      return;
+    }
     setToast(msg);
     setTimeout(() => setToast(null), 3500);
   }
