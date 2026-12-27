@@ -142,14 +142,15 @@
 </style>
 <style id="finansync-table-scroll">
   .fs-x-scroll {
-    overflow-x: auto !important;
+    overflow: auto !important;
     -webkit-overflow-scrolling: touch !important;
     touch-action: pan-x pan-y !important;
     scrollbar-width: thin;
-    scrollbar-color: rgba(16, 185, 129, 0.55) rgba(255, 255, 255, 0.06);
+    scrollbar-color: rgba(16, 185, 129, 0.6) rgba(255, 255, 255, 0.06);
   }
   .fs-x-scroll::-webkit-scrollbar {
     height: 7px !important;
+    width: 6px !important;
     display: block !important;
   }
   .fs-x-scroll::-webkit-scrollbar-track {
@@ -157,8 +158,11 @@
     border-radius: 999px;
   }
   .fs-x-scroll::-webkit-scrollbar-thumb {
-    background: rgba(16, 185, 129, 0.55);
+    background: rgba(16, 185, 129, 0.6);
     border-radius: 999px;
+  }
+  .fs-x-scroll::-webkit-scrollbar-corner {
+    background: transparent;
   }
 </style>
 </head>

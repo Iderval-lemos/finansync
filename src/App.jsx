@@ -1414,6 +1414,130 @@ export default function App() {
   }, [notifDropdownOpen]);
 
   const unreadNotifsCount = useMemo(() => sharedNotifs.filter((n) => !n.read).length, [sharedNotifs]);
+
+  // Sincronização silenciosa em segundo plano (a cada 8s + ao reabrir tela)
+  // Garante recebimento de TODOS os lançamentos e notificações do parceiro SEM fechar/reabrir o app
+  const liveSyncSeenTxRef = useRef(new Set());
+  const liveSyncSeenPlanRef = useRef(new Set());
+  const liveSyncInitRef = useRef("");
+  const liveSyncBusyRef = useRef(false);
+
+  useEffect(() => {
+    if (!session?.user || !workspace?.id || !currentUser?.id || !supabase) return;
+    const wsKey = `${workspace.id}:${currentUser.id}`;
+    if (liveSyncInitRef.current !== wsKey) {
+      liveSyncInitRef.current = "";
+      liveSyncSeenTxRef.current = new Set();
+      liveSyncSeenPlanRef.current = new Set();
+    }
+
+    async function pollSharedUpdates() {
+      if (liveSyncBusyRef.current || document.hidden || !navigator.onLine) return;
+      liveSyncBusyRef.current = true;
+      try {
+        const [txRes, planRes] = await Promise.all([
+          supabase
+            .from("transactions")
+            .select("*")
+            .eq("workspace_id", workspace.id)
+            .order("created_at", { ascending: false }),
+          supabase
+            .from("planning_items")
+            .select("*")
+            .eq("workspace_id", workspace.id)
+            .order("created_at", { ascending: false })
+        ]);
+
+        const rawTxs = Array.isArray(txRes?.data) ? txRes.data : [];
+        const rawPlans = Array.isArray(planRes?.data) ? planRes.data : [];
+
+        // Primeira passada: registra baseline sem disparar avisos de itens antigos
+        if (liveSyncInitRef.current !== wsKey) {
+          rawTxs.forEach((r) => r?.id && liveSyncSeenTxRef.current.add(String(r.id)));
+          rawPlans.forEach((p) => p?.id && liveSyncSeenPlanRef.current.add(String(p.id)));
+          liveSyncInitRef.current = wsKey;
+          return;
+        }
+
+        let gotNewTx = false;
+        rawTxs.forEach((row) => {
+          if (!row?.id) return;
+          const rid = String(row.id);
+          if (liveSyncSeenTxRef.current.has(rid)) return;
+          liveSyncSeenTxRef.current.add(rid);
+          gotNewTx = true;
+
+          // Ignora itens privados, locais ou criados pela própria pessoa
+          if (row.visibility === "private") return;
+          if (typeof wasLocalAction === "function" && wasLocalAction(rid)) return;
+          if (typeof wasBroadcastSeen === "function" && wasBroadcastSeen(rid)) return;
+          if (row.author_id && String(row.author_id) === String(currentUser.id)) return;
+
+          if (typeof markBroadcastSeen === "function") markBroadcastSeen(rid);
+          const txLike = {
+            id: row.id,
+            kind: row.kind || "variable",
+            description: row.description || "Lançamento",
+            amount: Math.abs(Number(row.amount || 0)),
+            category: row.category || "",
+            paymentMethod: row.payment_method || row.paymentMethod || "",
+            status: row.status || "pending",
+            authorName: getPartnerFallbackName(workspace.members, currentUser.id, row.author_name)
+          };
+          pushSharedNotif(buildTxNotification(txLike, "create", txLike.authorName));
+        });
+
+        let gotNewPlan = false;
+        rawPlans.forEach((row) => {
+          if (!row?.id) return;
+          const rid = String(row.id);
+          if (liveSyncSeenPlanRef.current.has(rid)) return;
+          liveSyncSeenPlanRef.current.add(rid);
+          gotNewPlan = true;
+
+          if (typeof wasLocalAction === "function" && wasLocalAction(rid)) return;
+          if (typeof wasBroadcastSeen === "function" && wasBroadcastSeen(rid)) return;
+          if (row.author_id && String(row.author_id) === String(currentUser.id)) return;
+
+          if (typeof markBroadcastSeen === "function") markBroadcastSeen(rid);
+          const planLike = {
+            id: row.id,
+            type: row.type || row.kind || "goal",
+            title: row.title || row.description || "Planejamento",
+            target: Number(row.target ?? row.target_amount ?? 0),
+            current: Number(row.current ?? row.current_amount ?? 0)
+          };
+          const partnerName = getPartnerFallbackName(workspace.members, currentUser.id, row.author_name);
+          pushSharedNotif(buildPlanNotification(planLike, "create", partnerName));
+        });
+
+        // Atualizar a lista na tela imediatamente sem precisar fechar/abrir o app!
+        if (gotNewTx && true) {
+          setTransactions(rawTxs.map(mapTxFromDb));
+        }
+        if (gotNewPlan && true) {
+          setPlanning(rawPlans.map(mapPlanFromDb));
+        }
+      } catch {} finally {
+        liveSyncBusyRef.current = false;
+      }
+    }
+
+    pollSharedUpdates();
+    const timer = setInterval(pollSharedUpdates, 8000);
+    const onVis = () => { if (!document.hidden) pollSharedUpdates(); };
+    const onFocus = () => pollSharedUpdates();
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("online", pollSharedUpdates);
+
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("online", pollSharedUpdates);
+    };
+  }, [session?.user?.id, workspace?.id, currentUser?.id]);
   const yearSummary = useMemo(() => summarizeMonth(visibleTransactions.filter((tx) => tx.year === selectedYear)), [visibleTransactions, selectedYear]);
   const cardLimits = useMemo(() => budgets.__cardLimits || {}, [budgets]);
   const categoryBudgets = useMemo(() => Object.fromEntries(Object.entries(budgets).filter(([k]) => k !== "__cardLimits")), [budgets]);
@@ -2957,9 +3081,9 @@ export default function App() {
             </div>
 
             <div className={`border rounded-2xl overflow-hidden ${t.card}`}>
-              <div className="fs-x-scroll overflow-x-auto w-full max-w-full overflow-x-auto">
+              <div className="max-h-[65vh] min-h-[280px] overflow-auto fs-x-scroll overflow-auto w-full max-w-full overflow-auto">
                 <table className="min-w-[680px] w-full text-left border-collapse">
-                  <thead>
+                  <thead className="sticky top-0 z-10 bg-[#121916]">
                     <tr className={`border-b text-[11px] uppercase tracking-wider ${t.divider} ${t.muted}`}>
                       <th className="py-3 px-4">Descrição</th><th className="py-3 px-3.5">Bloco</th><th className="py-3 px-3.5">Detalhes</th>
                       {isSharedMode && <th className="py-3 px-3.5">Resp.</th>}
