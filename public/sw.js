@@ -1,4 +1,4 @@
-const CACHE_NAME = "finansync-offline-1798331976599";
+const CACHE_NAME = "finansync-offline-1798377631867";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();

@@ -484,6 +484,7 @@ export default function App() {
         "postgres_changes",
         { event: "*", schema: "public", table: "transactions", filter: `workspace_id=eq.${workspace.id}` },
         (payload) => {
+          if (payload.eventType !== "INSERT") return;
           if (payload.eventType === "INSERT") {
             const tx = mapTxFromDb(payload.new);
             if (tx.visibility === "private" && tx.authorId !== session.user.id) return;
@@ -1207,6 +1208,7 @@ export default function App() {
   }, [session?.user?.id]);
 
   function pushSharedNotif(item) {
+    if (String(item?.message || "").includes("R$ 0,00 (Lançamento)")) return;
     if (!workspace?.id || !currentUser?.id || !item?.message) return;
     setSharedNotifs((prev) => {
       const next = [
@@ -1286,6 +1288,7 @@ export default function App() {
         "postgres_changes",
         { event: "*", schema: "public", table: "transactions", filter: `workspace_id=eq.${workspace.id}` },
         (payload) => {
+          if (payload.eventType !== "INSERT") return;
           const ev = payload.eventType;
           const row = ev === "DELETE" ? payload.old : payload.new;
           if (!row) return;
@@ -1304,7 +1307,8 @@ export default function App() {
             status: row.status || prevLocal?.status || "pending",
             authorName: getPartnerFallbackName(workspace.members, currentUser.id, row.author_name || prevLocal?.authorName)
           };
-          const act = ev === "DELETE" ? "delete" : ev === "INSERT" ? "create" : row.status === "paid" && prevLocal?.status !== "paid" ? "paid" : "update";
+          if (ev !== "INSERT") return;
+          const act = "create";
           pushSharedNotif(buildTxNotification(txLike, act, txLike.authorName));
         }
       )
@@ -1312,6 +1316,7 @@ export default function App() {
         "postgres_changes",
         { event: "*", schema: "public", table: "planning_items", filter: `workspace_id=eq.${workspace.id}` },
         (payload) => {
+          if (payload.eventType !== "INSERT") return;
           const ev = payload.eventType;
           const row = ev === "DELETE" ? payload.old : payload.new;
           if (!row) return;
@@ -1326,7 +1331,8 @@ export default function App() {
             current: row.current ?? row.current_amount ?? prevLocal?.current ?? 0
           };
           const partnerName = getPartnerFallbackName(workspace.members, currentUser.id, row.author_name);
-          const act = ev === "DELETE" ? "delete" : ev === "INSERT" ? "create" : "update";
+          if (ev !== "INSERT") return;
+          const act = "create";
           pushSharedNotif(buildPlanNotification(planLike, act, partnerName));
         }
       )
