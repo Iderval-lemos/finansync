@@ -19,6 +19,7 @@ jobs:
   build-apk:
     name: Gerar APK Android (FinanSync)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout do repositório
@@ -55,7 +56,7 @@ jobs:
 
       - name: Compilar APK (Debug instalável direto)
         working-directory: android
-        run: ./gradlew assembleDebug
+        run: ./gradlew assembleDebug --no-daemon
 
       - name: Renomear APK para FinanSync.apk
         run: cp android/app/build/outputs/apk/debug/app-debug.apk FinanSync.apk

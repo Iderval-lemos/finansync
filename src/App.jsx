@@ -1,3 +1,5 @@
+import { App as CapApp } from "@capacitor/app";
+import { Capacitor } from "@capacitor/core";
 import { registerPushNotifications } from "./lib/pushHandler";
 import { checkBiometricHardware, getSavedBiometricEmail, wasBiometricDismissed, markBiometricDismissed, verifyBiometricPrompt, enableBiometricLogin, unlockAndGetBiometricCreds, disableBiometricLogin } from "./lib/biometricAuth";
 import { BiometricEnrollModal, BiometricAppLock } from "./components/BiometricPromptModal";
@@ -398,7 +400,6 @@ export default function App() {
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session || null);
-    if (session?.user?.id) { registerPushNotifications(supabase, session.user.id); }
       setAuthLoading(false);
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, nextSession) => {
@@ -734,7 +735,7 @@ export default function App() {
     }
   }, [activeTab]);
 
-  const canGoBackInApp = Boolean(Boolean(deleteAccountOpen) || Boolean(forgotOpen) || Boolean(tutorialOpen) || Boolean(importOpen) || Boolean(calendarOpen) || Boolean(settingsOpen) || Boolean(notifDropdownOpen) || Boolean(catLimitsOpen) || Boolean(confirmClearOpen) || Boolean(deleteTarget) || (activeTab && activeTab !== "dashboard"));
+  const canGoBackInApp = Boolean(quickModalOpen || historyTx || Boolean(deleteAccountOpen) || Boolean(forgotOpen) || Boolean(tutorialOpen) || Boolean(importOpen) || Boolean(calendarOpen) || Boolean(settingsOpen) || Boolean(notifDropdownOpen) || Boolean(catLimitsOpen) || Boolean(confirmClearOpen) || Boolean(deleteTarget) || (activeTab && activeTab !== "dashboard"));
 
   useEffect(() => {
     if (!session?.user) return;
@@ -768,6 +769,8 @@ export default function App() {
     if (notifDropdownOpen) { setNotifDropdownOpen(false); return; }
     if (catLimitsOpen) { setCatLimitsOpen(false); return; }
     if (confirmClearOpen) { setConfirmClearOpen(false); return; }
+    if (historyTx) { setHistoryTx(null); return; }
+    if (quickModalOpen) { setQuickModalOpen(false); return; }
     if (deleteTarget) { setDeleteTarget(null); return; }
 
     if (activeTab && activeTab !== "dashboard") {
@@ -784,7 +787,20 @@ export default function App() {
   useEffect(() => {
     const onPop = () => backHandlerRef.current?.();
     window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
+    let capBackHandle = null;
+    if (Capacitor.isNativePlatform()) {
+      CapApp.addListener("backButton", () => {
+        if (quickModalOpen || historyTx || canGoBackInApp) {
+          backHandlerRef.current?.();
+        } else {
+          CapApp.exitApp();
+        }
+      }).then((h) => { capBackHandle = h; }).catch(() => {});
+    }
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      capBackHandle?.remove?.();
+    };
   }, []);
 
   useEffect(() => {
@@ -1053,6 +1069,141 @@ export default function App() {
         }
       } catch {}
     }
+  }, [session?.user?.id]);
+
+  const recentLocalIdsRef = useRef(new Map());
+  const recentBroadcastRef = useRef(new Map());
+
+  function markLocalAction(id) {
+    if (!id) return;
+    recentLocalIdsRef.current.set(String(id), Date.now());
+  }
+
+  function wasLocalAction(id) {
+    if (!id) return false;
+    const t = recentLocalIdsRef.current.get(String(id));
+    if (!t) return false;
+    if (Date.now() - t > 25000) {
+      recentLocalIdsRef.current.delete(String(id));
+      return false;
+    }
+    return true;
+  }
+
+  function markBroadcastSeen(key) {
+    if (!key) return;
+    recentBroadcastRef.current.set(key, Date.now());
+  }
+
+  function wasBroadcastSeen(key) {
+    if (!key) return false;
+    const t = recentBroadcastRef.current.get(key);
+    if (!t) return false;
+    if (Date.now() - t > 25000) {
+      recentBroadcastRef.current.delete(key);
+      return false;
+    }
+    return true;
+  }
+
+  // Envia Broadcast ao vivo + Push FCM real na nuvem (SOMENTE para a outra pessoa!)
+  function notifyPartnerAction({ type = "variable", title, message, targetId = "" }) {
+    if (!workspace?.id || !currentUser?.id || !message) return;
+    if (targetId) markLocalAction(targetId);
+
+    const eventId = `ev-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
+    // 1. Broadcast instantâneo para o app aberto/em segundo plano da outra pessoa
+    try {
+      sharedChannelRef.current?.send({
+        type: "broadcast",
+        event: "shared_action",
+        payload: {
+          id: eventId,
+          actorId: currentUser.id,
+          actorName: currentUser.name || "Parceiro(a)",
+          targetId: targetId ? String(targetId) : "",
+          type,
+          title: title || "Atualização financeira",
+          message,
+          createdAt: new Date().toISOString()
+        }
+      });
+    } catch {}
+
+    // 2. Push FCM nativo via Edge Function (chega mesmo com o app 100% fechado!)
+    try {
+      supabase.functions
+        .invoke("send-push", {
+          body: {
+            action: "notify",
+            workspace_id: workspace.id,
+            actor_id: currentUser.id,
+            title: title || "FinanSync",
+            message
+          }
+        })
+        .catch(() => {});
+    } catch {}
+  }
+
+  // Registrar token FCM sempre que um usuário real estiver logado (corrige bug do session null!)
+  useEffect(() => {
+    if (session?.user?.id) {
+      registerPushNotifications(supabase, session.user.id);
+    }
+  }, [session?.user?.id]);
+
+  // Timeout de inatividade estilo banco (15 min -> volta para tela de login mesmo vindo do segundo plano)
+  useEffect(() => {
+    const uid = session?.user?.id;
+    if (!uid) return;
+    const IDLE_MS = 15 * 60 * 1000;
+    const key = `finansync_last_active_${uid}`;
+    let lastWrite = 0;
+
+    function touch(force = false) {
+      const now = Date.now();
+      if (!force && now - lastWrite < 15000) return;
+      lastWrite = now;
+      try { localStorage.setItem(key, String(now)); } catch {}
+    }
+
+    async function checkExpired() {
+      try {
+        const saved = Number(localStorage.getItem(key) || 0);
+        if (saved > 0 && Date.now() - saved > IDLE_MS) {
+          localStorage.removeItem(key);
+          setBioLocked?.(false);
+          await supabase.auth.signOut().catch(() => {});
+          setSession?.(null);
+          showToast?.("Sessão encerrada por inatividade.");
+        }
+      } catch {}
+    }
+
+    checkExpired();
+    touch(true);
+
+    const onAct = () => touch(false);
+    const onVis = () => {
+      if (document.hidden) touch(true);
+      else checkExpired();
+    };
+    const interval = setInterval(checkExpired, 30000);
+
+    window.addEventListener("pointerdown", onAct, { passive: true });
+    window.addEventListener("keydown", onAct, { passive: true });
+    window.addEventListener("touchstart", onAct, { passive: true });
+    document.addEventListener("visibilitychange", onVis);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("pointerdown", onAct);
+      window.removeEventListener("keydown", onAct);
+      window.removeEventListener("touchstart", onAct);
+      document.removeEventListener("visibilitychange", onVis);
+    };
   }, [session?.user?.id]);
 
   function pushSharedNotif(item) {
@@ -1404,6 +1555,18 @@ export default function App() {
   }
 
   async function handleSaveTransaction(e) {
+    if (form?.visibility !== "private" && Number(String(form?.amount || 0).replace(",", ".")) > 0) {
+      const __amt = Math.abs(Number(String(form.amount).replace(",", ".")));
+      const __who = currentUser?.name || "Parceiro(a)";
+      const __act = editingTx ? "atualizou" : "cadastrou";
+      if (editingTx?.id) markLocalAction(editingTx.id);
+      notifyPartnerAction({
+        type: form.kind === "income" ? "income" : form.kind === "fixed" ? "fixed" : "variable",
+        title: editingTx ? "Lançamento atualizado" : (form.kind === "income" ? "Novo ganho" : form.kind === "fixed" ? "Nova despesa fixa" : "Nova despesa variável"),
+        message: `${__who} ${__act} ${formatMoney(__amt)} (${form.description || "Lançamento"}).`,
+        targetId: editingTx?.id || `tx-${Date.now()}`
+      });
+    }
     e.preventDefault();
     const numericAmount = parseFloat(String(form.amount).replace(",", ".")) || 0;
     if (!form.description.trim() || numericAmount <= 0) {
@@ -1514,6 +1677,18 @@ export default function App() {
   }
 
   async function toggleTransactionPaid(tx) {
+    if (tx?.id) markLocalAction(tx.id);
+    if (tx && tx.visibility !== "private") {
+      const nextPaid = tx.status !== "paid";
+      const who = currentUser?.name || "Parceiro(a)";
+      const statusTxt = tx.kind === "income" ? (nextPaid ? "confirmou recebimento de" : "marcou como pendente") : (nextPaid ? "marcou como pago" : "marcou como pendente");
+      notifyPartnerAction({
+        type: tx.kind === "income" ? "income" : "variable",
+        title: nextPaid ? "Pagamento confirmado" : "Status alterado",
+        message: `${who} ${statusTxt} ${formatMoney(Math.abs(Number(tx.amount || 0)))} (${tx.description}).`,
+        targetId: tx.id
+      });
+    }
     const nowIso = new Date().toISOString();
     const nextStatus = tx.kind === "income" ? (tx.status === "Recebido" ? "Previsto" : "Recebido") : (tx.status === "Pago" ? "Pendente" : "Pago");
     const updated = {
@@ -1532,6 +1707,20 @@ export default function App() {
   }
 
   async function executeDeleteIds(ids) {
+    const __toDelete = (Array.isArray(ids) ? ids : []).map((id) => transactions.find((x) => x.id === id)).filter(Boolean);
+    __toDelete.forEach((tx) => {
+      markLocalAction(tx.id);
+      if (tx.visibility !== "private") {
+        const who = currentUser?.name || "Parceiro(a)";
+        const origAuthor = tx.authorName ? ` feito por ${tx.authorName}` : "";
+        notifyPartnerAction({
+          type: tx.kind === "income" ? "income" : "variable",
+          title: "Lançamento excluído",
+          message: `${who} excluiu o lançamento de ${formatMoney(Math.abs(Number(tx.amount || 0)))}${origAuthor} (${tx.description}).`,
+          targetId: tx.id
+        });
+      }
+    });
     setTransactions((prev) => prev.filter((item) => !ids.includes(item.id)));
     if (isOnline) await supabase.from("transactions").delete().in("id", ids);
     else {
@@ -1548,6 +1737,15 @@ export default function App() {
   }
 
   async function handleAddPlanItem(e) {
+    if (planForm?.title && Number(String(planForm?.target || 0).replace(",", ".")) > 0) {
+      const __tLabel = planForm.type === "debt" ? "dívida" : planForm.type === "piggy" ? "cofrinho" : "meta";
+      notifyPartnerAction({
+        type: planForm.type || "goal",
+        title: `Novo ${__tLabel}`,
+        message: `${currentUser?.name || "Parceiro(a)"} criou ${__tLabel} "${planForm.title}" (${formatMoney(Number(String(planForm.target).replace(",", ".")))}).`,
+        targetId: `plan-${Date.now()}`
+      });
+    }
     e.preventDefault();
     const target = parseFloat(planForm.target) || 0;
     const current = parseFloat(planForm.current) || 0;
@@ -1575,6 +1773,16 @@ export default function App() {
   }
 
   async function handleDeletePlanItem(id) {
+    markLocalAction(id);
+    const __p = planning.find((x) => x.id === id);
+    if (__p) {
+      notifyPartnerAction({
+        type: "goal",
+        title: "Planejamento excluído",
+        message: `${currentUser?.name || "Parceiro(a)"} excluiu "${__p.title}" (${formatMoney(Math.abs(Number(__p.target || 0)))}).`,
+        targetId: id
+      });
+    }
     setPlanning((prev) => prev.filter((p) => p.id !== id));
     await supabase.from("planning_items").delete().eq("id", id);
     showToast("Item removido.");
@@ -1657,6 +1865,17 @@ export default function App() {
   }
 
   async function handleSaveCardPurchase(e) {
+    const __cardBank = cardForm?.bank || cardForm?.card || "Cartão";
+    const __cardAmt = Number(String(cardForm?.amount || 0).replace(",", ".")) || 0;
+    const __cardDesc = String(cardForm?.description || "Compra no cartão").trim();
+    if (__cardAmt > 0) {
+      notifyPartnerAction({
+        type: "card",
+        title: `Compra no cartão ${__cardBank}`,
+        message: `${currentUser?.name || "Parceiro(a)"} lançou ${formatMoney(__cardAmt)} no cartão ${__cardBank} (${__cardDesc}).`,
+        targetId: `card-${Date.now()}`
+      });
+    }
     e.preventDefault();
     const rawVal = parseFloat(String(cardForm.amount).replace(",", ".")) || 0;
     const count = Math.max(1, Math.min(24, Number(cardForm.installments) || 1));
@@ -1714,6 +1933,12 @@ export default function App() {
   }
 
   async function handlePayCardInvoice(cardLabel) {
+    notifyPartnerAction({
+      type: "card",
+      title: `Fatura ${cardLabel} paga`,
+      message: `${currentUser?.name || "Parceiro(a)"} marcou a fatura do cartão ${cardLabel} como paga.`,
+      targetId: `inv-${cardLabel}-${Date.now()}`
+    });
     const targets = cardTransactions.filter((tx) => (tx.paymentMethod || "").replace("Cartão: ", "") === cardLabel && tx.status !== "Pago");
     if (targets.length === 0) return;
     const nowIso = new Date().toISOString();
@@ -2513,7 +2738,7 @@ export default function App() {
                   <button onClick={() => setActiveTab("transactions")} className={`text-xs hover:underline ${t.emeraldText}`}>Ver todas</button>
                 </div>
                 {monthBills.length === 0 ? <p className={`text-xs py-4 ${t.faint}`}>Nenhuma despesa lançada neste mês.</p> : (
-                  <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                  <div className="space-y-2 max-h-[68vh] min-h-[380px] overflow-y-auto pr-1">
                     {monthBills.map((tx) => (
                       <div key={tx.id} className={`flex items-center justify-between p-2.5 rounded-xl border text-xs ${t.surface}`}>
                         <div className="min-w-0 pr-2">
@@ -2596,7 +2821,7 @@ export default function App() {
                   </button>
                 )}
               </div>
-              <input type="text" placeholder="Buscar..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className={`border rounded-lg px-4.5 py-1.5 text-xs w-full sm:w-56 ${t.input}`} />
+              <input type="text" placeholder="Buscar..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className={`border rounded-lg px-4 py-1.5 text-xs w-full sm:w-56 ${t.input}`} />
             </div>
 
             <div className={`border rounded-2xl overflow-hidden ${t.card}`}>
@@ -2649,6 +2874,10 @@ export default function App() {
               <div className={`border rounded-2xl p-5 space-y-3 ${t.card}`}>
                 <h2 className="text-sm font-semibold flex items-center gap-2"><ShieldCheck className={`w-4 h-4 ${t.emeraldText}`} />Conectar Outro Celular (Casal)</h2>
                 <p className={`text-xs ${t.muted}`}>Para sua esposa/parceiro acessar os mesmos lançamentos no celular dela, peça para ela criar a própria conta e digitar este código na aba Casal:</p>
+                <div className="mb-2 flex items-center justify-between text-[11px] opacity-75">
+                  <span>Código deste aparelho:</span>
+                  <code className="font-mono font-bold text-emerald-300">DEV-{String(currentUser?.id || "").slice(0, 6).toUpperCase() || "000000"}</code>
+                </div>
                 <div className={`flex items-center justify-between border rounded-xl px-3.5 py-2 ${t.surface}`}>
                   <code className={`text-xs sm:text-sm font-mono font-bold ${t.emeraldText}`}>{workspace.inviteCode || "Carregando..."}</code>
                   <button
@@ -2667,7 +2896,7 @@ export default function App() {
                 <form onSubmit={handleJoinPartner} className="pt-2 space-y-2 border-t border-dashed border-[#EFE3CF]/15">
                   <label className={`text-[11px] ${t.muted}`}>Ou entre no espaço de outra pessoa com o código dela:</label>
                   <div className="flex gap-2">
-                    <input type="text" placeholder="Ex.: FIN-A1B2C3" value={joinCodeInput} onChange={(e) => setJoinCodeInput(e.target.value)} className={`flex-1 border rounded-xl px-4.5 py-1.5 text-xs ${t.input}`} />
+                    <input type="text" placeholder="Ex.: FIN-A1B2C3" value={joinCodeInput} onChange={(e) => setJoinCodeInput(e.target.value)} className={`flex-1 border rounded-xl px-4 py-1.5 text-xs ${t.input}`} />
                     <button type="submit" className="h-10 sm:h-11 px-6 min-w-[96px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] text-xs sm:text-sm font-extrabold whitespace-nowrap shrink-0 inline-flex items-center justify-center transition cursor-pointer">Entrar</button>
                   </div>
                 </form>
