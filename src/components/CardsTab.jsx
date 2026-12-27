@@ -127,7 +127,9 @@ function CustomSelect({
   placeholder = "Selecione...",
   isDark = true,
   direction = "down",
-  maxHeight = "max-h-60"
+  maxHeight = "max-h-60",
+  compact = false,
+  menuWide = false
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
@@ -155,7 +157,7 @@ function CustomSelect({
         type="button"
         onClick={() => setOpen((p) => !p)}
         style={{ height: "44px", minHeight: "44px" }}
-        className={`w-full px-3 rounded-xl border flex items-center justify-between gap-2 text-sm font-medium transition cursor-pointer box-border ${
+        className={`w-full ${compact ? "px-2.5 sm:px-3 text-xs sm:text-sm gap-1.5" : "px-3 text-sm gap-2"} rounded-xl border flex items-center justify-between font-medium transition cursor-pointer box-border ${
           isDark
             ? "bg-[#0F1412] text-[#EFE3CF] hover:border-emerald-500/40"
             : "bg-white text-zinc-900 hover:border-zinc-300"
@@ -184,7 +186,7 @@ function CustomSelect({
 
       {open && (
         <div
-          className={`absolute left-0 right-0 z-50 rounded-2xl border p-1.5 shadow-2xl overflow-y-auto space-y-0.5 ${maxHeight} ${
+          className={`absolute ${menuWide ? "right-0 left-auto min-w-[215px] sm:left-0 sm:right-0 sm:min-w-0" : "left-0 right-0"} z-50 rounded-2xl border p-1.5 shadow-2xl overflow-y-auto space-y-0.5 ${maxHeight} ${
             direction === "up" ? "bottom-full mb-1.5" : "top-full mt-1.5"
           } ${
             isDark
@@ -202,7 +204,7 @@ function CustomSelect({
                   onChange(opt.value);
                   setOpen(false);
                 }}
-                className={`w-full px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 text-sm font-medium transition cursor-pointer text-left ${
+                className={`w-full px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 ${compact ? "text-xs sm:text-sm" : "text-sm"} font-medium transition cursor-pointer text-left ${
                   active
                     ? "bg-emerald-500/15 text-emerald-400 font-semibold"
                     : isDark
@@ -210,7 +212,7 @@ function CustomSelect({
                     : "text-zinc-800 hover:bg-zinc-100"
                 }`}
               >
-                <span className="flex items-center gap-2.5 min-w-0 truncate">
+                <span className={`flex items-center gap-2.5 min-w-0 ${menuWide ? "whitespace-nowrap" : "truncate"}`}>
                   {renderOption ? renderOption(opt, active) : opt.label}
                 </span>
                 {active && <Check size={16} className="text-emerald-400 shrink-0" />}
@@ -713,8 +715,8 @@ function CardsTabInner({
           </div>
 
           {/* Valor (R$) e Tipo do Valor — exatamente mesma altura (44px) e mesmo fundo escuro */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
+          <div className="grid grid-cols-12 gap-2.5 sm:gap-3">
+            <div className="col-span-5">
               <label className={labelClass}>Valor (R$)</label>
               <input
                 type="number"
@@ -727,9 +729,11 @@ function CardsTabInner({
                 required
               />
             </div>
-            <div>
+            <div className="col-span-7">
               <label className={labelClass}>Tipo do Valor</label>
               <CustomSelect
+                compact
+                menuWide
                 value={formValueType}
                 onChange={(val) => updateForm({ valueType: val, amountType: val, type: val })}
                 isDark={isDark}
