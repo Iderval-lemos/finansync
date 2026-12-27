@@ -1,3 +1,5 @@
+import { checkBiometricHardware, getSavedBiometricEmail, wasBiometricDismissed, markBiometricDismissed, verifyBiometricPrompt, enableBiometricLogin, unlockAndGetBiometricCreds, disableBiometricLogin } from "./lib/biometricAuth";
+import { BiometricEnrollModal, BiometricAppLock } from "./components/BiometricPromptModal";
 import { FinanSyncSelect } from "./components/FinanSyncSelect";
 import { YearDropdown } from "./components/YearDropdown";
 import { CurrencyRatesCard } from "./components/CurrencyRatesCard";
@@ -13,7 +15,7 @@ import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell, Legend
 } from "recharts";
 import {
-  LayoutDashboard, Receipt, Users, PiggyBank, FileBarChart2, Plus, TrendingUp, Wallet, AlertTriangle, CheckCircle2, Clock, Lock, Globe, Bell, CalendarDays, Download, Upload, Copy, Check, Trash2, Edit3, History, ArrowUpRight, ArrowDownRight, CreditCard, Sparkles, X, Share2, Printer, Settings, Sun, Moon, Monitor, ShieldCheck, LogOut, Cloud, WifiOff, Loader2, FileSpreadsheet, Eye, EyeOff } from "lucide-react";
+  LayoutDashboard, Receipt, Users, PiggyBank, FileBarChart2, Plus, TrendingUp, Wallet, AlertTriangle, CheckCircle2, Clock, Lock, Globe, Bell, CalendarDays, Download, Upload, Copy, Check, Trash2, Edit3, History, ArrowUpRight, ArrowDownRight, CreditCard, Sparkles, X, Share2, Printer, Settings, Sun, Moon, Monitor, ShieldCheck, LogOut, Cloud, WifiOff, Loader2, FileSpreadsheet, Eye, EyeOff, Fingerprint } from "lucide-react";
 import { MONTHS, CATEGORIES, loadSyncQueue, enqueueSyncMutation } from "./lib/syncEngine";
 import { exportTransactionsToCSV, parseCSVImport } from "./lib/csvUtils";
 import {
@@ -200,6 +202,15 @@ export default function App() {
   const [authMode, setAuthMode] = useState("login");
   const [loginFailCount, setLoginFailCount] = useState(0);
   const [showAuthPass, setShowAuthPass] = useState(false);
+  const [bioSupported, setBioSupported] = useState(false);
+  const [bioEnabledEmail, setBioEnabledEmail] = useState(() => getSavedBiometricEmail());
+  const [bioEnrollOpen, setBioEnrollOpen] = useState(false);
+  const [bioEnrollBusy, setBioEnrollBusy] = useState(false);
+  const [bioEnrollErr, setBioEnrollErr] = useState("");
+  const [bioLocked, setBioLocked] = useState(() => Boolean(getSavedBiometricEmail()));
+  const [bioLoginBusy, setBioLoginBusy] = useState(false);
+  const pendingBioCredsRef = useRef(null);
+  const coldLockCheckedRef = useRef(false);
   const [authConfirmPassword, setAuthConfirmPassword] = useState("");
   const [notifPerm, setNotifPerm] = useState(() =>
     typeof Notification !== "undefined" ? Notification.permission : "unsupported"
@@ -610,7 +621,7 @@ export default function App() {
           }
         }
         if (!error && loginData?.user && !loginData.user.email_confirmed_at) {
-          await supabase.auth.signOut();
+          setBioLocked(false); await supabase.auth.signOut();
           setAuthError("Você ainda não confirmou seu e-mail. Verifique sua caixa de entrada (e o spam) e clique no link de ativação antes de entrar.");
           return;
         }
@@ -624,7 +635,7 @@ export default function App() {
   }
 
   async function handleLogout() {
-    await supabase.auth.signOut();
+    setBioLocked(false); await supabase.auth.signOut();
     setTransactions([]);
     setPlanning([]);
     setClosures([]);
@@ -707,6 +718,96 @@ export default function App() {
 
   const monthSummary = useMemo(() => summarizeMonth(monthTransactions), [monthTransactions]);
 
+  useEffect(() => {
+    checkBiometricHardware().then((res) => {
+      setBioSupported(res.supported);
+      if (!res.supported) setBioLocked(false);
+    });
+  }, []);
+
+  // Mostrar bloqueio biométrico na abertura se já tiver digital habilitada
+  useEffect(() => {
+    if (coldLockCheckedRef.current) return;
+    if (!session?.user) {
+      setBioLocked(false);
+      return;
+    }
+    coldLockCheckedRef.current = true;
+    const savedEmail = getSavedBiometricEmail();
+    if (bioSupported && savedEmail && savedEmail.toLowerCase() === String(session.user.email || "").toLowerCase()) {
+      setBioLocked(true);
+    } else {
+      setBioLocked(false);
+    }
+  }, [session?.user?.id, bioSupported]);
+
+  // Convidar usuário a habilitar digital após entrar com e-mail e senha (em aparelho compatível)
+  useEffect(() => {
+    const uid = session?.user?.id;
+    const email = session?.user?.email;
+    if (!uid || !email || !bioSupported) return;
+    if (getSavedBiometricEmail() || wasBiometricDismissed(uid)) return;
+    if (pendingBioCredsRef.current?.email && pendingBioCredsRef.current?.password) {
+      const t = setTimeout(() => setBioEnrollOpen(true), 600);
+      return () => clearTimeout(t);
+    }
+  }, [session?.user?.id, bioSupported]);
+
+  async function handleEnrollBiometrics() {
+    const creds = pendingBioCredsRef.current || {
+      email: session?.user?.email || authEmail,
+      password: authPassword
+    };
+    if (!creds?.email || !creds?.password) {
+      setBioEnrollErr("Entre com e-mail e senha para vincular sua digital.");
+      return;
+    }
+    setBioEnrollErr("");
+    setBioEnrollBusy(true);
+    try {
+      await enableBiometricLogin(creds.email, creds.password);
+      setBioEnabledEmail(creds.email);
+      pendingBioCredsRef.current = null;
+      setBioEnrollOpen(false);
+      showToast?.("Digital habilitada! Na próxima vez você já entra com a digital.");
+    } catch {
+      setBioEnrollErr("Não foi possível confirmar sua digital. Tente novamente.");
+    } finally {
+      setBioEnrollBusy(false);
+    }
+  }
+
+  async function handleBiometricSignIn() {
+    if (bioLoginBusy) return;
+    setBioLoginBusy(true);
+    setAuthError("");
+    try {
+      const creds = await unlockAndGetBiometricCreds();
+      const { error } = await supabase.auth.signInWithPassword({
+        email: creds.username,
+        password: creds.password
+      });
+      if (error) {
+        setAuthError("Sua senha mudou. Entre uma vez com e-mail e senha para atualizar a digital.");
+        await disableBiometricLogin();
+        setBioEnabledEmail("");
+      } else {
+        coldLockCheckedRef.current = true;
+        setBioLocked(false);
+        setLoginFailCount(0);
+      }
+    } catch {
+      // Usuário cancelou ou digital não reconhecida — mantém e-mail/senha disponível
+    } finally {
+      setBioLoginBusy(false);
+    }
+  }
+
+  async function handleUnlockAppWithBiometrics() {
+    await verifyBiometricPrompt("Confirme sua digital para abrir o FinanSync");
+    setBioLocked(false);
+  }
+
   async function handleDeleteAccount() {
     if (!session?.user || deletingAccount) return;
     setDeletingAccount(true);
@@ -730,7 +831,7 @@ export default function App() {
         keysToRemove.forEach((k) => localStorage.removeItem(k));
       } catch {}
 
-      try { await supabase.auth.signOut(); } catch {}
+      try { setBioLocked(false); await supabase.auth.signOut(); } catch {}
 
       setDeleteAccountOpen(false);
       setDeleteAccountChecked(false);
@@ -1717,6 +1818,17 @@ export default function App() {
                 Esqueceu a senha?
               </button>
             )}
+            {authMode === "login" && bioSupported && Boolean(bioEnabledEmail) && (
+              <button
+                type="button"
+                disabled={bioLoginBusy}
+                onClick={handleBiometricSignIn}
+                className="w-full py-2.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 font-bold text-xs inline-flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
+              >
+                <Fingerprint size={16} />
+                <span>{bioLoginBusy ? "Verificando digital..." : "Entrar com digital"}</span>
+              </button>
+            )}
           </form>
 
           <p className={`text-[11px] text-center pt-2 border-t ${t.divider} ${t.muted}`}>
@@ -2037,6 +2149,28 @@ export default function App() {
           </div>
         </div>
       )}
+      <BiometricEnrollModal
+        open={bioEnrollOpen}
+        email={session?.user?.email || authEmail}
+        loading={bioEnrollBusy}
+        error={bioEnrollErr}
+        onEnable={handleEnrollBiometrics}
+        onDismiss={() => {
+          markBiometricDismissed(session?.user?.id);
+          pendingBioCredsRef.current = null;
+          setBioEnrollOpen(false);
+        }}
+      />
+      <BiometricAppLock
+        open={Boolean(session?.user && bioLocked && bioSupported && bioEnabledEmail)}
+        email={session?.user?.email || bioEnabledEmail}
+        onUnlock={handleUnlockAppWithBiometrics}
+        onUsePassword={async () => {
+          setBioLocked(false);
+          try { setBioLocked(false); await supabase.auth.signOut(); } catch {}
+          setSession?.(null);
+        }}
+      />
       <CalendarModal
         open={calendarOpen}
         onClose={() => setCalendarOpen(false)}
@@ -2697,6 +2831,42 @@ export default function App() {
                   </FinanSyncSelect>
                 </div>
               </div>
+              {bioSupported && (
+                <div className={`border rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${isDark ? "bg-[#151D1A] border-[#26342E]" : "bg-white border-zinc-200"}`}>
+                  <div className="min-w-0 flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0">
+                      <Fingerprint size={18} />
+                    </div>
+                    <div className="min-w-0">
+                      <h4 className="text-xs sm:text-sm font-bold">Acesso por Digital</h4>
+                      <p className="text-[11px] opacity-65">
+                        {bioEnabledEmail ? "Digital ativa neste aparelho." : "Entre mais rápido usando a digital do telefone."}
+                      </p>
+                    </div>
+                  </div>
+                  {bioEnabledEmail ? (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await disableBiometricLogin();
+                        setBioEnabledEmail("");
+                        showToast?.("Acesso por digital desativado.");
+                      }}
+                      className="h-9 px-3.5 rounded-xl border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold cursor-pointer shrink-0"
+                    >
+                      Desativar digital
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setBioEnrollOpen(true)}
+                      className="h-9 px-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] text-xs font-extrabold cursor-pointer shrink-0"
+                    >
+                      Habilitar digital
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className={`p-3 rounded-xl border flex items-center justify-between text-xs ${t.surface}`}>

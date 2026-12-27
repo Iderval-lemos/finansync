@@ -6,6 +6,11 @@
     "backgroundColor": "#0F1412"
   },
   "server": {
-    "androidScheme": "https"
+    "url": "https://iderval-lemos.github.io/finansync/",
+    "androidScheme": "https",
+    "allowNavigation": [
+      "iderval-lemos.github.io",
+      "*.supabase.co"
+    ]
   }
 }
