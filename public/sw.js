@@ -1,4 +1,4 @@
-const CACHE_NAME = "finansync-offline-1798380405449";
+const CACHE_NAME = "finansync-offline-1798381947059";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -26,7 +26,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    fetch(req)
+    fetch(req.mode === "navigate" ? new Request(req, { cache: "no-store" }) : req)
       .then((res) => {
         if (res && res.ok) {
           const copy = res.clone();
