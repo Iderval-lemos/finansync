@@ -1,3 +1,4 @@
+import { QuickCardPurchaseFields } from "./components/QuickCardPurchaseFields";
 import { App as CapApp } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 import { registerPushNotifications } from "./lib/pushHandler";
@@ -303,6 +304,7 @@ export default function App() {
   const [searchTerm, setSearchTerm] = useState("");
 
   const [quickModalOpen, setQuickModalOpen] = useState(false);
+  const [quickMode, setQuickMode] = useState("tx");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const [pushHelpOpen, setPushHelpOpen] = useState(false);
@@ -3349,13 +3351,24 @@ export default function App() {
       {/* Modal Novo / Editar Lançamento com Mês, Ano e Quantidade de Meses */}
       {quickModalOpen && (
         <div className="no-print fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <form onSubmit={handleSaveTransaction} className={`w-full sm:max-w-lg border rounded-t-3xl sm:rounded-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto ${t.card}`}>
+          <form onSubmit={async (e) => {
+            if (!editingTx && quickMode === "card") {
+              const desc = String(cardForm?.description || "").trim();
+              const amt = Number(String(cardForm?.amount || "").replace(",", ".")) || 0;
+              if (!desc || amt <= 0) { e.preventDefault(); return; }
+              await handleSaveCardPurchase(e);
+              setQuickModalOpen(false);
+              setQuickMode("tx");
+            } else {
+              return handleSaveTransaction(e);
+            }
+          }} className={`w-full sm:max-w-lg border rounded-t-3xl sm:rounded-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto ${t.card}`}>
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold">{editingTx ? "Editar Lançamento" : "Novo Lançamento"}</h3>
-              <button type="button" onClick={() => setQuickModalOpen(false)} className={t.muted}><X className="w-5 h-5" /></button>
+              <button type="button" onClick={() => { setQuickModalOpen(false); setQuickMode("tx"); }} className={t.muted}><X className="w-5 h-5" /></button>
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {[{ id: "income", label: "Ganho" }, { id: "fixed", label: "Desp. Fixa" }, { id: "variable", label: "Desp. Variável" }].map((item) => (
                 <button
                   key={item.id}
@@ -3373,7 +3386,32 @@ export default function App() {
                   {item.label}
                 </button>
               ))}
+            
+              {!editingTx && (
+                <button
+                  type="button"
+                  onClick={() => setQuickMode("card")}
+                  className={`py-2 px-2 rounded-xl border text-xs font-bold transition cursor-pointer ${quickMode === "card" ? "bg-emerald-500 text-[#0F1412] border-emerald-400" : (t.pillInactive || "")}`}
+                >
+                  Cartões
+                </button>
+              )}
             </div>
+            {!editingTx && quickMode === "card" ? (
+              <QuickCardPurchaseFields
+                cardForm={cardForm}
+                setCardForm={setCardForm}
+                cardLimits={cardLimits}
+                categories={CATEGORIES}
+                availableYears={availableYears}
+                selectedMonth={selectedMonth}
+                selectedYear={selectedYear}
+                isDark={isDark}
+                formatMoney={formatMoney}
+              />
+            ) : (
+              <>
+                
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="sm:col-span-2">
@@ -3462,6 +3500,9 @@ export default function App() {
               )}
             </div>
             <button type="submit" className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-bold text-xs">{editingTx ? "Salvar Alterações" : "Adicionar Lançamento"}</button>
+          
+              </>
+            )}
           </form>
         </div>
       )}
