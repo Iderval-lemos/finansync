@@ -2760,7 +2760,7 @@ export default function App() {
                 className="hidden"
               />
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
+              <div className={`grid grid-cols-2 ${(transactions.length > 0 || planning.length > 0) ? "sm:grid-cols-4" : "sm:grid-cols-3 md:grid-cols-5"} gap-2.5`}>
                 <button
                   type="button"
                   onClick={() => setImportOpen(true)}
@@ -2802,7 +2802,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setConfirmClearOpen(true)}
-                  className="col-span-2 sm:col-span-1 flex flex-col items-center justify-center gap-1.5 text-center min-h-[78px] px-2.5 py-3 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-[11px] font-semibold leading-tight transition cursor-pointer"
+                  className={`flex flex-col items-center justify-center gap-1.5 text-center min-h-[78px] px-2.5 py-3 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-[11px] font-semibold leading-tight transition cursor-pointer ${(transactions.length > 0 || planning.length > 0) ? "" : "col-span-2 sm:col-span-1"}`}
                 >
                   <Trash2 size={20} className="shrink-0" />
                   <span>Zerar Lançamentos</span>
