@@ -444,6 +444,7 @@ function CardsTabInner({
   const formCategory = safeForm.category || safeCategories[0];
   const formStartMonth = safeForm.startMonth !== undefined ? Number(safeForm.startMonth) : safeMonthIdx;
   const formStartYear = safeForm.startYear !== undefined ? Number(safeForm.startYear) : safeYearNum;
+  const formDueDay = safeForm.dueDay !== undefined && safeForm.dueDay !== "" ? Number(safeForm.dueDay) : 10;
 
   const perInstallment =
     formValueType === "installment" || formValueType === "parcela"
@@ -829,6 +830,22 @@ function CardsTabInner({
               isDark={isDark}
               direction="up"
               options={safeYears.map((yr) => ({ value: yr, label: String(yr) }))}
+            />
+          </div>
+
+          
+          {/* Dia de vencimento da fatura */}
+          <div>
+            <label className={labelClass}>Dia de vencimento da fatura</label>
+            <CustomSelect
+              value={formDueDay}
+              onChange={(val) => updateForm({ dueDay: Number(val) })}
+              isDark={isDark}
+              direction="up"
+              options={Array.from({ length: 31 }, (_, i) => ({
+                value: i + 1,
+                label: `Todo dia ${String(i + 1).padStart(2, "0")}`
+              }))}
             />
           </div>
 

@@ -1902,7 +1902,7 @@ export default function App() {
         category: cardForm.category,
         paymentMethod: `Cartão: ${cardForm.cardName}`,
         installmentLabel: count > 1 ? `${i + 1}/${count}` : "À vista",
-        dueDay: Number(cardForm.dueDay) || 10,
+        dueDay: Math.max(1, Math.min(31, Number(cardForm?.dueDay) || 10)) || 10,
         recurrence: count > 1 ? "Parcelado" : "Única",
         visibility: isSharedMode ? "shared" : "private",
         splitMode: isSharedMode ? "50_50" : "author_100",
