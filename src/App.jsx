@@ -249,6 +249,9 @@ export default function App() {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [tabDir, setTabDir] = useState("right");
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
+  const [deleteAccountChecked, setDeleteAccountChecked] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const monthsStripRef = useRef(null);
   const [dueAlertDays, setDueAlertDays] = useState(() => {
     try { return localStorage.getItem("finansync_due_alert_days") || "3"; } catch { return "3"; }
@@ -695,6 +698,46 @@ export default function App() {
   }, [visibleTransactions, selectedYear, selectedMonth]);
 
   const monthSummary = useMemo(() => summarizeMonth(monthTransactions), [monthTransactions]);
+
+  async function handleDeleteAccount() {
+    if (!session?.user || deletingAccount) return;
+    setDeletingAccount(true);
+    try {
+      const { error } = await supabase.rpc("delete_my_account");
+      if (error) {
+        showToast?.("Erro ao excluir conta: " + (error.message || "tente novamente."));
+        setDeletingAccount(false);
+        return;
+      }
+
+      // Limpar todos os vestígios locais deste usuário
+      try {
+        const keysToRemove = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && (k.startsWith("finansync") || k.startsWith("sb-"))) {
+            keysToRemove.push(k);
+          }
+        }
+        keysToRemove.forEach((k) => localStorage.removeItem(k));
+      } catch {}
+
+      try { await supabase.auth.signOut(); } catch {}
+
+      setDeleteAccountOpen(false);
+      setDeleteAccountChecked(false);
+      setSettingsOpen?.(false);
+      setTransactions?.([]);
+      setPlanning?.([]);
+      setClosures?.([]);
+      setSession?.(null);
+      showToast?.("Sua conta e todos os seus dados foram excluídos permanentemente.");
+    } catch {
+      showToast?.("Erro de conexão ao excluir conta.");
+    } finally {
+      setDeletingAccount(false);
+    }
+  }
 
   useEffect(() => {
     const metaDays = session?.user?.user_metadata?.due_alert_days;
@@ -1917,6 +1960,75 @@ export default function App() {
         isDark={isDark}
         formatMoney={formatMoney}
       />
+      {deleteAccountOpen && (
+        <div
+          className="fixed inset-0 z-[95] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+          onClick={() => { if (!deletingAccount) setDeleteAccountOpen(false); }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-md rounded-2xl border p-5 sm:p-6 space-y-4 shadow-2xl ${isDark ? "bg-[#121916] border-rose-500/30 text-[#EAE6DC]" : "bg-white border-rose-200 text-zinc-900"}`}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center shrink-0">
+                  <AlertTriangle size={20} />
+                </div>
+                <div>
+                  <h3 className="text-sm sm:text-base font-extrabold text-rose-400">
+                    Excluir conta permanentemente?
+                  </h3>
+                  <p className="text-[11px] opacity-70">Esta ação não pode ser desfeita.</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={deletingAccount}
+                onClick={() => setDeleteAccountOpen(false)}
+                className="p-1.5 rounded-lg text-zinc-400 hover:text-white cursor-pointer bg-transparent border-0"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="p-3.5 rounded-xl border border-rose-500/20 bg-rose-500/10 text-xs leading-relaxed text-rose-200/95">
+              Tem certeza que deseja excluir sua conta e apagar <strong>todos</strong> os seus dados no Supabase? Todos os seus lançamentos, cartões, metas, cofrinhos, dívidas, preferências e acesso serão removidos definitivamente e não deixarão rastro.
+            </div>
+
+            <label className="flex items-start gap-2.5 text-xs cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={deleteAccountChecked}
+                onChange={(e) => setDeleteAccountChecked(e.target.checked)}
+                className="mt-0.5 accent-rose-500 cursor-pointer"
+              />
+              <span className="opacity-90">
+                Sim, tenho certeza que desejo excluir minha conta e apagar todos os dados permanentemente.
+              </span>
+            </label>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
+              <button
+                type="button"
+                disabled={deletingAccount}
+                onClick={() => setDeleteAccountOpen(false)}
+                className="h-10 px-4 rounded-xl border text-xs font-semibold cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={!deleteAccountChecked || deletingAccount}
+                onClick={handleDeleteAccount}
+                className="h-10 px-4 rounded-xl bg-rose-500 hover:bg-rose-400 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-extrabold inline-flex items-center gap-1.5 transition cursor-pointer"
+              >
+                {deletingAccount ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                <span>{deletingAccount ? "Excluindo..." : "Sim, excluir tudo"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       <CalendarModal
         open={calendarOpen}
         onClose={() => setCalendarOpen(false)}
@@ -2688,6 +2800,28 @@ export default function App() {
                   <span>Zerar Lançamentos</span>
                 </button>
               </div>
+            </div>
+
+            <div className="pt-4 border-t border-rose-500/20 space-y-2.5">
+              <div>
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-rose-400">
+                  Zona de Perigo
+                </h4>
+                <p className="text-[11px] opacity-70">
+                  Exclui permanentemente sua conta e todos os seus dados no servidor, sem possibilidade de recuperação.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setDeleteAccountChecked(false);
+                  setDeleteAccountOpen(true);
+                }}
+                className="w-full h-10 px-4 rounded-xl border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold inline-flex items-center justify-center gap-2 transition cursor-pointer"
+              >
+                <Trash2 size={15} />
+                <span>Excluir minha conta e apagar tudo</span>
+              </button>
             </div>
 
             <div className={`pt-4 border-t text-center space-y-1 ${t.divider}`}>
