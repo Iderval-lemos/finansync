@@ -1422,8 +1422,8 @@ export default function App() {
 
   // Sincronização silenciosa em segundo plano (a cada 8s + ao reabrir tela)
   // Garante recebimento de TODOS os lançamentos e notificações do parceiro SEM fechar/reabrir o app
-  const liveSyncSeenTxRef = useRef(new Set());
-  const liveSyncSeenPlanRef = useRef(new Set());
+  const liveSyncTxMapRef = useRef(new Map());
+  const liveSyncPlanMapRef = useRef(new Map());
   const liveSyncInitRef = useRef("");
   const liveSyncBusyRef = useRef(false);
 
@@ -1432,8 +1432,15 @@ export default function App() {
     const wsKey = `${workspace.id}:${currentUser.id}`;
     if (liveSyncInitRef.current !== wsKey) {
       liveSyncInitRef.current = "";
-      liveSyncSeenTxRef.current = new Set();
-      liveSyncSeenPlanRef.current = new Set();
+      liveSyncTxMapRef.current = new Map();
+      liveSyncPlanMapRef.current = new Map();
+    }
+
+    function txSig(r) {
+      return `${r.updated_at || ""}|${r.amount}|${r.status}|${r.description}|${r.payment_method || ""}`;
+    }
+    function planSig(p) {
+      return `${p.updated_at || ""}|${p.current ?? p.current_amount ?? 0}|${p.target ?? p.target_amount ?? 0}|${p.title || ""}`;
     }
 
     async function pollSharedUpdates() {
@@ -1456,71 +1463,167 @@ export default function App() {
         const rawTxs = Array.isArray(txRes?.data) ? txRes.data : [];
         const rawPlans = Array.isArray(planRes?.data) ? planRes.data : [];
 
-        // Primeira passada: registra baseline sem disparar avisos de itens antigos
         if (liveSyncInitRef.current !== wsKey) {
-          rawTxs.forEach((r) => r?.id && liveSyncSeenTxRef.current.add(String(r.id)));
-          rawPlans.forEach((p) => p?.id && liveSyncSeenPlanRef.current.add(String(p.id)));
+          rawTxs.forEach((r) => r?.id && liveSyncTxMapRef.current.set(String(r.id), { row: r, sig: txSig(r) }));
+          rawPlans.forEach((p) => p?.id && liveSyncPlanMapRef.current.set(String(p.id), { row: p, sig: planSig(p) }));
           liveSyncInitRef.current = wsKey;
           return;
         }
 
-        let gotNewTx = false;
+        const isCoupleShared = (workspace.members || []).length > 1;
+        const nextTxIds = new Set();
+        let txChanged = false;
+
         rawTxs.forEach((row) => {
           if (!row?.id) return;
           const rid = String(row.id);
-          if (liveSyncSeenTxRef.current.has(rid)) return;
-          liveSyncSeenTxRef.current.add(rid);
-          gotNewTx = true;
+          nextTxIds.add(rid);
+          const curSig = txSig(row);
+          const prevEntry = liveSyncTxMapRef.current.get(rid);
 
-          // Ignora itens privados, locais ou criados pela própria pessoa
-          if (row.visibility === "private") return;
-          if (typeof wasLocalAction === "function" && wasLocalAction(rid)) return;
-          if (typeof wasBroadcastSeen === "function" && wasBroadcastSeen(rid)) return;
-          if (row.author_id && String(row.author_id) === String(currentUser.id)) return;
+          if (!prevEntry) {
+            liveSyncTxMapRef.current.set(rid, { row, sig: curSig });
+            txChanged = true;
 
-          if (typeof markBroadcastSeen === "function") markBroadcastSeen(rid);
-          const txLike = {
-            id: row.id,
-            kind: row.kind || "variable",
-            description: row.description || "Lançamento",
-            amount: Math.abs(Number(row.amount || 0)),
-            category: row.category || "",
-            paymentMethod: row.payment_method || row.paymentMethod || "",
-            status: row.status || "pending",
-            authorName: getPartnerFallbackName(workspace.members, currentUser.id, row.author_name)
-          };
-          pushSharedNotif(buildTxNotification(txLike, "create", txLike.authorName));
+            if (
+              isCoupleShared &&
+              row.visibility !== "private" &&
+              !(typeof wasLocalAction === "function" && wasLocalAction(rid)) &&
+              !(typeof wasBroadcastSeen === "function" && wasBroadcastSeen(rid)) &&
+              (!row.author_id || String(row.author_id) !== String(currentUser.id))
+            ) {
+              if (typeof markBroadcastSeen === "function") markBroadcastSeen(rid);
+              const partnerName = getPartnerFallbackName(workspace.members, currentUser.id, row.author_name);
+              const txLike = {
+                id: row.id,
+                kind: row.kind || "variable",
+                description: row.description || "Lançamento",
+                amount: Math.abs(Number(row.amount || 0)),
+                category: row.category || "",
+                paymentMethod: row.payment_method || row.paymentMethod || "",
+                status: row.status || "pending",
+                authorName: partnerName
+              };
+              pushSharedNotif(buildTxNotification(txLike, "create", partnerName));
+            }
+          } else if (prevEntry.sig !== curSig) {
+            const oldStatus = prevEntry.row?.status;
+            liveSyncTxMapRef.current.set(rid, { row, sig: curSig });
+            txChanged = true;
+
+            if (
+              isCoupleShared &&
+              row.visibility !== "private" &&
+              !(typeof wasLocalAction === "function" && wasLocalAction(rid)) &&
+              !(typeof wasBroadcastSeen === "function" && wasBroadcastSeen(rid))
+            ) {
+              if (typeof markBroadcastSeen === "function") markBroadcastSeen(rid);
+              const partnerName = getPartnerFallbackName(workspace.members, currentUser.id, row.author_name);
+              const act = oldStatus !== row.status && row.status === "paid" ? "paid" : "update";
+              const txLike = {
+                id: row.id,
+                kind: row.kind || "variable",
+                description: row.description || "Lançamento",
+                amount: Math.abs(Number(row.amount || 0)),
+                category: row.category || "",
+                paymentMethod: row.payment_method || row.paymentMethod || "",
+                status: row.status || "pending",
+                authorName: partnerName
+              };
+              pushSharedNotif(buildTxNotification(txLike, act, partnerName));
+            }
+          }
         });
 
-        let gotNewPlan = false;
+        for (const [oldId, oldEntry] of liveSyncTxMapRef.current.entries()) {
+          if (!nextTxIds.has(oldId)) {
+            liveSyncTxMapRef.current.delete(oldId);
+            txChanged = true;
+            const r = oldEntry.row;
+            if (
+              isCoupleShared &&
+              r &&
+              r.visibility !== "private" &&
+              !(typeof wasLocalAction === "function" && wasLocalAction(oldId)) &&
+              !(typeof wasBroadcastSeen === "function" && wasBroadcastSeen(oldId))
+            ) {
+              if (typeof markBroadcastSeen === "function") markBroadcastSeen(oldId);
+              const partnerName = getPartnerFallbackName(workspace.members, currentUser.id);
+              const origAuthor = r.author_name ? ` feito por ${r.author_name}` : "";
+              pushSharedNotif({
+                id: `del-${oldId}-${Date.now()}`,
+                type: r.kind === "income" ? "income" : "variable",
+                title: "Lançamento excluído",
+                message: `${partnerName} excluiu o lançamento de ${formatMoney(Math.abs(Number(r.amount || 0)))}${origAuthor} (${r.description || "Lançamento"}).`,
+                createdAt: new Date().toISOString()
+              });
+            }
+          }
+        }
+
+        const nextPlanIds = new Set();
+        let planChanged = false;
+
         rawPlans.forEach((row) => {
           if (!row?.id) return;
           const rid = String(row.id);
-          if (liveSyncSeenPlanRef.current.has(rid)) return;
-          liveSyncSeenPlanRef.current.add(rid);
-          gotNewPlan = true;
+          nextPlanIds.add(rid);
+          const curSig = planSig(row);
+          const prevEntry = liveSyncPlanMapRef.current.get(rid);
 
-          if (typeof wasLocalAction === "function" && wasLocalAction(rid)) return;
-          if (typeof wasBroadcastSeen === "function" && wasBroadcastSeen(rid)) return;
-          if (row.author_id && String(row.author_id) === String(currentUser.id)) return;
+          if (!prevEntry || prevEntry.sig !== curSig) {
+            const isNew = !prevEntry;
+            liveSyncPlanMapRef.current.set(rid, { row, sig: curSig });
+            planChanged = true;
 
-          if (typeof markBroadcastSeen === "function") markBroadcastSeen(rid);
-          const planLike = {
-            id: row.id,
-            type: row.type || row.kind || "goal",
-            title: row.title || row.description || "Planejamento",
-            target: Number(row.target ?? row.target_amount ?? 0),
-            current: Number(row.current ?? row.current_amount ?? 0)
-          };
-          const partnerName = getPartnerFallbackName(workspace.members, currentUser.id, row.author_name);
-          pushSharedNotif(buildPlanNotification(planLike, "create", partnerName));
+            if (
+              isCoupleShared &&
+              !(typeof wasLocalAction === "function" && wasLocalAction(rid)) &&
+              !(typeof wasBroadcastSeen === "function" && wasBroadcastSeen(rid)) &&
+              (!isNew || !row.author_id || String(row.author_id) !== String(currentUser.id))
+            ) {
+              if (typeof markBroadcastSeen === "function") markBroadcastSeen(rid);
+              const partnerName = getPartnerFallbackName(workspace.members, currentUser.id, row.author_name);
+              const planLike = {
+                id: row.id,
+                type: row.type || row.kind || "goal",
+                title: row.title || row.description || "Planejamento",
+                target: Number(row.target ?? row.target_amount ?? 0),
+                current: Number(row.current ?? row.current_amount ?? 0)
+              };
+              pushSharedNotif(buildPlanNotification(planLike, isNew ? "create" : "update", partnerName));
+            }
+          }
         });
 
-        // Atualizar a lista na tela imediatamente sem precisar fechar/abrir o app!
-        if (gotNewTx && true) {
+        for (const [oldId, oldEntry] of liveSyncPlanMapRef.current.entries()) {
+          if (!nextPlanIds.has(oldId)) {
+            liveSyncPlanMapRef.current.delete(oldId);
+            planChanged = true;
+            const p = oldEntry.row;
+            if (
+              isCoupleShared &&
+              p &&
+              !(typeof wasLocalAction === "function" && wasLocalAction(oldId)) &&
+              !(typeof wasBroadcastSeen === "function" && wasBroadcastSeen(oldId))
+            ) {
+              if (typeof markBroadcastSeen === "function") markBroadcastSeen(oldId);
+              const partnerName = getPartnerFallbackName(workspace.members, currentUser.id);
+              pushSharedNotif({
+                id: `delp-${oldId}-${Date.now()}`,
+                type: "goal",
+                title: "Planejamento excluído",
+                message: `${partnerName} excluiu "${p.title || "Meta"}" (${formatMoney(Math.abs(Number(p.target ?? p.target_amount ?? 0)))}).`,
+                createdAt: new Date().toISOString()
+              });
+            }
+          }
+        }
+
+        if (txChanged && true) {
           setTransactions(rawTxs.map(mapTxFromDb));
         }
-        if (gotNewPlan && true) {
+        if (planChanged && true) {
           setPlanning(rawPlans.map(mapPlanFromDb));
         }
       } catch {} finally {
@@ -2436,6 +2539,26 @@ export default function App() {
                             className="px-2 py-1 rounded-lg bg-emerald-500 text-[#0F1412] text-[10px] font-extrabold shrink-0 cursor-pointer"
                           >
                             Ativar
+                          </button>
+                        )}
+                        {nativePushStatus.ok && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                const { data, error } = await supabase.functions.invoke("send-push", {
+                                  body: { action: "test_self", user_id: session?.user?.id }
+                                });
+                                if (error) showToast?.("Erro Push: " + error.message);
+                                else if (data?.delivered > 0) showToast?.("Push de teste enviado para este celular!");
+                                else showToast?.("Falha Push: " + (data?.errorDetail || "sem tokens"));
+                              } catch {
+                                showToast?.("Erro ao testar Push.");
+                              }
+                            }}
+                            className="px-2 py-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 text-[10px] font-bold shrink-0 cursor-pointer"
+                          >
+                            Testar
                           </button>
                         )}
                       </div>
