@@ -50,7 +50,7 @@ export function ForgotPasswordModal({
     setLoading(true);
     try {
       const { error: err } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
-        redirectTo: window.location.origin + window.location.pathname
+        redirectTo: "https://iderval-lemos.github.io/finansync/"
       });
       if (err) {
         setError(err.message || "Não foi possível enviar o código.");

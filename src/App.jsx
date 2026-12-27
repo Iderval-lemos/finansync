@@ -596,7 +596,7 @@ export default function App() {
         const { data, error } = await supabase.auth.signUp({
           email: authEmail.trim(),
           password: authPassword,
-          options: { emailRedirectTo: window.location.origin + "/finansync/", data: { full_name: authName.trim() || authEmail.split("@")[0] } }
+          options: { emailRedirectTo: "https://iderval-lemos.github.io/finansync/", data: { full_name: authName.trim() || authEmail.split("@")[0] } }
         });
         if (error) throw error;
         if (!data.session) setAuthError("Conta criada com sucesso! Verifique seu e-mail para ativar sua conta.");

@@ -1,0 +1,11 @@
+{
+  "appId": "com.iderval.finansync",
+  "appName": "FinanSync",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#0F1412"
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

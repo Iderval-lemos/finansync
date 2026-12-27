@@ -1,3 +1,8 @@
 node_modules
 dist
 .DS_Store
+
+FinanSync.apk
+android/app/build/
+android/build/
+android/.gradle/

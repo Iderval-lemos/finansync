@@ -9,6 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@capacitor/android": "^8.7.2",
+    "@capacitor/core": "^8.7.2",
     "@supabase/supabase-js": "^2.121.0",
     "lucide-react": "^0.453.0",
     "react": "^18.3.1",
@@ -16,6 +18,8 @@
     "recharts": "^2.13.0"
   },
   "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^8.7.2",
     "@vitejs/plugin-react": "^4.3.2",
     "vite": "^5.4.8"
   }
