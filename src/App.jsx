@@ -2316,18 +2316,7 @@ export default function App() {
             )}
           </form>
 
-                {(workspace.members || []).length > 1 && (
-                  <div className="pt-3 border-t border-dashed border-rose-500/25">
-                    <button
-                      type="button"
-                      onClick={() => setLeaveWorkspaceOpen(true)}
-                      className="w-full h-10 px-4 rounded-xl border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold inline-flex items-center justify-center gap-2 transition cursor-pointer"
-                    >
-                      <Unlink size={14} />
-                      <span>Desconectar conta compartilhada</span>
-                    </button>
-                  </div>
-                )}
+                
 
           <p className={`text-[11px] text-center pt-2 border-t ${t.divider} ${t.muted}`}>
             Criado e desenvolvido por <span className={`font-semibold ${t.emeraldText}`}>Iderval Lemos</span>
@@ -3183,6 +3172,19 @@ export default function App() {
                     <button type="submit" className="h-10 sm:h-11 px-6 min-w-[96px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] text-xs sm:text-sm font-extrabold whitespace-nowrap shrink-0 inline-flex items-center justify-center transition cursor-pointer">Entrar</button>
                   </div>
                 </form>
+
+                {((workspace.members || []).length > 1 || transactions.some((x) => x?.authorId && String(x.authorId) !== String(currentUser?.id)) || planning.some((x) => x?.authorId && String(x.authorId) !== String(currentUser?.id))) && (
+                  <div className="pt-3 border-t border-dashed border-rose-500/25">
+                    <button
+                      type="button"
+                      onClick={() => setLeaveWorkspaceOpen(true)}
+                      className="w-full h-10 px-4 rounded-xl border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold inline-flex items-center justify-center gap-2 transition cursor-pointer"
+                    >
+                      <Unlink size={14} />
+                      <span>Desconectar conta compartilhada</span>
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className={`border rounded-2xl p-5 space-y-3 ${t.card}`}>
