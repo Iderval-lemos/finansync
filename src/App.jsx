@@ -216,6 +216,7 @@ export default function App() {
   const pendingBioCredsRef = useRef(null);
   const coldLockCheckedRef = useRef(false);
   const [authConfirmPassword, setAuthConfirmPassword] = useState("");
+  const [nativePushStatus, setNativePushStatus] = useState(null);
   const [notifPerm, setNotifPerm] = useState(() =>
     typeof Notification !== "undefined" ? Notification.permission : "unsupported"
   );
@@ -1076,6 +1077,10 @@ export default function App() {
   useEffect(() => { latestPlansRef.current = Array.isArray(planning) ? planning : []; }, [planning]);
 
   async function requestSystemNotifPermission() {
+    if (Capacitor.isNativePlatform() && session?.user?.id) {
+      await registerPushNotifications(supabase, session.user.id, setNativePushStatus);
+      return;
+    }
     if (typeof Notification === "undefined") {
       showToast?.("Seu navegador não suporta notificações do sistema.");
       return;
@@ -1207,7 +1212,7 @@ export default function App() {
   // Registrar token FCM sempre que um usuário real estiver logado (corrige bug do session null!)
   useEffect(() => {
     if (session?.user?.id) {
-      registerPushNotifications(supabase, session.user.id);
+      registerPushNotifications(supabase, session.user.id, setNativePushStatus);
     }
   }, [session?.user?.id]);
 
@@ -2432,6 +2437,20 @@ export default function App() {
                         )}
                       </div>
                     </div>
+                    {Capacitor.isNativePlatform() && nativePushStatus && (
+                      <div className={`px-4 py-2 border-b text-[11px] flex items-center justify-between gap-2 ${nativePushStatus.ok ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300" : "border-amber-500/20 bg-amber-500/10 text-amber-200"}`}>
+                        <span className="truncate">{nativePushStatus.ok ? "✓ " : "⚠ "}{nativePushStatus.label}</span>
+                        {!nativePushStatus.ok && (
+                          <button
+                            type="button"
+                            onClick={() => session?.user?.id && registerPushNotifications(supabase, session.user.id, setNativePushStatus)}
+                            className="px-2 py-1 rounded-lg bg-emerald-500 text-[#0F1412] text-[10px] font-extrabold shrink-0 cursor-pointer"
+                          >
+                            Ativar
+                          </button>
+                        )}
+                      </div>
+                    )}
                     {notifPerm === "default" && (
                       <div className="px-4 py-2.5 border-b border-emerald-500/20 bg-emerald-500/10 flex items-center justify-between gap-2">
                         <span className="text-[11px] text-emerald-200 font-medium">Receber na barra do celular</span>

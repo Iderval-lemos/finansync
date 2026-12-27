@@ -3,14 +3,28 @@ import { PushNotifications } from "@capacitor/push-notifications";
 
 let listenersAttached = false;
 let currentTokenSaveFn = null;
+let currentStatusCb = null;
 
-export async function registerPushNotifications(supabase, userId) {
-  if (!Capacitor.isNativePlatform() || !userId || !supabase) return;
+export async function registerPushNotifications(supabase, userId, onStatus) {
+  if (typeof onStatus === "function") currentStatusCb = onStatus;
+
+  if (!Capacitor.isNativePlatform()) {
+    currentStatusCb?.({ ok: false, label: "Modo navegador (use o FinanSync.apk para Push nativo)" });
+    return;
+  }
+
+  if (!userId || !supabase) {
+    currentStatusCb?.({ ok: false, label: "Aguardando login para registrar Push" });
+    return;
+  }
 
   currentTokenSaveFn = async (token) => {
-    if (!token) return;
+    if (!token) {
+      currentStatusCb?.({ ok: false, label: "Token FCM vazio recebido do aparelho" });
+      return;
+    }
     try {
-      await supabase.from("device_tokens").upsert(
+      const { error } = await supabase.from("device_tokens").upsert(
         {
           user_id: userId,
           token,
@@ -19,11 +33,17 @@ export async function registerPushNotifications(supabase, userId) {
         },
         { onConflict: "user_id,token" }
       );
-    } catch {}
+      if (error) {
+        currentStatusCb?.({ ok: false, label: `Erro Supabase: ${error.message}` });
+      } else {
+        currentStatusCb?.({ ok: true, label: "Push nativo ativo neste celular" });
+      }
+    } catch (err) {
+      currentStatusCb?.({ ok: false, label: `Falha ao salvar token: ${err?.message || "erro"}` });
+    }
   };
 
   try {
-    // Cria canal de alta prioridade obrigatório no Android 8+ (sem isso o Android silencia/descarta o Push!)
     await PushNotifications.createChannel({
       id: "finansync_alerts",
       name: "Alertas FinanSync",
@@ -38,7 +58,13 @@ export async function registerPushNotifications(supabase, userId) {
     if (perm.receive === "prompt" || perm.receive === "prompt-with-rationale") {
       perm = await PushNotifications.requestPermissions();
     }
-    if (perm.receive !== "granted") return;
+    if (perm.receive !== "granted") {
+      currentStatusCb?.({
+        ok: false,
+        label: "Permissão de notificação negada — libere nas Configurações do Android"
+      });
+      return;
+    }
 
     if (!listenersAttached) {
       listenersAttached = true;
@@ -47,10 +73,19 @@ export async function registerPushNotifications(supabase, userId) {
           await currentTokenSaveFn(tokenData.value);
         }
       });
-      PushNotifications.addListener("registrationError", () => {});
+      PushNotifications.addListener("registrationError", (err) => {
+        currentStatusCb?.({
+          ok: false,
+          label: `Erro Firebase: ${err?.error || JSON.stringify(err) || "desconhecido"}`
+        });
+      });
       PushNotifications.addListener("pushNotificationReceived", () => {});
+      PushNotifications.addListener("pushNotificationActionPerformed", () => {});
     }
 
+    currentStatusCb?.({ ok: false, label: "Registrando aparelho no Firebase..." });
     await PushNotifications.register();
-  } catch {}
+  } catch (e) {
+    currentStatusCb?.({ ok: false, label: `Plugin indisponível (${e?.message || "instale o APK novo"})` });
+  }
 }
