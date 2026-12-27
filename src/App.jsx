@@ -19,7 +19,7 @@ import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell, Legend
 } from "recharts";
 import {
-  LayoutDashboard, Receipt, Users, PiggyBank, FileBarChart2, Plus, TrendingUp, Wallet, AlertTriangle, CheckCircle2, Clock, Lock, Globe, Bell, CalendarDays, Download, Upload, Copy, Check, Trash2, Edit3, History, ArrowUpRight, ArrowDownRight, CreditCard, Sparkles, X, Share2, Printer, Settings, Sun, Moon, Monitor, ShieldCheck, LogOut, Cloud, WifiOff, Loader2, FileSpreadsheet, Eye, EyeOff, Fingerprint } from "lucide-react";
+  LayoutDashboard, Receipt, Users, PiggyBank, FileBarChart2, Plus, TrendingUp, Wallet, AlertTriangle, CheckCircle2, Clock, Lock, Globe, Bell, CalendarDays, Download, Upload, Copy, Check, Trash2, Edit3, History, ArrowUpRight, ArrowDownRight, CreditCard, Sparkles, X, Share2, Printer, Settings, Sun, Moon, Monitor, ShieldCheck, LogOut, Cloud, WifiOff, Loader2, FileSpreadsheet, Eye, EyeOff, Fingerprint, Unlink } from "lucide-react";
 import { MONTHS, CATEGORIES, loadSyncQueue, enqueueSyncMutation } from "./lib/syncEngine";
 import { exportTransactionsToCSV, parseCSVImport } from "./lib/csvUtils";
 import {
@@ -264,6 +264,8 @@ export default function App() {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [tabDir, setTabDir] = useState("right");
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [leaveWorkspaceOpen, setLeaveWorkspaceOpen] = useState(false);
+  const [leavingWorkspace, setLeavingWorkspace] = useState(false);
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
   const [deleteAccountChecked, setDeleteAccountChecked] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
@@ -723,6 +725,58 @@ export default function App() {
   }, [visibleTransactions, selectedYear, selectedMonth]);
 
   const monthSummary = useMemo(() => summarizeMonth(monthTransactions), [monthTransactions]);
+
+  async function handleLeaveWorkspace() {
+    if (!workspace?.id || !currentUser?.id || leavingWorkspace) return;
+    setLeavingWorkspace(true);
+    try {
+      // Avisa o parceiro(a) antes de sair
+      if (typeof notifyPartnerAction === "function") {
+        notifyPartnerAction({
+          type: "variable",
+          title: "Conta compartilhada desconectada",
+          message: `${currentUser?.name || "Parceiro(a)"} desconectou da conta compartilhada.`,
+          targetId: `leave-${Date.now()}`
+        });
+      }
+
+      // Usa a função segura RPC (ou fallback delete direto)
+      let errMsg = "";
+      const { error: rpcErr } = await supabase.rpc("leave_shared_workspace", {
+        p_workspace_id: workspace.id
+      });
+      if (rpcErr) {
+        const { error: delErr } = await supabase
+          .from("workspace_members")
+          .delete()
+          .eq("workspace_id", workspace.id)
+          .eq("user_id", currentUser.id);
+        if (delErr) errMsg = delErr.message || "Erro ao desconectar.";
+      }
+
+      if (errMsg) {
+        showToast?.("Não foi possível desconectar: " + errMsg);
+        setLeavingWorkspace(false);
+        return;
+      }
+
+      // Limpar notificações e snapshot locais do workspace antigo
+      try {
+        localStorage.removeItem(`finansync_notifs_${workspace.id}_${currentUser.id}`);
+        localStorage.removeItem(`finansync_snap_${workspace.id}_${currentUser.id}`);
+      } catch {}
+
+      // Garante criação imediata de um novo espaço individual exclusivo
+      try { await supabase.rpc("ensure_user_workspace"); } catch {}
+
+      setLeaveWorkspaceOpen(false);
+      showToast?.("Conta compartilhada desconectada! Você voltou ao seu espaço individual.");
+      setTimeout(() => window.location.reload(), 350);
+    } catch {
+      showToast?.("Erro de conexão ao desconectar.");
+      setLeavingWorkspace(false);
+    }
+  }
 
   // Gerenciador inteligente do botão Voltar do celular (fecha modais -> volta abas -> só sai no Dashboard)
   const tabHistoryRef = useRef(["dashboard"]);
@@ -2133,6 +2187,19 @@ export default function App() {
             )}
           </form>
 
+                {(workspace.members || []).length > 1 && (
+                  <div className="pt-3 border-t border-dashed border-rose-500/25">
+                    <button
+                      type="button"
+                      onClick={() => setLeaveWorkspaceOpen(true)}
+                      className="w-full h-10 px-4 rounded-xl border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold inline-flex items-center justify-center gap-2 transition cursor-pointer"
+                    >
+                      <Unlink size={14} />
+                      <span>Desconectar conta compartilhada</span>
+                    </button>
+                  </div>
+                )}
+
           <p className={`text-[11px] text-center pt-2 border-t ${t.divider} ${t.muted}`}>
             Criado e desenvolvido por <span className={`font-semibold ${t.emeraldText}`}>Iderval Lemos</span>
           </p>
@@ -2473,6 +2540,63 @@ export default function App() {
           setSession?.(null);
         }}
       />
+      {leaveWorkspaceOpen && (
+        <div
+          className="fixed inset-0 z-[95] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+          onClick={() => { if (!leavingWorkspace) setLeaveWorkspaceOpen(false); }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-md rounded-2xl border p-5 space-y-4 shadow-2xl ${isDark ? "bg-[#121916] border-rose-500/30 text-[#EAE6DC]" : "bg-white border-rose-200 text-zinc-900"}`}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center shrink-0">
+                  <Unlink size={19} />
+                </div>
+                <div>
+                  <h3 className="text-sm sm:text-base font-extrabold text-rose-400">
+                    Desconectar conta compartilhada?
+                  </h3>
+                  <p className="text-[11px] opacity-70">Você voltará ao seu espaço individual.</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={leavingWorkspace}
+                onClick={() => setLeaveWorkspaceOpen(false)}
+                className="p-1.5 rounded-lg text-zinc-400 hover:text-white cursor-pointer bg-transparent border-0"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="p-3.5 rounded-xl border border-white/10 bg-white/[0.03] text-xs leading-relaxed opacity-90">
+              Você sairá deste espaço compartilhado e receberá um <strong>novo código exclusivo</strong>. A conta e os lançamentos da outra pessoa <strong>não serão apagados</strong>.
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
+              <button
+                type="button"
+                disabled={leavingWorkspace}
+                onClick={() => setLeaveWorkspaceOpen(false)}
+                className="h-10 px-4 rounded-xl border text-xs font-semibold cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={leavingWorkspace}
+                onClick={handleLeaveWorkspace}
+                className="h-10 px-4 rounded-xl bg-rose-500 hover:bg-rose-400 disabled:opacity-50 text-white text-xs font-extrabold inline-flex items-center gap-1.5 transition cursor-pointer"
+              >
+                {leavingWorkspace ? <Loader2 size={14} className="animate-spin" /> : <Unlink size={14} />}
+                <span>{leavingWorkspace ? "Desconectando..." : "Sim, desconectar"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       <CalendarModal
         open={calendarOpen}
         onClose={() => setCalendarOpen(false)}
@@ -2882,9 +3006,17 @@ export default function App() {
               <div className={`border rounded-2xl p-5 space-y-3 ${t.card}`}>
                 <h2 className="text-sm font-semibold flex items-center gap-2"><ShieldCheck className={`w-4 h-4 ${t.emeraldText}`} />Conectar Outro Celular (Casal)</h2>
                 <p className={`text-xs ${t.muted}`}>Para sua esposa/parceiro acessar os mesmos lançamentos no celular dela, peça para ela criar a própria conta e digitar este código na aba Casal:</p>
-                <div className="mb-2 flex items-center justify-between text-[11px] opacity-75">
-                  <span>Código deste aparelho:</span>
-                  <code className="font-mono font-bold text-emerald-300">DEV-{String(currentUser?.id || "").slice(0, 6).toUpperCase() || "000000"}</code>
+                <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px]">
+                  <span className={`${t.muted}`}>
+                    {(workspace.members || []).length > 1
+                      ? "Código deste espaço compartilhado:"
+                      : "Seu código exclusivo de convite:"}
+                  </span>
+                  {(workspace.members || []).length > 1 && (
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-bold shrink-0">
+                      Casal ativo ({workspace.members.length})
+                    </span>
+                  )}
                 </div>
                 <div className={`flex items-center justify-between border rounded-xl px-3.5 py-2 ${t.surface}`}>
                   <code className={`text-xs sm:text-sm font-mono font-bold ${t.emeraldText}`}>{workspace.inviteCode || "Carregando..."}</code>
