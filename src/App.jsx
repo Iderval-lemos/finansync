@@ -138,7 +138,7 @@ async function sendAppNotification(title, body) {
 }
 
 
-function FinancialMarketBackground() {
+const FinancialMarketBackground = React.memo(function FinancialMarketBackground() {
   return (
     <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none">
       {/* Brilho esmeralda suave no topo */}
@@ -190,7 +190,7 @@ function FinancialMarketBackground() {
       </svg>
     </div>
   );
-}
+});
 
 
 export default function App() {
@@ -717,6 +717,73 @@ export default function App() {
   }, [visibleTransactions, selectedYear, selectedMonth]);
 
   const monthSummary = useMemo(() => summarizeMonth(monthTransactions), [monthTransactions]);
+
+  // Gerenciador inteligente do botão Voltar do celular (fecha modais -> volta abas -> só sai no Dashboard)
+  const tabHistoryRef = useRef(["dashboard"]);
+  const hasHistoryGuardRef = useRef(false);
+  const silentBackRef = useRef(false);
+  const backHandlerRef = useRef(null);
+
+  useEffect(() => {
+    const hist = tabHistoryRef.current;
+    if (activeTab && hist[hist.length - 1] !== activeTab) {
+      hist.push(activeTab);
+      if (hist.length > 20) hist.shift();
+    }
+  }, [activeTab]);
+
+  const canGoBackInApp = Boolean(Boolean(deleteAccountOpen) || Boolean(forgotOpen) || Boolean(tutorialOpen) || Boolean(importOpen) || Boolean(calendarOpen) || Boolean(settingsOpen) || Boolean(notifDropdownOpen) || Boolean(catLimitsOpen) || Boolean(confirmClearOpen) || Boolean(deleteTarget) || (activeTab && activeTab !== "dashboard"));
+
+  useEffect(() => {
+    if (!session?.user) return;
+    if (canGoBackInApp && !hasHistoryGuardRef.current) {
+      try {
+        window.history.pushState({ fsGuard: true }, "");
+        hasHistoryGuardRef.current = true;
+      } catch {}
+    } else if (!canGoBackInApp && hasHistoryGuardRef.current) {
+      hasHistoryGuardRef.current = false;
+      if (window.history.state?.fsGuard) {
+        silentBackRef.current = true;
+        try { window.history.back(); } catch { silentBackRef.current = false; }
+      }
+    }
+  }, [canGoBackInApp, session?.user?.id]);
+
+  backHandlerRef.current = () => {
+    if (silentBackRef.current) {
+      silentBackRef.current = false;
+      return;
+    }
+    hasHistoryGuardRef.current = false;
+
+    if (deleteAccountOpen) { setDeleteAccountOpen(false); return; }
+    if (forgotOpen) { setForgotOpen(false); return; }
+    if (tutorialOpen) { closeTutorial(); return; }
+    if (importOpen) { setImportOpen(false); return; }
+    if (calendarOpen) { setCalendarOpen(false); return; }
+    if (settingsOpen) { setSettingsOpen(false); return; }
+    if (notifDropdownOpen) { setNotifDropdownOpen(false); return; }
+    if (catLimitsOpen) { setCatLimitsOpen(false); return; }
+    if (confirmClearOpen) { setConfirmClearOpen(false); return; }
+    if (deleteTarget) { setDeleteTarget(null); return; }
+
+    if (activeTab && activeTab !== "dashboard") {
+      const hist = tabHistoryRef.current;
+      if (hist.length > 1) {
+        hist.pop();
+        setActiveTab(hist[hist.length - 1] || "dashboard");
+      } else {
+        setActiveTab("dashboard");
+      }
+    }
+  };
+
+  useEffect(() => {
+    const onPop = () => backHandlerRef.current?.();
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
 
   useEffect(() => {
     checkBiometricHardware().then((res) => {
