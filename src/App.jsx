@@ -3369,24 +3369,36 @@ export default function App() {
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {[{ id: "income", label: "Ganho" }, { id: "fixed", label: "Desp. Fixa" }, { id: "variable", label: "Desp. Variável" }].map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() =>
-                    setForm((prev) => ({
-                      ...prev,
-                      kind: item.id,
-                      status: item.id === "income" ? "Recebido" : item.id === "fixed" ? "Pendente" : "Pago",
-                      repeatMonths: editingTx ? 1 : item.id === "fixed" ? 12 : 1
-                    }))
-                  }
-                  className={`py-2 rounded-xl text-xs font-semibold border ${form.kind === item.id ? t.pillActive : t.pillInactive}`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            
+              <button
+                type="button"
+                onClick={() => {
+                  setQuickMode("tx");
+                  setForm((prev) => ({ ...prev, kind: "income" }));
+                }}
+                className={`py-2 px-2 rounded-xl border text-xs font-bold transition cursor-pointer ${quickMode === "tx" && form.kind === "income" ? "bg-emerald-500 text-[#0F1412] border-emerald-400" : (t.pillInactive || "")}`}
+              >
+                Ganho
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuickMode("tx");
+                  setForm((prev) => ({ ...prev, kind: "fixed" }));
+                }}
+                className={`py-2 px-2 rounded-xl border text-xs font-bold transition cursor-pointer ${quickMode === "tx" && form.kind === "fixed" ? "bg-emerald-500 text-[#0F1412] border-emerald-400" : (t.pillInactive || "")}`}
+              >
+                Desp. Fixa
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuickMode("tx");
+                  setForm((prev) => ({ ...prev, kind: "variable" }));
+                }}
+                className={`py-2 px-2 rounded-xl border text-xs font-bold transition cursor-pointer ${quickMode === "tx" && form.kind === "variable" ? "bg-emerald-500 text-[#0F1412] border-emerald-400" : (t.pillInactive || "")}`}
+              >
+                Desp. Variável
+              </button>
               {!editingTx && (
                 <button
                   type="button"
