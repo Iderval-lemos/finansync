@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "35746234128",
+    "project_id": "finansync-12ff2",
+    "storage_bucket": "finansync-12ff2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:35746234128:android:45fe30df685c4db1596f95",
+        "android_client_info": {
+          "package_name": "com.iderval.finansync"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBtc8lUnJw7dKzp2YqlfT0nop8d0W5jVhQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

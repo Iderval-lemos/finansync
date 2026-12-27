@@ -1,3 +1,4 @@
+import { registerPushNotifications } from "./lib/pushHandler";
 import { checkBiometricHardware, getSavedBiometricEmail, wasBiometricDismissed, markBiometricDismissed, verifyBiometricPrompt, enableBiometricLogin, unlockAndGetBiometricCreds, disableBiometricLogin } from "./lib/biometricAuth";
 import { BiometricEnrollModal, BiometricAppLock } from "./components/BiometricPromptModal";
 import { FinanSyncSelect } from "./components/FinanSyncSelect";
@@ -397,6 +398,7 @@ export default function App() {
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session || null);
+    if (session?.user?.id) { registerPushNotifications(supabase, session.user.id); }
       setAuthLoading(false);
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, nextSession) => {
