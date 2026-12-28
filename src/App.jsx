@@ -4095,8 +4095,7 @@ export default function App() {
               {form.kind === "variable" && (
                 <div><label className={`text-[11px] ${t.muted}`}>Pagamento</label><div className="mt-1"><NiceSelect dropUp label="Pagamento" value={form.paymentMethod} onChange={(v) => setForm({ ...form, paymentMethod: v })} options={["Pix", "Débito", "Crédito", "Crédito Parcelado", ...CREDIT_CARDS.map((c) => ({ value: `Cartão: ${c.name}`, label: c.name, card: c.name }))]} isDark={isDark} t={t} /></div></div>
               )}
-              {form.kind === "fixed" && (
-                <div><label className={`text-[11px] ${t.muted}`}>Dia Vencimento</label><input type="number" min="1" max="31" value={form.dueDay} onChange={(e) => setForm({ ...form, dueDay: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`} /></div>
+              {(form.kind === "fixed" || form.kind === "variable") && (<div><label className={`text-[11px] ${t.muted}`}>Dia Vencimento</label><input type="number" min="1" max="31" value={form.dueDay} onChange={(e) => setForm({ ...form, dueDay: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`} /></div>
               )}
               {isSharedMode && (
                 <div><label className={`text-[11px] ${t.muted}`}>Visibilidade</label><div className="mt-1"><NiceSelect dropUp label="Visibilidade" value={form.visibility} onChange={(v) => setForm({ ...form, visibility: v })} options={[{ value: "shared", label: "Compartilhado (Casal)" }, { value: "private", label: "Privado" }]} isDark={isDark} t={t} /></div></div>
