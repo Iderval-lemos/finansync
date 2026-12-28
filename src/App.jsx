@@ -487,35 +487,7 @@ export default function App() {
     replayQueue();
   }, [isOnline, session?.user?.id, workspace.id, syncQueue.length]);
 
-  useEffect(() => {
-    if (!workspace.id || !session?.user) return;
-    const channel = supabase
-      .channel(`ws-${workspace.id}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "transactions", filter: `workspace_id=eq.${workspace.id}` },
-        (payload) => {
-          if (payload.eventType === "INSERT") {
-            const tx = mapTxFromDb(payload.new);
-            if (tx.visibility === "private" && tx.authorId !== session.user.id) return;
-            setTransactions((prev) => (prev.some((p) => p.id === tx.id) ? prev : [tx, ...prev]));
-            if (tx.authorId !== session.user.id) {
-              setActivities((prev) => [{ id: uuidv4(), actorName: tx.authorName, action: "adicionou", target: tx.description, at: new Date().toISOString() }, ...prev]);
-            }
-          } else if (payload.eventType === "UPDATE") {
-            const tx = mapTxFromDb(payload.new);
-            setTransactions((prev) => prev.map((p) => (p.id === tx.id ? tx : p)));
-          } else if (payload.eventType === "DELETE") {
-            setTransactions((prev) => prev.filter((p) => p.id !== payload.old.id));
-          }
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [workspace.id, session?.user?.id]);
+  
 
   useEffect(() => {
     const syncPill = () => {
@@ -1444,7 +1416,6 @@ export default function App() {
         "postgres_changes",
         { event: "*", schema: "public", table: "transactions", filter: `workspace_id=eq.${workspace.id}` },
         (payload) => {
-          if (payload.eventType !== "INSERT") return;
           const ev = payload.eventType;
           const row = ev === "DELETE" ? payload.old : payload.new;
           if (!row) return;
@@ -1571,26 +1542,6 @@ export default function App() {
             if (nextMems.length > 1 && settings.usageMode !== "shared") {
               setSettings((prev) => ({ ...prev, usageMode: "shared" }));
             }
-          }
-        }
-
-        // Solicitações recebidas (para mostrar popup Aceitar / Recusar na hora!)
-        const inList = Array.isArray(inReqRes?.data) ? inReqRes.data : [];
-        setIncomingJoinReq(inList[0] || null);
-
-        // Solicitação enviada por este aparelho: se foi aceita, sincroniza TUDO na hora sem reiniciar!
-        const outLatest = Array.isArray(outReqRes?.data) ? outReqRes.data[0] : null;
-        if (outLatest) {
-          if (outLatest.status === "pending") {
-            setOutgoingJoinReq(outLatest);
-          } else if (outLatest.status === "approved" && outLatest.target_workspace_id !== workspace.id) {
-            setOutgoingJoinReq(null);
-            await syncFromCloud(session.user);
-            showToast("Conexão aceita! Modo Casal ativado.");
-            return;
-          } else if (outLatest.status === "rejected" && outgoingJoinReq?.id === outLatest.id) {
-            setOutgoingJoinReq(null);
-            showToast("O pedido de conexão foi recusado.");
           }
         }
 
