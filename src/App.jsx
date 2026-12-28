@@ -2670,41 +2670,7 @@ export default function App() {
                         )}
                       </div>
                     </div>
-                    {Capacitor.isNativePlatform() && nativePushStatus && (
-                      <div className={`px-4 py-2 border-b text-[11px] flex items-center justify-between gap-2 ${nativePushStatus.ok ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300" : "border-amber-500/20 bg-amber-500/10 text-amber-200"}`}>
-                        <span className="truncate">{nativePushStatus.ok ? "✓ " : "⚠ "}{nativePushStatus.label}</span>
-                        {!nativePushStatus.ok && (
-                          <button
-                            type="button"
-                            onClick={() => session?.user?.id && registerPushNotifications(supabase, session.user.id, setNativePushStatus)}
-                            className="px-2 py-1 rounded-lg bg-emerald-500 text-[#0F1412] text-[10px] font-extrabold shrink-0 cursor-pointer"
-                          >
-                            Ativar
-                          </button>
-                        )}
-                        {nativePushStatus.ok && (
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              try {
-                                showToast?.("Minimize ou feche o app AGORA — chega na barra em 5s!");
-                                const { data, error } = await supabase.functions.invoke("send-push", {
-                                  body: { action: "test_self", user_id: session?.user?.id, delay_seconds: 5 }
-                                });
-                                if (error) showToast?.("Erro Push: " + error.message);
-                                else if (data?.delivered > 0) showToast?.("Push disparado!");
-                                else showToast?.("Falha Push: " + (data?.errorDetail || "sem tokens"));
-                              } catch {
-                                showToast?.("Erro ao testar Push.");
-                              }
-                            }}
-                            className="px-2 py-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 text-[10px] font-bold shrink-0 cursor-pointer"
-                          >
-                            Testar (5s)
-                          </button>
-                        )}
-                      </div>
-                    )}
+                    
                     {notifPerm === "default" && (
                       <div className="px-4 py-2.5 border-b border-emerald-500/20 bg-emerald-500/10 flex items-center justify-between gap-2">
                         <span className="text-[11px] text-emerald-200 font-medium">Receber na barra do celular</span>
