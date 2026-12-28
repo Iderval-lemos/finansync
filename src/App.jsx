@@ -3169,11 +3169,11 @@ const totalAlertsCount = upcomingBills.length + activities.length;
 
       <main key={activeTab} className={`max-w-7xl mx-auto px-4 pt-6 space-y-6 ${tabDir === "right" ? "animate-slideRight" : "animate-slideLeft"}`}>
         {upcomingBills.length > 0 && (
-          <div className={`border border-amber-500/30 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 ${t.card}`}>
-            <div className="flex items-center gap-2.5 text-xs">
-              <AlertTriangle className={`w-4 h-4 shrink-0 ${t.amberText}`} />
+          <div className={`border border-amber-400/70 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 bg-amber-400/15 shadow-[0_0_25px_rgba(251,191,36,0.18)] backdrop-blur-sm`}>
+            <div className="flex items-center gap-2.5 text-xs text-amber-100">
+              <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400" />
               <span>
-                <strong>Atenção:</strong> você tem <strong>{upcomingBills.length}</strong> {upcomingBills.length === 1 ? "1 conta vencendo em até 3 dias ou atrasada" : `${upcomingBills.length} contas vencendo em até 3 dias ou atrasadas`}: {upcomingBills[0].description} — {upcomingBills[0].urgency.toLowerCase()}.
+                <strong>Atenção:</strong> você tem <strong>{upcomingBills.length}</strong> {upcomingBills.length === 1 ? "conta vencendo em até 3 dias ou atrasada" : "contas vencendo em até 3 dias ou atrasadas"}: {upcomingBills[0].description} — {upcomingBills[0].urgency.toLowerCase()}.
               </span>
             </div>
             <button onClick={() => setNotifOpen(true)} className={`text-xs sm:text-sm font-semibold hover:underline ${t.amberText}`}>
