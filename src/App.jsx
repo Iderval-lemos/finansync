@@ -1242,7 +1242,6 @@ export default function App() {
 
     const eventId = `ev-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
-    // 1. Broadcast instantâneo para o app aberto/em segundo plano da outra pessoa
     try {
       sharedChannelRef.current?.send({
         type: "broadcast",
@@ -1260,7 +1259,6 @@ export default function App() {
       });
     } catch {}
 
-    // 2. Push FCM nativo via Edge Function (chega mesmo com o app 100% fechado!)
     try {
       supabase.functions
         .invoke("send-push", {
@@ -1272,10 +1270,13 @@ export default function App() {
             message
           }
         })
+        .then(({ data, error }) => {
+          if (error) console.warn("Aviso send-push invoke:", error);
+          else if (data && !data.success && data.errorDetail) console.warn("Aviso entrega Push:", data.errorDetail);
+        })
         .catch(() => {});
     } catch {}
   }
-
   // Registrar token FCM sempre que um usuário real estiver logado (corrige bug do session null!)
   useEffect(() => {
     if (session?.user?.id) {

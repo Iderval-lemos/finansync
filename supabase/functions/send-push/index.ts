@@ -71,7 +71,7 @@ async function sendFcm(supabase: any, projectId: string, accessToken: string, de
     });
     if (!res.ok) {
       const errTxt = await res.text();
-      // Remove automaticamente token morto/desinstalado da tabela device_tokens
+      console.error("Erro FCM:", res.status, errTxt);
       if (res.status === 404 || errTxt.includes("UNREGISTERED") || errTxt.includes("Requested entity was not found")) {
         await supabase.from("device_tokens").delete().eq("token", deviceToken);
       }
@@ -95,6 +95,8 @@ serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const { action, workspace_id, actor_id, user_id, title, message, delay_seconds } = body;
 
+    console.log("-> [send-push requisitado]:", { action, workspace_id, actor_id, user_id, title, message });
+
     if (delay_seconds && Number(delay_seconds) > 0) {
       await new Promise((r) => setTimeout(r, Math.min(15000, Number(delay_seconds) * 1000)));
     }
@@ -108,65 +110,67 @@ serve(async (req) => {
       if (!tokens || tokens.length === 0) {
         return jsonRes({ success: false, delivered: 0, errorDetail: "Nenhum token salvo para este usuário." }, 200);
       }
-      const pTitle = title || "FinanSync — Teste de Push";
-      const pMsg = message || "Push funcionando com o app fechado / em segundo plano!";
       let delivered = 0;
       let lastErr = "";
       for (const t of tokens) {
-        const r = await sendFcm(supabase, projectId, accessToken, t.token, pTitle, pMsg);
+        const r = await sendFcm(supabase, projectId, accessToken, t.token, title || "FinanSync", message || "Push de teste!");
         if (r.ok) delivered++;
         else lastErr = r.error;
       }
       return jsonRes({ success: delivered > 0, delivered, attempted: tokens.length, errorDetail: lastErr }, 200);
     }
 
-    if (action === "check_due_dates") {
-      const today = new Date();
-      const { data: txs } = await supabase
-        .from("transactions")
-        .select("id, description, amount, due_day, status, kind, workspace_id")
-        .eq("year", today.getFullYear())
-        .eq("month", today.getMonth())
-        .neq("kind", "income")
-        .not("status", "in", '("Pago","Recebido","paid")')
-        .gte("due_day", today.getDate())
-        .lte("due_day", today.getDate() + 5);
-
-      let sentCount = 0;
-      for (const tx of txs || []) {
-        const daysLeft = tx.due_day - today.getDate();
-        const when = daysLeft === 0 ? "vence HOJE!" : daysLeft === 1 ? "vence AMANHÃ!" : `vence em ${daysLeft} dias!`;
-        const { data: members } = await supabase.from("workspace_members").select("user_id").eq("workspace_id", tx.workspace_id);
-        const userIds = members?.map((m) => m.user_id) || [];
-        if (userIds.length > 0) {
-          const { data: tokens } = await supabase.from("device_tokens").select("token").in("user_id", userIds);
-          for (const t of tokens || []) {
-            const r = await sendFcm(supabase, projectId, accessToken, t.token, `Conta a vencer: ${tx.description}`, `Valor de R$ ${Number(tx.amount || 0).toFixed(2)} ${when}`);
-            if (r.ok) sentCount++;
-          }
-        }
-      }
-      return jsonRes({ success: true, dueAlertsSent: sentCount }, 200);
+    // Ação 'notify': Enviar para todos os outros membros do workspace
+    if (!workspace_id || !title || !message) {
+      return jsonRes({ error: "workspace_id, title e message são obrigatórios." }, 400);
     }
 
-    if (!workspace_id || !title || !message) return jsonRes({ error: "Dados incompletos." }, 400);
-
-    let query = supabase.from("workspace_members").select("user_id").eq("workspace_id", workspace_id);
+    let query = supabase.from("workspace_members").select("user_id, display_name").eq("workspace_id", workspace_id);
     if (actor_id) query = query.neq("user_id", actor_id);
-    const { data: members } = await query;
-    const targetUserIds = members?.map((m) => m.user_id) || [];
-    if (targetUserIds.length === 0) return jsonRes({ success: true, delivered: 0 }, 200);
+    const { data: members, error: memErr } = await query;
+    if (memErr) return jsonRes({ error: memErr.message }, 500);
 
-    const { data: tokenRows } = await supabase.from("device_tokens").select("token").in("user_id", targetUserIds);
+    const targetUserIds = members?.map((m: any) => m.user_id) || [];
+    console.log("-> Membros destino encontrados:", targetUserIds);
+
+    if (targetUserIds.length === 0) {
+      return jsonRes({ success: true, delivered: 0, note: "Sem outros membros no workspace." }, 200);
+    }
+
+    const { data: tokenRows, error: tokErr } = await supabase
+      .from("device_tokens")
+      .select("user_id, token")
+      .in("user_id", targetUserIds);
+
+    if (tokErr) return jsonRes({ error: tokErr.message }, 500);
+    console.log("-> Tokens encontrados para os membros destino:", tokenRows?.length || 0);
+
+    if (!tokenRows || tokenRows.length === 0) {
+      return jsonRes({
+        success: false,
+        delivered: 0,
+        attempted: 0,
+        errorDetail: `Nenhum token FCM registrado para o(s) parceiro(s): ${targetUserIds.join(", ")}. Peça para o parceiro abrir o app uma vez logado.`
+      }, 200);
+    }
+
     let sent = 0;
     let lastErr = "";
-    for (const r of tokenRows || []) {
+    for (const r of tokenRows) {
       const res = await sendFcm(supabase, projectId, accessToken, r.token, title, message);
       if (res.ok) sent++;
       else lastErr = res.error;
     }
-    return jsonRes({ success: true, delivered: sent, attempted: (tokenRows || []).length, errorDetail: lastErr }, 200);
+
+    return jsonRes({
+      success: sent > 0,
+      delivered: sent,
+      attempted: tokenRows.length,
+      targetUserCount: targetUserIds.length,
+      errorDetail: lastErr
+    }, 200);
   } catch (err: any) {
+    console.error("Erro geral send-push:", err?.message);
     return jsonRes({ error: err?.message || "Erro interno" }, 500);
   }
 });
