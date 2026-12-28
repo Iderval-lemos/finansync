@@ -78,8 +78,8 @@ function getThemeTokens(isDark) {
     ? {
         page: "bg-[#0F1412] text-[#EFE3CF]",
         header: "bg-[#0F1412]/90 border-[#EFE3CF]/10",
-        card: "bg-[#151C19] border-[#EFE3CF]/10",
-        surface: "bg-[#1B2420] border-[#EFE3CF]/10",
+        card: "bg-[#151C19]/60 backdrop-blur-md border-[#EFE3CF]/12 shadow-lg shadow-black/20",
+        surface: "bg-[#1B2420]/75 backdrop-blur-sm border-[#EFE3CF]/10",
         input: "bg-[#0F1412] border-[#EFE3CF]/15 text-[#EFE3CF] placeholder:text-[#EFE3CF]/35",
         muted: "text-[#EFE3CF]/60",
         faint: "text-[#EFE3CF]/45",
@@ -102,8 +102,8 @@ function getThemeTokens(isDark) {
     : {
         page: "bg-[#F4F6F5] text-slate-900",
         header: "bg-white/90 border-slate-200",
-        card: "bg-white border-slate-200 shadow-sm",
-        surface: "bg-slate-50 border-slate-200",
+        card: "bg-white/65 backdrop-blur-md border-slate-200/80 shadow-sm",
+        surface: "bg-slate-50/75 backdrop-blur-sm border-slate-200/80",
         input: "bg-white border-slate-300 text-slate-900 placeholder:text-slate-400",
         muted: "text-slate-600",
         faint: "text-slate-400",
