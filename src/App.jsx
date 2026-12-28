@@ -749,16 +749,26 @@ export default function App() {
 
         const out = data.outgoing || null;
         if (out) {
+          const seenKey = `finansync_join_handled_${out.id}`;
+          const alreadyHandled = (() => { try { return localStorage.getItem(seenKey) === out.status; } catch { return false; } })();
+
           if (out.status === "pending") {
             setOutgoingJoinReq(out);
           } else if (out.status === "approved" && workspace?.id && out.target_workspace_id !== workspace.id) {
+            try { localStorage.setItem(seenKey, "approved"); } catch {}
             setOutgoingJoinReq(null);
             await syncFromCloud(session.user);
-            showToast?.("Conexão aceita! Modo Casal ativado.");
-          } else if (out.status === "rejected" && outgoingJoinReq?.id === out.id) {
+            if (!alreadyHandled) showToast?.("Conexão aceita! Modo Casal ativado.");
+          } else if (out.status === "rejected") {
             setOutgoingJoinReq(null);
-            showToast?.("O pedido de conexão foi recusado.");
-          } else if (out.status !== "pending") {
+            if (!alreadyHandled) {
+              try { localStorage.setItem(seenKey, "rejected"); } catch {}
+              const ageMs = out.created_at ? Date.now() - new Date(out.created_at).getTime() : 0;
+              if (ageMs < 5 * 60 * 1000) {
+                showToast?.("O pedido de conexão foi recusado.");
+              }
+            }
+          } else {
             setOutgoingJoinReq(null);
           }
         }
