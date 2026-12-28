@@ -704,6 +704,17 @@ export default function App() {
 
   const monthSummary = useMemo(() => summarizeMonth(monthTransactions), [monthTransactions]);
 
+  function formatUpcomingBillText(b, formatMoneyFn) {
+    const diff = Number(b.daysLeft);
+    const amt = formatMoneyFn(Math.abs(Number(b.amount || 0)));
+    let when = "";
+    if (diff === 0) when = "vence hoje";
+    else if (diff === 1) when = "vence amanhã";
+    else if (diff < 0) when = `atrasada, vencimento dia ${b.dueDay}`;
+    else when = `vence em ${diff} dias, dia ${b.dueDay}`;
+    return `${b.description} - ${when} - ${amt}`;
+  }
+
   // Verificação dedicada e blindada de pedidos de conexão Casal (a cada 4s + ao abrir/focar)
   useEffect(() => {
     const uid = session?.user?.id;
