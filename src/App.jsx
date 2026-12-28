@@ -2460,7 +2460,26 @@ export default function App() {
     showToast(`Fatura ${cardLabel} (${targets.length} item(ns)) marcada como Paga!`);
   }
 
-  const totalAlertsCount = upcomingBills.length + activities.length;
+  
+  function handleExportPdf() {
+    try {
+      window.print();
+    } catch {
+      showToast("Não foi possível abrir a impressão.");
+    }
+  }
+
+  function handleExportCsv() {
+    try {
+      const rows = visibleTransactions.filter((tx) => tx.year === selectedYear);
+      exportTransactionsToCSV(rows, selectedYear);
+      showToast("CSV exportado!");
+    } catch (err) {
+      showToast("Erro ao exportar CSV: " + (err.message || "tente novamente."));
+    }
+  }
+
+const totalAlertsCount = upcomingBills.length + activities.length;
 
   const navItems = useMemo(() => {
     const base = [
@@ -3123,8 +3142,15 @@ export default function App() {
                 <strong className="text-amber-300 font-bold">Atenção:</strong> você tem {upcomingBills.length} conta(s) vencendo em breve ou atrasada(s) —{" "}
                 {upcomingBills.map((b) => {
                   const diff = Number(b.daysLeft);
-                  const whenTxt = diff === 0 ? "vence hoje" : diff === 1 ? "vence amanhã" : diff < 0 ? `atrasada (vencimento dia ${b.dueDay})` : `vence em ${diff} dias (dia ${b.dueDay})`;
-                  return `${b.description}: ${whenTxt} — ${formatMoney(Math.abs(Number(b.amount || 0)))}`;
+                  const whenTxt =
+                    diff === 0
+                      ? "vence hoje"
+                      : diff === 1
+                        ? "vence amanhã"
+                        : diff < 0
+                          ? `atrasada, vencimento dia ${b.dueDay}`
+                          : `vence em ${diff} dias, dia ${b.dueDay}`;
+                  return `${b.description} — ${whenTxt} — ${formatMoney(Math.abs(Number(b.amount || 0)))}`;
                 }).join("; ")}.
               </p>
             </div>
