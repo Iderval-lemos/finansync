@@ -3021,6 +3021,45 @@ export default function App() {
           </div>
         </div>
       )}
+      {incomingJoinReq && (
+        <div className="fixed inset-0 z-[96] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <div className={`w-full max-w-md rounded-2xl border p-5 space-y-4 shadow-2xl ${isDark ? "bg-[#121916] border-emerald-500/40 text-[#EAE6DC]" : "bg-white border-emerald-200 text-zinc-900"}`}>
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 flex items-center justify-center shrink-0">
+                <Users size={22} />
+              </div>
+              <div>
+                <h3 className="text-sm sm:text-base font-extrabold">Pedido de Conexão (Casal)</h3>
+                <p className="text-[11px] opacity-70">Compartilhamento de finanças</p>
+              </div>
+            </div>
+
+            <p className="text-xs leading-relaxed p-3.5 rounded-xl border border-white/10 bg-white/[0.03]">
+              <strong className="text-emerald-400">{incomingJoinReq.requester_name}</strong> está tentando se conectar à sua conta para compartilhar gastos, cartões e metas. Você permite?
+            </p>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={respondingJoin}
+                onClick={() => handleRespondJoinRequest(false)}
+                className="h-10 px-4 rounded-xl border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold cursor-pointer"
+              >
+                Recusar
+              </button>
+              <button
+                type="button"
+                disabled={respondingJoin}
+                onClick={() => handleRespondJoinRequest(true)}
+                className="h-10 px-5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                {respondingJoin ? <Loader2 size={14} className="animate-spin" /> : null}
+                <span>{respondingJoin ? "Conectando..." : "Aceitar conexão"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       <CalendarModal
         open={calendarOpen}
         onClose={() => setCalendarOpen(false)}
@@ -3428,6 +3467,31 @@ export default function App() {
           <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <div className="space-y-4">
               <div className={`border rounded-2xl p-5 space-y-3 ${t.card}`}>
+                {incomingJoinReq && (
+                  <div className="mb-3 p-3.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 space-y-2.5">
+                    <p className="text-xs font-bold text-emerald-300">
+                      {incomingJoinReq.requester_name} quer conectar a conta com a sua!
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={respondingJoin}
+                        onClick={() => handleRespondJoinRequest(false)}
+                        className="flex-1 h-9 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-300 text-xs font-bold cursor-pointer"
+                      >
+                        Recusar
+                      </button>
+                      <button
+                        type="button"
+                        disabled={respondingJoin}
+                        onClick={() => handleRespondJoinRequest(true)}
+                        className="flex-1 h-9 rounded-xl bg-emerald-500 text-[#0F1412] text-xs font-extrabold cursor-pointer"
+                      >
+                        Aceitar conexão
+                      </button>
+                    </div>
+                  </div>
+                )}
                 <h2 className="text-sm font-semibold flex items-center gap-2"><ShieldCheck className={`w-4 h-4 ${t.emeraldText}`} />Conectar Outro Celular (Casal)</h2>
                 <p className={`text-xs ${t.muted}`}>Para sua esposa/parceiro acessar os mesmos lançamentos no celular dela, peça para ela criar a própria conta e digitar este código na aba Casal:</p>
                 <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px]">
