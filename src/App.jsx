@@ -3675,20 +3675,35 @@ export default function App() {
         {activeTab === "reports" && (
           <section className="space-y-4">
             <div className={`no-print border rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 ${t.card}`}>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleCloseMonth}
-                  style={{ height: "44px", minHeight: "44px" }}
-                  className="flex-1 min-w-[130px] h-11 px-4 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer"
-                >
-                  <span>Fechar Mês</span>
-                </button>
-                <button onClick={() => window.print()} className={`h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap inline-flex items-center justify-center gap-1.5 transition cursor-pointer flex items-center gap-1.5 .5 py-2 rounded-xl border text-xs ${t.surface}`}><Printer className="w-4 h-4" />PDF</button>
-                <button onClick={() => exportTransactionsToCSV(monthTransactions, selectedYear, selectedMonth)} className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs ${t.surface}`}><Download className="w-4 h-4" />Exportar CSV</button>
-                <button onClick={() => fileInputRef.current?.click()} className={`h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap inline-flex items-center justify-center gap-1.5 transition cursor-pointer flex items-center gap-1.5 .5 py-2 rounded-xl border text-xs ${t.surface}`}><Upload className="w-4 h-4" />Importar CSV</button>
-                <input ref={fileInputRef} type="file" accept=".csv" onChange={handleImportCSV} className="hidden" />
-              </div>
+              <div className="flex flex-wrap items-center gap-3 w-full">
+            <button
+              type="button"
+              onClick={handleExportPdf}
+              style={{ height: "42px", minHeight: "42px" }}
+              className="flex-1 min-w-[130px] h-[42px] px-4 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer"
+            >
+              <Printer size={16} className="shrink-0 opacity-85" />
+              <span>PDF</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              style={{ height: "42px", minHeight: "42px" }}
+              className="flex-1 min-w-[130px] h-[42px] px-4 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer"
+            >
+              <Download size={16} className="shrink-0 opacity-85" />
+              <span>Exportar CSV</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setImportOpen(true)}
+              style={{ height: "42px", minHeight: "42px" }}
+              className="flex-1 min-w-[130px] h-[42px] px-4 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer"
+            >
+              <Upload size={16} className="shrink-0 opacity-85" />
+              <span>Importar CSV</span>
+            </button>
+          </div>
             </div>
 
             <AnnualSummaryCard year={selectedYear} summary={yearSummary} t={t} formatMoney={formatMoney} />
