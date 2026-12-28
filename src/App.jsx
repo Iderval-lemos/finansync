@@ -3105,39 +3105,22 @@ export default function App() {
                 <button onClick={() => setNotifOpen(false)} className={t.muted}><X className="w-4 h-4" /></button>
               </div>
             </div>
-            <div className="space-y-2 max-h-80 overflow-y-auto">
-              {upcomingBills.map((bill) => (
-                <div key={bill.id} className={`p-3 rounded-xl border text-xs flex items-center justify-between gap-2 ${t.surface}`}>
-                  <div>
-                    <p className="font-semibold flex items-center gap-1.5">
-                      <AlertTriangle className={`w-3.5 h-3.5 shrink-0 ${bill.daysLeft < 0 ? t.roseText : t.amberText}`} />
-                      {bill.description}
-                    </p>
-                    <p className={`text-[11px] mt-0.5 ${bill.daysLeft < 0 ? t.roseText : t.amberText}`}>
-                      {bill.urgency} • {formatMoney(bill.amount)}
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => toggleTransactionPaid(bill)}
-                    className={`px-2.5 py-1 rounded-lg bg-emerald-500/15 font-medium shrink-0 ${t.emeraldText}`}
-                  >
-                    Pagar
-                  </button>
-                </div>
-              ))}
-
-              {activities.map((act) => (
-                <div key={act.id} className={`text-xs p-2.5 rounded-xl border ${t.surface}`}>
-                  <span className={`font-semibold ${t.emeraldText}`}>{act.actorName}</span>{" "}
-                  <span className={t.muted}>{act.action}</span>{" "}
-                  <span className="font-medium">{act.target}</span>
-                </div>
-              ))}
-
-              {upcomingBills.length === 0 && activities.length === 0 && (
-                <p className={`text-xs py-4 text-center ${t.faint}`}>Nenhuma conta vencendo nos próximos 3 dias.</p>
-              )}
+            <div className="border border-amber-500/30 bg-amber-500/10 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0">
+              <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+              <p className="text-xs text-amber-200/95 leading-relaxed">
+                <strong className="text-amber-300 font-bold">Atenção:</strong> você tem {upcomingBills.length} conta(s) vencendo em breve ou atrasada(s) —{" "}
+                {upcomingBills.map((b) => {
+                  const diff = Number(b.daysLeft);
+                  const whenTxt = diff === 0 ? "vence hoje" : diff === 1 ? "vence amanhã" : diff < 0 ? `atrasada (vencimento dia ${b.dueDay})` : `vence em ${diff} dias (dia ${b.dueDay})`;
+                  return `${b.description}: ${whenTxt} — ${formatMoney(Math.abs(Number(b.amount || 0)))}`;
+                }).join("; ")}.
+              </p>
             </div>
+            <button type="button" onClick={() => setActiveTab("transactions")} className="text-xs font-bold text-amber-400 hover:underline cursor-pointer shrink-0 sm:ml-2">
+              Ver contas
+            </button>
+          </div>
           </div>
         </>
       )}
