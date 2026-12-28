@@ -3676,7 +3676,14 @@ export default function App() {
           <section className="space-y-4">
             <div className={`no-print border rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 ${t.card}`}>
               <div className="flex flex-wrap items-center gap-2">
-                <button onClick={handleCloseMonth} className={`h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap inline-flex items-center justify-center gap-1.5 transition cursor-pointer flex items-center gap-1.5 px-0 sm:.5 rounded-xl bg-emerald-500 text-[#0F1412] font-semibold text-xs`}><CheckCircle2 className="w-4 h-4" />Fechar Mês</button>
+                <button
+                  type="button"
+                  onClick={handleCloseMonth}
+                  style={{ height: "44px", minHeight: "44px" }}
+                  className="flex-1 min-w-[130px] h-11 px-4 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer"
+                >
+                  <span>Fechar Mês</span>
+                </button>
                 <button onClick={() => window.print()} className={`h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap inline-flex items-center justify-center gap-1.5 transition cursor-pointer flex items-center gap-1.5 .5 py-2 rounded-xl border text-xs ${t.surface}`}><Printer className="w-4 h-4" />PDF</button>
                 <button onClick={() => exportTransactionsToCSV(monthTransactions, selectedYear, selectedMonth)} className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs ${t.surface}`}><Download className="w-4 h-4" />Exportar CSV</button>
                 <button onClick={() => fileInputRef.current?.click()} className={`h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap inline-flex items-center justify-center gap-1.5 transition cursor-pointer flex items-center gap-1.5 .5 py-2 rounded-xl border text-xs ${t.surface}`}><Upload className="w-4 h-4" />Importar CSV</button>
