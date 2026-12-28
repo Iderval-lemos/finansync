@@ -1340,6 +1340,17 @@ export default function App() {
     if (String(item?.message || "").includes("R$ 0,00 (Lançamento)")) return;
     if (!workspace?.id || !currentUser?.id || !item?.message) return;
     setSharedNotifs((prev) => {
+        // Descarta notificações duplicadas idênticas recebidas em menos de 30 segundos
+        const now = Date.now();
+        const isDup = prev.some((n) => {
+          if (item.id && n.id === item.id) return true;
+          if (n.title === item.title && n.message === item.message) {
+            const diff = Math.abs(now - new Date(n.createdAt || now).getTime());
+            if (diff < 30000) return true;
+          }
+          return false;
+        });
+        if (isDup) return prev;
       const next = [
         {
           id: item.id || `nf-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
