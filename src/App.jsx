@@ -1101,13 +1101,13 @@ export default function App() {
       triggeredCount++;
       const amtFmt = formatMoney(Math.abs(Number(tx.amount || 0)));
       let whenText = "";
-      if (diff === 0) whenText = "vence HOJE!";
-      else if (diff === 1) whenText = "vence AMANHÃ!";
-      else if (diff > 1) whenText = `vence em ${diff} dias (dia ${dDay})!`;
-      else whenText = `está atrasada (venceu dia ${dDay})!`;
+      if (diff === 0) whenText = "vence hoje";
+      else if (diff === 1) whenText = "vence amanhã";
+      else if (diff > 1) whenText = `vence em ${diff} dias (dia ${dDay})`;
+      else whenText = `está atrasada (vencimento dia ${dDay})`;
 
-      const notifTitle = diff < 0 ? `🚨 Conta atrasada: ${tx.description}` : `⏰ Conta a vencer: ${tx.description}`;
-      const notifMsg = `Valor de ${amtFmt} ${whenText}`;
+      const notifTitle = diff < 0 ? "Conta atrasada" : "Conta a vencer";
+      const notifMsg = `${tx.description}: ${whenText} — ${amtFmt}`;
 
       pushSharedNotif({
         id: `due-${tx.id}-${todayStr}-${Date.now()}`,
