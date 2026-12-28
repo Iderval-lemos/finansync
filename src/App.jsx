@@ -4092,8 +4092,7 @@ export default function App() {
               {form.kind !== "income" && (
                 <div><label className={`text-[11px] ${t.muted}`}>Categoria</label><div className="mt-1"><NiceSelect label="Categoria" value={form.category} onChange={(v) => setForm({ ...form, category: v })} options={CATEGORIES.map((x) => ({ value: x, label: x, category: x }))} isDark={isDark} t={t} /></div></div>
               )}
-              {form.kind === "variable" && (
-                <div><label className={`text-[11px] ${t.muted}`}>Pagamento</label><div className="mt-1"><NiceSelect dropUp label="Pagamento" value={form.paymentMethod} onChange={(v) => setForm({ ...form, paymentMethod: v })} options={["Pix", "Débito", "Crédito", "Crédito Parcelado", ...CREDIT_CARDS.map((c) => ({ value: `Cartão: ${c.name}`, label: c.name, card: c.name }))]} isDark={isDark} t={t} /></div></div>
+              {(form.kind === "fixed" || form.kind === "variable") && (<div><label className={`text-[11px] ${t.muted}`}>Pagamento</label><div className="mt-1"><NiceSelect dropUp label="Pagamento" value={form.paymentMethod} onChange={(v) => setForm({ ...form, paymentMethod: v })} options={["Pix", "Débito", "Crédito", "Crédito Parcelado", ...CREDIT_CARDS.map((c) => ({ value: `Cartão: ${c.name}`, label: c.name, card: c.name }))]} isDark={isDark} t={t} /></div></div>
               )}
               {(form.kind === "fixed" || form.kind === "variable") && (<div><label className={`text-[11px] ${t.muted}`}>Dia Vencimento</label><input type="number" min="1" max="31" value={form.dueDay} onChange={(e) => setForm({ ...form, dueDay: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`} /></div>
               )}

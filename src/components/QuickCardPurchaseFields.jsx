@@ -19,18 +19,18 @@ const FULL_MONTHS = [
 ];
 
 const BANK_CONFIGS = {
-  "Nubank": { bg: "#820AD1", color: "#FFFFFF", label: "Nu", fontSize: "10px" },
-  "Caixa": { bg: "#005CA9", color: "#FFFFFF", label: "CX", fontSize: "10px", accent: "#F39200" },
-  "Santander Way": { bg: "#EC0000", color: "#FFFFFF", label: "SAN", fontSize: "8px" },
-  "Itaú": { bg: "#EC7000", color: "#003399", label: "Itaú", fontSize: "8px" },
-  "Bradesco": { bg: "#CC092F", color: "#FFFFFF", label: "BRA", fontSize: "8px" },
-  "Banco do Brasil": { bg: "#FCFC30", color: "#003882", label: "BB", fontSize: "10px" },
-  "Inter": { bg: "#FF7A00", color: "#FFFFFF", label: "inter", fontSize: "7.5px" },
-  "C6 Bank": { bg: "#1F1F1F", color: "#FFFFFF", label: "C6", fontSize: "10px", border: "rgba(255,255,255,0.2)" },
-  "Mercado Pago": { bg: "#009EE3", color: "#FFFFFF", label: "MP", fontSize: "9.5px" },
-  "PicPay": { bg: "#11C76F", color: "#FFFFFF", label: "P", fontSize: "11px" },
-  "XP": { bg: "#141414", color: "#F5C518", label: "XP", fontSize: "10px", border: "rgba(245,197,24,0.4)" },
-  "Outro Cartão": { bg: "#334155", color: "#E2E8F0", label: "CC", fontSize: "9.5px" }
+  "Nubank": { bg: "#820AD1", color: "#FFFFFF", label: "Nu", fontSize: "9px" },
+  "Caixa": { bg: "#005CA9", color: "#FFFFFF", label: "CX", fontSize: "9px", accent: "#F39200" },
+  "Santander Way": { bg: "#EC0000", color: "#FFFFFF", label: "SAN", fontSize: "7.5px" },
+  "Itaú": { bg: "#EC7000", color: "#003399", label: "Itaú", fontSize: "7.5px" },
+  "Bradesco": { bg: "#CC092F", color: "#FFFFFF", label: "BRA", fontSize: "7.5px" },
+  "Banco do Brasil": { bg: "#FCFC30", color: "#003882", label: "BB", fontSize: "9px" },
+  "Inter": { bg: "#FF7A00", color: "#FFFFFF", label: "inter", fontSize: "7px" },
+  "C6 Bank": { bg: "#1F1F1F", color: "#FFFFFF", label: "C6", fontSize: "9px", border: "rgba(255,255,255,0.2)" },
+  "Mercado Pago": { bg: "#009EE3", color: "#FFFFFF", label: "MP", fontSize: "8.5px" },
+  "PicPay": { bg: "#11C76F", color: "#FFFFFF", label: "P", fontSize: "10px" },
+  "XP": { bg: "#141414", color: "#F5C518", label: "XP", fontSize: "9px", border: "rgba(245,197,24,0.4)" },
+  "Outro Cartão": { bg: "#334155", color: "#E2E8F0", label: "CC", fontSize: "8.5px" }
 };
 
 const DEFAULT_BANKS = Object.keys(BANK_CONFIGS);
@@ -64,12 +64,12 @@ function BankBadge({ name }) {
     bg: "rgba(16,185,129,0.18)",
     color: "#34D399",
     label: cleanName.replace(/\s+/g, "").slice(0, 2).toUpperCase() || "CC",
-    fontSize: "9.5px",
+    fontSize: "8.5px",
     border: "rgba(16,185,129,0.4)"
   };
   return (
     <span
-      className="w-6 h-6 rounded-md font-extrabold flex items-center justify-center shrink-0 relative overflow-hidden select-none shadow-sm"
+      className="w-5 h-5 rounded font-extrabold flex items-center justify-center shrink-0 relative overflow-hidden select-none shadow-sm"
       style={{
         backgroundColor: cfg.bg,
         color: cfg.color,
@@ -79,7 +79,7 @@ function BankBadge({ name }) {
       }}
     >
       {cfg.accent && (
-        <span className="absolute bottom-0 left-0 right-0 h-1" style={{ backgroundColor: cfg.accent }} />
+        <span className="absolute bottom-0 left-0 right-0 h-0.5" style={{ backgroundColor: cfg.accent }} />
       )}
       {cfg.label}
     </span>
@@ -92,10 +92,10 @@ function CategoryBadge({ name }) {
   const Icon = st.icon || Tag;
   return (
     <span
-      className="w-6 h-6 rounded-md flex items-center justify-center shrink-0"
+      className="w-5 h-5 rounded flex items-center justify-center shrink-0"
       style={{ backgroundColor: st.bg, color: st.color }}
     >
-      <Icon size={13} />
+      <Icon size={12} />
     </span>
   );
 }
@@ -134,8 +134,8 @@ function QuickSelect({
       <button
         type="button"
         onClick={() => setOpen((p) => !p)}
-        style={{ height: "42px", minHeight: "42px" }}
-        className={`w-full ${compact ? "px-2.5 sm:px-3 text-xs sm:text-sm gap-1.5" : "px-3 text-sm gap-2"} rounded-xl border flex items-center justify-between font-medium transition cursor-pointer box-border ${
+        style={{ height: "38px", minHeight: "38px" }}
+        className={`w-full ${compact ? "px-2.5 text-xs gap-1" : "px-3 text-xs gap-2"} rounded-xl border flex items-center justify-between font-medium transition cursor-pointer box-border ${
           open ? "border-emerald-500 ring-1 ring-emerald-500/30" : ""
         }`}
       >
@@ -143,14 +143,14 @@ function QuickSelect({
           {currentOpt ? (renderSelected ? renderSelected(currentOpt) : currentOpt.label) : "Selecione..."}
         </span>
         <ChevronDown
-          size={15}
+          size={14}
           className={`shrink-0 transition-transform ${open ? "rotate-180 text-emerald-400" : "opacity-75"}`}
         />
       </button>
 
       {open && (
         <div
-          className={`absolute ${menuWide ? "right-0 left-auto min-w-[215px] sm:left-0 sm:right-0 sm:min-w-0" : "left-0 right-0"} z-[95] rounded-2xl border p-1.5 shadow-2xl max-h-56 overflow-y-auto space-y-0.5 ${
+          className={`absolute ${menuWide ? "right-0 left-auto min-w-[210px] sm:left-0 sm:right-0 sm:min-w-0" : "left-0 right-0"} z-[95] rounded-2xl border p-1.5 shadow-2xl max-h-56 overflow-y-auto space-y-0.5 ${
             direction === "up" ? "bottom-full mb-1.5" : "top-full mt-1.5"
           } ${isDark ? "bg-[#121916] border-[#2A3832] text-[#EAE6DC]" : "bg-white border-zinc-200 text-zinc-900"}`}
         >
@@ -164,9 +164,9 @@ function QuickSelect({
                   onChange(opt.value);
                   setOpen(false);
                 }}
-                className={`w-full px-3 py-2 rounded-xl flex items-center justify-between gap-2 ${compact ? "text-xs sm:text-sm" : "text-xs"} font-semibold transition cursor-pointer text-left border-0 ${
+                className={`w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-xs font-medium transition cursor-pointer text-left border-0 ${
                   active
-                    ? "bg-emerald-500/15 text-emerald-400"
+                    ? "bg-emerald-500/15 text-emerald-400 font-semibold"
                     : isDark
                     ? "bg-transparent text-[#EAE6DC] hover:bg-white/5"
                     : "bg-transparent text-zinc-800 hover:bg-zinc-100"
@@ -175,7 +175,7 @@ function QuickSelect({
                 <span className={`flex items-center gap-2 min-w-0 ${menuWide ? "whitespace-nowrap" : "truncate"}`}>
                   {renderOption ? renderOption(opt) : opt.label}
                 </span>
-                {active && <Check size={14} className="text-emerald-400 shrink-0" />}
+                {active && <Check size={13} className="text-emerald-400 shrink-0" />}
               </button>
             );
           })}
@@ -245,7 +245,7 @@ export function QuickCardPurchaseFields({
       ? formAmountNum
       : formAmountNum / formInstallments;
 
-  const labelCls = `text-xs font-semibold block mb-1 ${isDark ? "text-[#EAE6DC]" : "text-zinc-700"}`;
+  const labelCls = "text-[11px] font-medium block mb-1 opacity-80";
 
   return (
     <div className="space-y-3">
@@ -280,13 +280,13 @@ export function QuickCardPurchaseFields({
           placeholder="Ex.: TV, Mercado, Tênis..."
           value={safeForm.description || ""}
           onChange={(e) => updateForm({ description: e.target.value })}
-          style={{ height: "42px", minHeight: "42px" }}
-          className="w-full text-sm px-3.5 rounded-xl border focus:outline-none"
+          style={{ height: "38px", minHeight: "38px" }}
+          className="w-full text-xs px-3 rounded-xl border focus:outline-none"
           required
         />
       </div>
 
-      {/* Valor (R$) e Tipo do Valor (5/12 e 7/12 para nunca cortar no celular) */}
+      {/* Valor (R$) e Tipo do Valor */}
       <div className="grid grid-cols-12 gap-2.5">
         <div className="col-span-5">
           <label className={labelCls}>Valor (R$)</label>
@@ -296,8 +296,8 @@ export function QuickCardPurchaseFields({
             placeholder="0,00"
             value={safeForm.amount ?? ""}
             onChange={(e) => updateForm({ amount: e.target.value })}
-            style={{ height: "42px", minHeight: "42px" }}
-            className="w-full text-sm font-semibold px-3 rounded-xl border focus:outline-none"
+            style={{ height: "38px", minHeight: "38px" }}
+            className="w-full text-xs font-semibold px-3 rounded-xl border focus:outline-none"
             required
           />
         </div>
@@ -318,16 +318,16 @@ export function QuickCardPurchaseFields({
       </div>
 
       {/* Parcelas */}
-      <div className={`p-3 rounded-xl border space-y-2 ${isDark ? "bg-white/[0.03] border-white/10" : "bg-zinc-50 border-zinc-200"}`}>
+      <div className={`p-2.5 rounded-xl border space-y-1.5 ${isDark ? "bg-white/[0.03] border-white/10" : "bg-zinc-50 border-zinc-200"}`}>
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold">Parcelar em quantas vezes?</span>
+          <span className="text-[11px] font-medium">Parcelar por quantos meses?</span>
           <input
             type="number"
             min="1"
             max="48"
             value={formInstallments}
             onChange={(e) => updateForm({ installments: Math.max(1, Math.min(48, Number(e.target.value) || 1)) })}
-            className="w-16 h-8 rounded-lg border text-center text-xs font-bold focus:outline-none"
+            className="w-14 h-7 rounded-lg border text-center text-xs font-bold focus:outline-none"
           />
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -338,7 +338,7 @@ export function QuickCardPurchaseFields({
                 key={n}
                 type="button"
                 onClick={() => updateForm({ installments: n })}
-                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer border ${
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer border ${
                   active ? "bg-emerald-500 text-[#0F1412] border-emerald-400" : ""
                 }`}
               >
@@ -348,7 +348,7 @@ export function QuickCardPurchaseFields({
           })}
         </div>
         {formAmountNum > 0 && formInstallments > 1 && (
-          <p className="text-[11px] font-semibold text-emerald-400">
+          <p className="text-[10px] font-semibold text-emerald-400">
             {formInstallments}x de {safeFormat(perInstallment)}/mês
           </p>
         )}
@@ -379,7 +379,7 @@ export function QuickCardPurchaseFields({
       </div>
 
       {/* 1ª Fatura + Ano + Dia de vencimento */}
-      <div className="grid grid-cols-12 gap-2.5">
+      <div className="grid grid-cols-12 gap-2">
         <div className="col-span-5">
           <label className={labelCls}>1ª Fatura</label>
           <QuickSelect
@@ -420,7 +420,7 @@ export function QuickCardPurchaseFields({
 
       <button
         type="submit"
-        className="w-full h-11 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-bold text-sm transition cursor-pointer flex items-center justify-center shadow-lg shadow-emerald-500/20 mt-1"
+        className="w-full h-10 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-bold text-xs sm:text-sm transition cursor-pointer flex items-center justify-center shadow-md shadow-emerald-500/20 mt-1"
       >
         Lançar no Cartão
       </button>
