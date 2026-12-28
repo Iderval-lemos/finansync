@@ -1530,7 +1530,7 @@ export default function App() {
       if (liveSyncBusyRef.current || document.hidden || !navigator.onLine) return;
       liveSyncBusyRef.current = true;
       try {
-        const [txRes, planRes, memRes, inReqRes, outReqRes] = await Promise.all([
+        const [txRes, planRes, memRes] = await Promise.all([
           supabase
             .from("transactions")
             .select("*")
@@ -1544,19 +1544,7 @@ export default function App() {
           supabase
             .from("workspace_members")
             .select("*")
-            .eq("workspace_id", workspace.id),
-          supabase
-            .from("workspace_join_requests")
-            .select("*")
-            .eq("target_workspace_id", workspace.id)
-            .eq("status", "pending")
-            .order("created_at", { ascending: false }),
-          supabase
-            .from("workspace_join_requests")
-            .select("*")
-            .eq("requester_id", currentUser.id)
-            .order("created_at", { ascending: false })
-            .limit(1)
+            .eq("workspace_id", workspace.id)
         ]);
 
         const rawTxs = Array.isArray(txRes?.data) ? txRes.data : [];

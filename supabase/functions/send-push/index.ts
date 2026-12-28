@@ -1,6 +1,19 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+function jsonRes(payload: unknown, status = 200) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
 async function getGoogleAccessToken(serviceAccount: any) {
   const now = Math.floor(Date.now() / 1000);
   const header = { alg: "RS256", typ: "JWT" };
@@ -92,10 +105,14 @@ async function sendFcm(projectId: string, accessToken: string, deviceToken: stri
 }
 
 serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+
   try {
     const serviceAccountJson = Deno.env.get("FIREBASE_SERVICE_ACCOUNT");
     if (!serviceAccountJson) {
-      return new Response(JSON.stringify({ error: "FIREBASE_SERVICE_ACCOUNT ausente." }), { status: 500 });
+      return jsonRes({ error: "FIREBASE_SERVICE_ACCOUNT ausente nos Secrets." }, 500);
     }
     const serviceAccount = JSON.parse(serviceAccountJson);
     const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
@@ -108,15 +125,14 @@ serve(async (req) => {
     const accessToken = await getGoogleAccessToken(serviceAccount);
     const projectId = serviceAccount.project_id;
 
-    // Enviar Push diretamente para um usuário específico (teste ou resposta de pedido casal)
     if ((action === "test_self" || action === "notify_user") && user_id) {
       const { data: tokens, error: tokErr } = await supabase
         .from("device_tokens")
         .select("token")
         .eq("user_id", user_id);
-      if (tokErr) return new Response(JSON.stringify({ error: tokErr.message }), { status: 500 });
+      if (tokErr) return jsonRes({ error: tokErr.message }, 500);
       if (!tokens || tokens.length === 0) {
-        return new Response(JSON.stringify({ success: false, delivered: 0, errorDetail: "Nenhum token salvo para este usuário." }), { status: 200 });
+        return jsonRes({ success: false, delivered: 0, errorDetail: "Nenhum token salvo para este usuário." }, 200);
       }
       const pTitle = title || "FinanSync — Teste de Push";
       const pMsg = message || "Seu aparelho está pronto para receber alertas mesmo com o app fechado!";
@@ -127,10 +143,9 @@ serve(async (req) => {
         if (r.ok) delivered++;
         else lastErr = r.error;
       }
-      return new Response(JSON.stringify({ success: delivered > 0, delivered, attempted: tokens.length, errorDetail: lastErr }), { status: 200 });
+      return jsonRes({ success: delivered > 0, delivered, attempted: tokens.length, errorDetail: lastErr }, 200);
     }
 
-    // Lembrete diário corrigido para status em português ("Pendente" / "Atrasado")
     if (action === "check_due_dates") {
       const today = new Date();
       const currentYear = today.getFullYear();
@@ -164,11 +179,11 @@ serve(async (req) => {
           }
         }
       }
-      return new Response(JSON.stringify({ success: true, dueAlertsSent: sentCount }), { status: 200 });
+      return jsonRes({ success: true, dueAlertsSent: sentCount }, 200);
     }
 
     if (!workspace_id || !title || !message) {
-      return new Response(JSON.stringify({ error: "workspace_id, title e message são obrigatórios." }), { status: 400 });
+      return jsonRes({ error: "workspace_id, title e message são obrigatórios." }, 400);
     }
 
     let query = supabase.from("workspace_members").select("user_id").eq("workspace_id", workspace_id);
@@ -177,7 +192,7 @@ serve(async (req) => {
     const targetUserIds = members?.map((m) => m.user_id) || [];
 
     if (targetUserIds.length === 0) {
-      return new Response(JSON.stringify({ success: true, delivered: 0, note: "Sem outros membros." }), { status: 200 });
+      return jsonRes({ success: true, delivered: 0, note: "Sem outros membros." }, 200);
     }
 
     const { data: tokenRows } = await supabase.from("device_tokens").select("token").in("user_id", targetUserIds);
@@ -189,8 +204,8 @@ serve(async (req) => {
       else lastErr = res.error;
     }
 
-    return new Response(JSON.stringify({ success: true, delivered: sent, attempted: (tokenRows || []).length, errorDetail: lastErr }), { status: 200 });
+    return jsonRes({ success: true, delivered: sent, attempted: (tokenRows || []).length, errorDetail: lastErr }, 200);
   } catch (err: any) {
-    return new Response(JSON.stringify({ error: err?.message || "Erro interno" }), { status: 500 });
+    return jsonRes({ error: err?.message || "Erro interno" }, 500);
   }
 });
