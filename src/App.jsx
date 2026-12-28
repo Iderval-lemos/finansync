@@ -266,6 +266,9 @@ export default function App() {
   const [tabDir, setTabDir] = useState("right");
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [leaveWorkspaceOpen, setLeaveWorkspaceOpen] = useState(false);
+  const [incomingJoinReq, setIncomingJoinReq] = useState(null);
+  const [outgoingJoinReq, setOutgoingJoinReq] = useState(null);
+  const [respondingJoin, setRespondingJoin] = useState(false);
   const [leavingWorkspace, setLeavingWorkspace] = useState(false);
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
   const [deleteAccountChecked, setDeleteAccountChecked] = useState(false);
@@ -489,7 +492,6 @@ export default function App() {
         "postgres_changes",
         { event: "*", schema: "public", table: "transactions", filter: `workspace_id=eq.${workspace.id}` },
         (payload) => {
-          if (payload.eventType !== "INSERT") return;
           if (payload.eventType === "INSERT") {
             const tx = mapTxFromDb(payload.new);
             if (tx.visibility === "private" && tx.authorId !== session.user.id) return;
@@ -1447,7 +1449,7 @@ export default function App() {
       if (liveSyncBusyRef.current || document.hidden || !navigator.onLine) return;
       liveSyncBusyRef.current = true;
       try {
-        const [txRes, planRes] = await Promise.all([
+        const [txRes, planRes, memRes, inReqRes, outReqRes] = await Promise.all([
           supabase
             .from("transactions")
             .select("*")
@@ -1457,11 +1459,59 @@ export default function App() {
             .from("planning_items")
             .select("*")
             .eq("workspace_id", workspace.id)
+            .order("created_at", { ascending: false }),
+          supabase
+            .from("workspace_members")
+            .select("*")
+            .eq("workspace_id", workspace.id),
+          supabase
+            .from("workspace_join_requests")
+            .select("*")
+            .eq("target_workspace_id", workspace.id)
+            .eq("status", "pending")
+            .order("created_at", { ascending: false }),
+          supabase
+            .from("workspace_join_requests")
+            .select("*")
+            .eq("requester_id", currentUser.id)
             .order("created_at", { ascending: false })
+            .limit(1)
         ]);
 
         const rawTxs = Array.isArray(txRes?.data) ? txRes.data : [];
         const rawPlans = Array.isArray(planRes?.data) ? planRes.data : [];
+        const rawMems = Array.isArray(memRes?.data) ? memRes.data : [];
+        if (rawMems.length > 0) {
+          const nextMems = rawMems.map((m) => ({ id: m.user_id, name: m.display_name, role: m.role }));
+          const curSig = (workspace.members || []).map((m) => `${m.id}:${m.name}`).sort().join("|");
+          const nextSig = nextMems.map((m) => `${m.id}:${m.name}`).sort().join("|");
+          if (curSig !== nextSig) {
+            setWorkspace((prev) => ({ ...prev, members: nextMems }));
+            if (nextMems.length > 1 && settings.usageMode !== "shared") {
+              setSettings((prev) => ({ ...prev, usageMode: "shared" }));
+            }
+          }
+        }
+
+        // Solicitações recebidas (para mostrar popup Aceitar / Recusar na hora!)
+        const inList = Array.isArray(inReqRes?.data) ? inReqRes.data : [];
+        setIncomingJoinReq(inList[0] || null);
+
+        // Solicitação enviada por este aparelho: se foi aceita, sincroniza TUDO na hora sem reiniciar!
+        const outLatest = Array.isArray(outReqRes?.data) ? outReqRes.data[0] : null;
+        if (outLatest) {
+          if (outLatest.status === "pending") {
+            setOutgoingJoinReq(outLatest);
+          } else if (outLatest.status === "approved" && outLatest.target_workspace_id !== workspace.id) {
+            setOutgoingJoinReq(null);
+            await syncFromCloud(session.user);
+            showToast("Conexão aceita! Modo Casal ativado.");
+            return;
+          } else if (outLatest.status === "rejected" && outgoingJoinReq?.id === outLatest.id) {
+            setOutgoingJoinReq(null);
+            showToast("O pedido de conexão foi recusado.");
+          }
+        }
 
         if (liveSyncInitRef.current !== wsKey) {
           rawTxs.forEach((r) => r?.id && liveSyncTxMapRef.current.set(String(r.id), { row: r, sig: txSig(r) }));
@@ -1632,7 +1682,7 @@ export default function App() {
     }
 
     pollSharedUpdates();
-    const timer = setInterval(pollSharedUpdates, 8000);
+    const timer = setInterval(pollSharedUpdates, 5000);
     const onVis = () => { if (!document.hidden) pollSharedUpdates(); };
     const onFocus = () => pollSharedUpdates();
     document.addEventListener("visibilitychange", onVis);
@@ -2144,17 +2194,64 @@ export default function App() {
     e.preventDefault();
     if (!joinCodeInput.trim()) return;
     try {
-      const { error } = await supabase.rpc("join_workspace_by_code", {
+      const { data, error } = await supabase.rpc("request_workspace_join", {
         p_code: joinCodeInput.trim(),
         p_display_name: currentUser.name
       });
       if (error) throw error;
       setJoinCodeInput("");
-      await saveUserProfileAndPrefs(session.user.id, workspace.id, { ...settings, usageMode: "shared" }, budgets);
-      await syncFromCloud(session.user);
-      showToast("Conectado ao espaço compartilhado!");
+      setOutgoingJoinReq({
+        id: data?.request_id,
+        target_workspace_id: data?.target_workspace_id,
+        status: "pending"
+      });
+      showToast("Pedido enviado! Aguardando a outra pessoa aceitar.");
+      // Notifica a outra pessoa via Push mesmo se o app estiver fechado
+      if (data?.target_workspace_id) {
+        supabase.functions.invoke("send-push", {
+          body: {
+            action: "notify",
+            workspace_id: data.target_workspace_id,
+            actor_id: currentUser.id,
+            title: "Pedido de Conexão (Casal)",
+            message: `${currentUser.name} quer conectar a conta com a sua no FinanSync.`
+          }
+        }).catch(() => {});
+      }
     } catch (err) {
       showToast(err.message || "Código não encontrado.");
+    }
+  }
+
+  async function handleRespondJoinRequest(accept) {
+    if (!incomingJoinReq?.id || respondingJoin) return;
+    setRespondingJoin(true);
+    try {
+      const reqSnapshot = incomingJoinReq;
+      const { error } = await supabase.rpc("respond_workspace_join", {
+        p_request_id: reqSnapshot.id,
+        p_accept: Boolean(accept)
+      });
+      if (error) throw error;
+      setIncomingJoinReq(null);
+      if (accept) {
+        await syncFromCloud(session.user);
+        showToast(`${reqSnapshot.requester_name} conectado(a)! Modo Casal ativo.`);
+        supabase.functions.invoke("send-push", {
+          body: {
+            action: "notify_user",
+            user_id: reqSnapshot.requester_id,
+            title: "Conexão aceita!",
+            message: `${currentUser.name} aceitou seu pedido! Vocês já estão no Modo Casal.`
+          }
+        }).catch(() => {});
+      } else {
+        showToast("Solicitação recusada.");
+      }
+    } catch (err) {
+      showToast(err.message || "Erro ao responder solicitação.");
+    } finally {
+      setRespondingJoin(false);
     }
   }
 
@@ -3295,6 +3392,25 @@ export default function App() {
                     <button type="submit" className="h-10 sm:h-11 px-6 min-w-[96px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] text-xs sm:text-sm font-extrabold whitespace-nowrap shrink-0 inline-flex items-center justify-center transition cursor-pointer">Entrar</button>
                   </div>
                 </form>
+                {outgoingJoinReq && (
+                  <div className="mt-3 p-3 rounded-xl border border-amber-500/30 bg-amber-500/10 flex items-center justify-between gap-2 text-xs">
+                    <span className="text-amber-200 font-medium">
+                      Solicitação enviada! Aguardando a outra pessoa aceitar...
+                    </span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await supabase.from("workspace_join_requests").delete().eq("id", outgoingJoinReq.id);
+                        } catch {}
+                        setOutgoingJoinReq(null);
+                      }}
+                      className="px-2.5 py-1 rounded-lg border border-amber-400/30 text-[11px] font-bold text-amber-300 cursor-pointer shrink-0"
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                )}
 
                 {((workspace.members || []).length > 1 || transactions.some((x) => x?.authorId && String(x.authorId) !== String(currentUser?.id)) || planning.some((x) => x?.authorId && String(x.authorId) !== String(currentUser?.id))) && (
                   <div className="pt-3 border-t border-dashed border-rose-500/25">

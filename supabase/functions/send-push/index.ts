@@ -87,7 +87,6 @@ async function sendFcm(projectId: string, accessToken: string, deviceToken: stri
     }
     return { ok: true, error: "" };
   } catch (e: any) {
-    console.error("Exceção FCM:", e?.message);
     return { ok: false, error: e?.message || "network_error" };
   }
 }
@@ -96,7 +95,7 @@ serve(async (req) => {
   try {
     const serviceAccountJson = Deno.env.get("FIREBASE_SERVICE_ACCOUNT");
     if (!serviceAccountJson) {
-      return new Response(JSON.stringify({ error: "FIREBASE_SERVICE_ACCOUNT ausente nos Secrets." }), { status: 500 });
+      return new Response(JSON.stringify({ error: "FIREBASE_SERVICE_ACCOUNT ausente." }), { status: 500 });
     }
     const serviceAccount = JSON.parse(serviceAccountJson);
     const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
@@ -109,8 +108,8 @@ serve(async (req) => {
     const accessToken = await getGoogleAccessToken(serviceAccount);
     const projectId = serviceAccount.project_id;
 
-    // Teste direto para o próprio usuário validar Push no celular
-    if (action === "test_self" && user_id) {
+    // Enviar Push diretamente para um usuário específico (teste ou resposta de pedido casal)
+    if ((action === "test_self" || action === "notify_user") && user_id) {
       const { data: tokens, error: tokErr } = await supabase
         .from("device_tokens")
         .select("token")
@@ -119,22 +118,19 @@ serve(async (req) => {
       if (!tokens || tokens.length === 0) {
         return new Response(JSON.stringify({ success: false, delivered: 0, errorDetail: "Nenhum token salvo para este usuário." }), { status: 200 });
       }
+      const pTitle = title || "FinanSync — Teste de Push";
+      const pMsg = message || "Seu aparelho está pronto para receber alertas mesmo com o app fechado!";
       let delivered = 0;
       let lastErr = "";
       for (const t of tokens) {
-        const r = await sendFcm(
-          projectId,
-          accessToken,
-          t.token,
-          "FinanSync — Teste de Push",
-          "Seu aparelho está pronto para receber alertas mesmo com o app fechado!"
-        );
+        const r = await sendFcm(projectId, accessToken, t.token, pTitle, pMsg);
         if (r.ok) delivered++;
         else lastErr = r.error;
       }
       return new Response(JSON.stringify({ success: delivered > 0, delivered, attempted: tokens.length, errorDetail: lastErr }), { status: 200 });
     }
 
+    // Lembrete diário corrigido para status em português ("Pendente" / "Atrasado")
     if (action === "check_due_dates") {
       const today = new Date();
       const currentYear = today.getFullYear();
@@ -143,12 +139,13 @@ serve(async (req) => {
 
       const { data: txs } = await supabase
         .from("transactions")
-        .select("id, description, amount, due_day, workspace_id")
+        .select("id, description, amount, due_day, status, kind, workspace_id")
         .eq("year", currentYear)
         .eq("month", currentMonth)
-        .eq("status", "pending")
+        .neq("kind", "income")
+        .not("status", "in", '("Pago","Recebido","paid")')
         .gte("due_day", currentDay)
-        .lte("due_day", currentDay + 3);
+        .lte("due_day", currentDay + 5);
 
       let sentCount = 0;
       for (const tx of txs || []) {
@@ -194,7 +191,6 @@ serve(async (req) => {
 
     return new Response(JSON.stringify({ success: true, delivered: sent, attempted: (tokenRows || []).length, errorDetail: lastErr }), { status: 200 });
   } catch (err: any) {
-    console.error("Erro geral send-push:", err?.message);
     return new Response(JSON.stringify({ error: err?.message || "Erro interno" }), { status: 500 });
   }
 });
