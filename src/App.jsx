@@ -515,10 +515,15 @@ export default function App() {
       .map((tx) => {
         const diff = Number(tx.dueDay || 31) - curD;
         let urgency = "";
-        if (tx.status === "Atrasado" || diff < 0) urgency = `Atrasada (dia ${tx.dueDay})`;
-        else if (diff === 0) urgency = "Vence HOJE!";
-        else if (diff === 1) urgency = "Vence amanhã (1 dia)";
-        else urgency = `Vence em ${diff} dias (dia ${tx.dueDay})`;
+        if (tx.status === "Atrasado" || diff < 0) {
+          const atrasoDias = Math.abs(diff);
+          urgency = atrasoDias === 1
+            ? `Atrasada há 1 dia, dia ${tx.dueDay}`
+            : `Atrasada há ${atrasoDias} dias, dia ${tx.dueDay}`;
+        }
+        else if (diff === 0) urgency = "Vence hoje";
+        else if (diff === 1) urgency = "Vence amanhã";
+        else urgency = `Vence em ${diff} dias, dia ${tx.dueDay}`;
         return { ...tx, daysLeft: diff, urgency };
       })
       .filter((tx) => tx.status === "Atrasado" || tx.daysLeft <= (Number(dueAlertDays) || 3))
@@ -3139,7 +3144,7 @@ const totalAlertsCount = upcomingBills.length + activities.length;
             <div className="flex items-start gap-3 min-w-0">
               <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
               <p className="text-xs text-amber-200/95 leading-relaxed">
-                <strong className="text-amber-300 font-bold">Atenção:</strong> você tem {upcomingBills.length} conta(s) vencendo em breve ou atrasada(s) —{" "}
+                <strong className="text-amber-300 font-bold">Atenção:</strong> {upcomingBills.length === 1 ? "você tem 1 conta vencendo em breve ou atrasada" : `você tem ${upcomingBills.length} contas vencendo em breve ou atrasadas`} —{" "}
                 {upcomingBills.map((b) => {
                   const diff = Number(b.daysLeft);
                   const whenTxt =
@@ -3168,7 +3173,7 @@ const totalAlertsCount = upcomingBills.length + activities.length;
             <div className="flex items-center gap-2.5 text-xs">
               <AlertTriangle className={`w-4 h-4 shrink-0 ${t.amberText}`} />
               <span>
-                <strong>Atenção:</strong> você tem <strong>{upcomingBills.length}</strong> conta(s) vencendo em até 3 dias ou atrasada(s) ({upcomingBills[0].description} — {upcomingBills[0].urgency}).
+                <strong>Atenção:</strong> você tem <strong>{upcomingBills.length}</strong> {upcomingBills.length === 1 ? "1 conta vencendo em até 3 dias ou atrasada" : `${upcomingBills.length} contas vencendo em até 3 dias ou atrasadas`}: {upcomingBills[0].description} — {upcomingBills[0].urgency.toLowerCase()}.
               </span>
             </div>
             <button onClick={() => setNotifOpen(true)} className={`text-xs sm:text-sm font-semibold hover:underline ${t.amberText}`}>
