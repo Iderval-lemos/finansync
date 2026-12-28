@@ -3673,9 +3673,8 @@ export default function App() {
         )}
 
         {activeTab === "reports" && (
-          <section className="space-y-4">
-            <div className={`no-print border rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 ${t.card}`}>
-              <div className="flex flex-wrap items-center gap-3 w-full">
+        <div className="space-y-6 animate-in fade-in">
+          <div className={`border rounded-2xl p-4 sm:p-5 flex flex-wrap items-center gap-3 ${t.card}`}>
             <button
               type="button"
               onClick={handleExportPdf}
@@ -3704,35 +3703,53 @@ export default function App() {
               <span>Importar CSV</span>
             </button>
           </div>
+
+          {/* Resumo Anual Consolidado */}
+          <AnnualSummaryCard year={selectedYear} summary={yearSummary} t={t} formatMoney={formatMoney} />
+
+          {/* Gráficos de Relatório */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className={`border rounded-2xl p-5 space-y-4 ${t.card}`}>
+              <h3 className="text-sm font-bold">Evolução Mensal ({selectedYear})</h3>
+              <div className="h-72 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <ComposedChart data={annualSeries}>
+                    <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)"} />
+                    <XAxis dataKey="name" stroke={isDark ? "#A1A1AA" : "#71717A"} fontSize={11} />
+                    <YAxis stroke={isDark ? "#A1A1AA" : "#71717A"} fontSize={11} tickFormatter={(v) => `R$ ${v >= 1000 ? (v/1000).toFixed(0) + 'k' : v}`} />
+                    <Tooltip contentStyle={{ backgroundColor: isDark ? "#121916" : "#ffffff", borderColor: isDark ? "#2A3832" : "#e4e4e7", borderRadius: 12, color: isDark ? "#EAE6DC" : "#18181b", fontSize: 12 }} formatter={(val) => formatMoney(val)} />
+                    <Legend />
+                    <Bar dataKey="Ganhos" fill="#10B981" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="Fixas" fill="#F59E0B" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="Variáveis" fill="#06B6D4" radius={[4, 4, 0, 0]} />
+                    <Line type="monotone" dataKey="Balanço" stroke="#34D399" strokeWidth={2} dot={{ r: 3 }} />
+                  </ComposedChart>
+                </ResponsiveContainer>
+              </div>
             </div>
 
-            <AnnualSummaryCard year={selectedYear} summary={yearSummary} t={t} formatMoney={formatMoney} />
-            <AnnualSummaryCard year={selectedYear} summary={yearSummary} t={t} formatMoney={formatMoney} />
-            <div className={`print-card border rounded-2xl p-6 space-y-6 ${t.card}`}>
-              <div className={`flex flex-wrap items-center justify-between border-b pb-4 ${t.divider}`}>
-                <div><h2 className="text-lg font-bold">Relatório Mensal — {MONTHS[selectedMonth]} / {selectedYear}</h2><p className={`text-xs ${t.muted}`}>Comparativo com {MONTHS[prevMonthInfo.month]}/{prevMonthInfo.year}</p></div>
-                <div className="text-right"><span className={`text-xs ${t.muted}`}>Balanço Realizado</span><p className={`text-2xl font-bold tabular-nums ${monthSummary.balanceRealized >= 0 ? t.emeraldText : t.roseText}`}>{formatMoney(monthSummary.balanceRealized)}</p></div>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-                <div className={`p-4 rounded-xl border ${t.surface}`}><span className={t.muted}>Ganhos</span><p className={`text-base font-bold tabular-nums ${t.emeraldText}`}>{formatMoney(monthSummary.incomeRealized)}</p></div>
-                <div className={`p-4 rounded-xl border ${t.surface}`}><span className="text-sm font-semibold">Saídas Totais</span><p className={`text-base font-bold tabular-nums ${t.roseText}`}>{formatMoney(monthSummary.totalExpensesRealized)}</p></div>
-                <div className={`p-4 rounded-xl border ${t.surface}`}><span className="text-sm font-semibold">Taxa de Economia</span><p className={`text-base font-bold tabular-nums ${t.skyText}`}>{monthSummary.incomeRealized > 0 ? `${((monthSummary.balanceRealized / monthSummary.incomeRealized) * 100).toFixed(1)}%` : "0.0%"}</p></div>
-              </div>
-              <div>
-                <h3 className="text-sm font-semibold mb-3">Top 5 Gastos Variáveis</h3>
-                <div className="space-y-2">
-                  {top5Variables.map((tx, idx) => (
-                    <div key={tx.id} className={`flex items-center justify-between p-2.5 rounded-xl border text-xs ${t.surface}`}>
-                      <span className="flex items-center gap-2"><CategoryIcon name={tx.category} />{idx + 1}. {tx.description}</span>
-                      <span className="font-semibold tabular-nums">{formatMoney(tx.amount)}</span>
-                    </div>
-                  ))}
-                  {top5Variables.length === 0 && <p className={`text-xs ${t.faint}`}>Sem despesas variáveis neste mês.</p>}
-                </div>
+            <div className={`border rounded-2xl p-5 space-y-4 ${t.card}`}>
+              <h3 className="text-sm font-bold">Gastos por Categoria ({MONTHS[selectedMonth]}/{selectedYear})</h3>
+              <div className="h-72 w-full flex items-center justify-center">
+                {categoryBreakdown.length === 0 ? (
+                  <p className="text-xs text-zinc-500">Nenhum gasto registrado neste mês.</p>
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie data={categoryBreakdown} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={85} innerRadius={45} label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`} labelLine={false} fontSize={10}>
+                        {categoryBreakdown.map((_, index) => (
+                          <Cell key={`cell-${index}`} fill={["#10B981", "#34D399", "#6EE7B7", "#06B6D4", "#38BDF8", "#F59E0B", "#F87171", "#A78BFA", "#EC4899"][index % 9]} />
+                        ))}
+                      </Pie>
+                      <Tooltip contentStyle={{ backgroundColor: isDark ? "#121916" : "#ffffff", borderColor: isDark ? "#2A3832" : "#e4e4e7", borderRadius: 12, color: isDark ? "$EAE6DC" : "#18181b", fontSize: 12 }} formatter={(val) => formatMoney(val)} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                )}
               </div>
             </div>
-          </section>
-        )}
+          </div>
+        </div>
+      )}
       </main>
 
       {/* Navegação Inferior Mobile Limpa (sem botão flutuante cobrindo a tela!) */}
