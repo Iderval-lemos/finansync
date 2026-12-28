@@ -122,27 +122,59 @@ serve(async (req) => {
 
     if (action === "check_due_dates") {
       const today = new Date();
-      const { data: txs } = await supabase
-        .from("transactions")
-        .select("id, description, amount, due_day, status, kind, workspace_id")
-        .eq("year", today.getFullYear())
-        .eq("month", today.getMonth())
-        .neq("kind", "income")
-        .not("status", "in", '("Pago","Recebido","paid")')
-        .gte("due_day", today.getDate())
-        .lte("due_day", today.getDate() + 5);
+      const currentYear = today.getFullYear();
+      const currentMonth = today.getMonth();
+      const currentDay = today.getDate();
+
+      // Buscar usuários com tokens ativos
+      const { data: allTokens } = await supabase.from("device_tokens").select("user_id, token");
+      const userTokensMap = new Map();
+      (allTokens || []).forEach((t: any) => {
+        if (!userTokensMap.has(t.user_id)) userTokensMap.set(t.user_id, []);
+        userTokensMap.get(t.user_id).push(t.token);
+      });
 
       let sentCount = 0;
-      for (const tx of txs || []) {
-        const daysLeft = tx.due_day - today.getDate();
-        const when = daysLeft === 0 ? "vence HOJE!" : daysLeft === 1 ? "vence AMANHÃ!" : `vence em ${daysLeft} dias!`;
-        const { data: tokens } = await supabase.rpc("get_push_tokens_for_workspace", {
-          p_workspace_id: tx.workspace_id,
-          p_actor_id: null
-        });
-        for (const t of tokens || []) {
-          const r = await sendFcm(supabase, projectId, accessToken, t.token, `Conta a vencer: ${tx.description}`, `Valor de R$ ${Number(tx.amount || 0).toFixed(2)} ${when}`);
-          if (r.ok) sentCount++;
+      for (const [userId, tokens] of userTokensMap.entries()) {
+        // Buscar dias de antecedência configurados no perfil (padrão 3)
+        let alertDays = 3;
+        const { data: uData } = await supabase.auth.admin.getUserById(userId);
+        if (uData?.user?.user_metadata?.due_alert_days !== undefined) {
+          alertDays = Math.max(0, Number(uData.user.user_metadata.due_alert_days) || 0);
+        }
+
+        // Buscar workspaces do usuário
+        const { data: userWs } = await supabase.from("workspace_members").select("workspace_id").eq("user_id", userId);
+        const wsIds = (userWs || []).map((w: any) => w.workspace_id);
+        if (wsIds.length === 0) continue;
+
+        // Buscar contas a vencer no período configurado
+        const { data: txs } = await supabase
+          .from("transactions")
+          .select("id, description, amount, due_day, status, kind, workspace_id")
+          .in("workspace_id", wsIds)
+          .eq("year", currentYear)
+          .eq("month", currentMonth)
+          .neq("kind", "income")
+          .not("status", "in", '("Pago","Recebido","paid")')
+          .gte("due_day", currentDay - 2)
+          .lte("due_day", currentDay + alertDays);
+
+        for (const tx of txs || []) {
+          const diff = Number(tx.due_day) - currentDay;
+          let when = "";
+          if (diff === 0) when = "vence HOJE!";
+          else if (diff === 1) when = "vence AMANHÃ!";
+          else if (diff > 1) when = `vence em ${diff} dias (dia ${tx.due_day})!`;
+          else when = `está atrasada (dia ${tx.due_day})!`;
+
+          const alertTitle = diff < 0 ? `🚨 Conta atrasada: ${tx.description}` : `⏰ Conta a vencer: ${tx.description}`;
+          const alertBody = `Valor de R$ ${Number(tx.amount || 0).toFixed(2)} ${when}`;
+
+          for (const tok of tokens) {
+            const r = await sendFcm(supabase, projectId, accessToken, tok, alertTitle, alertBody);
+            if (r.ok) sentCount++;
+          }
         }
       }
       return jsonRes({ success: true, dueAlertsSent: sentCount }, 200);

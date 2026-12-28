@@ -521,7 +521,7 @@ export default function App() {
         else urgency = `Vence em ${diff} dias (dia ${tx.dueDay})`;
         return { ...tx, daysLeft: diff, urgency };
       })
-      .filter((tx) => tx.status === "Atrasado" || tx.daysLeft <= 3)
+      .filter((tx) => tx.status === "Atrasado" || tx.daysLeft <= (Number(dueAlertDays) || 3))
       .sort((a, b) => a.daysLeft - b.daysLeft);
   }, [transactions, isSharedMode, session?.user?.id]);
 
@@ -1064,6 +1064,70 @@ export default function App() {
       try { localStorage.setItem("finansync_due_alert_days", val); } catch {}
     }
   }, [session?.user?.id, session?.user?.user_metadata?.due_alert_days]);
+
+  function checkAndNotifyUpcomingDueBills(force = false) {
+    if (!session?.user?.id || !transactions || transactions.length === 0) return 0;
+    const today = new Date();
+    const curY = today.getFullYear();
+    const curM = today.getMonth();
+    const curD = today.getDate();
+    const todayStr = `${curY}-${curM}-${curD}`;
+    const alertDays = Math.max(0, Number(dueAlertDays) || 3);
+
+    const pendingBills = transactions.filter((tx) => {
+      if (tx.kind === "income") return false;
+      const st = String(tx.status || "").toLowerCase();
+      if (st === "pago" || st === "recebido" || st === "paid") return false;
+      return Number(tx.year) === curY && Number(tx.month) === curM;
+    });
+
+    let triggeredCount = 0;
+    pendingBills.forEach((tx) => {
+      const dDay = Number(tx.dueDay) || 10;
+      const diff = dDay - curD;
+
+      const isDueSoon = diff >= 0 && diff <= alertDays;
+      const isLate = diff < 0 && diff >= -3;
+      if (!isDueSoon && !isLate) return;
+
+      const notifKey = `finansync_due_alert_${session.user.id}_${tx.id}_${todayStr}`;
+      if (!force) {
+        try {
+          if (localStorage.getItem(notifKey) === "1") return;
+          localStorage.setItem(notifKey, "1");
+        } catch {}
+      }
+
+      triggeredCount++;
+      const amtFmt = formatMoney(Math.abs(Number(tx.amount || 0)));
+      let whenText = "";
+      if (diff === 0) whenText = "vence HOJE!";
+      else if (diff === 1) whenText = "vence AMANHÃ!";
+      else if (diff > 1) whenText = `vence em ${diff} dias (dia ${dDay})!`;
+      else whenText = `está atrasada (venceu dia ${dDay})!`;
+
+      const notifTitle = diff < 0 ? `🚨 Conta atrasada: ${tx.description}` : `⏰ Conta a vencer: ${tx.description}`;
+      const notifMsg = `Valor de ${amtFmt} ${whenText}`;
+
+      pushSharedNotif({
+        id: `due-${tx.id}-${todayStr}-${Date.now()}`,
+        type: diff < 0 ? "debt" : "bill",
+        title: notifTitle,
+        message: notifMsg
+      });
+
+      if (typeof triggerSystemNotification === "function") {
+        triggerSystemNotification(notifTitle, notifMsg);
+      }
+    });
+
+    return triggeredCount;
+  }
+
+  // Disparo automático diário ao abrir o app e quando os dados mudam
+  useEffect(() => {
+    checkAndNotifyUpcomingDueBills(false);
+  }, [transactions, dueAlertDays, session?.user?.id]);
 
   function handleChangeDueAlertDays(nextVal) {
     const clean = String(nextVal);
@@ -3726,6 +3790,20 @@ export default function App() {
                     <option value="15">15 dias antes</option>
                     <option value="30">30 dias antes</option>
                   </FinanSyncSelect>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const count = checkAndNotifyUpcomingDueBills(true);
+                      if (count > 0) {
+                        showToast?.(`${count} alerta(s) de conta a vencer disparado(s)!`);
+                      } else {
+                        showToast?.("Nenhuma conta a vencer no prazo configurado.");
+                      }
+                    }}
+                    className="mt-2 w-full h-8 rounded-lg border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 text-[11px] font-bold transition cursor-pointer"
+                  >
+                    Testar Alertas Agora
+                  </button>
                 </div>
               </div>
               {bioSupported && (
