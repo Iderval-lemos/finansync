@@ -1161,7 +1161,9 @@ export default function App() {
 
   async function requestSystemNotifPermission() {
     if (Capacitor.isNativePlatform() && session?.user?.id) {
-      await registerPushNotifications(supabase, session.user.id, setNativePushStatus);
+      await registerPushNotifications(supabase, session.user.id, setNativePushStatus, (n) => {
+        if (n?.body || n?.title) showToast?.(`🔔 ${n.body || n.title}`);
+      });
       return;
     }
     if (typeof Notification === "undefined") {
@@ -2712,11 +2714,12 @@ export default function App() {
                             type="button"
                             onClick={async () => {
                               try {
+                                showToast?.("Minimize ou feche o app AGORA — chega na barra em 5s!");
                                 const { data, error } = await supabase.functions.invoke("send-push", {
-                                  body: { action: "test_self", user_id: session?.user?.id }
+                                  body: { action: "test_self", user_id: session?.user?.id, delay_seconds: 5 }
                                 });
                                 if (error) showToast?.("Erro Push: " + error.message);
-                                else if (data?.delivered > 0) showToast?.("Push de teste enviado para este celular!");
+                                else if (data?.delivered > 0) showToast?.("Push disparado!");
                                 else showToast?.("Falha Push: " + (data?.errorDetail || "sem tokens"));
                               } catch {
                                 showToast?.("Erro ao testar Push.");
@@ -2724,7 +2727,7 @@ export default function App() {
                             }}
                             className="px-2 py-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 text-[10px] font-bold shrink-0 cursor-pointer"
                           >
-                            Testar
+                            Testar (5s)
                           </button>
                         )}
                       </div>

@@ -4,9 +4,11 @@ import { PushNotifications } from "@capacitor/push-notifications";
 let listenersAttached = false;
 let currentTokenSaveFn = null;
 let currentStatusCb = null;
+let currentForegroundCb = null;
 
-export async function registerPushNotifications(supabase, userId, onStatus) {
+export async function registerPushNotifications(supabase, userId, onStatus, onForegroundPush) {
   if (typeof onStatus === "function") currentStatusCb = onStatus;
+  if (typeof onForegroundPush === "function") currentForegroundCb = onForegroundPush;
 
   if (!Capacitor.isNativePlatform()) {
     currentStatusCb?.({ ok: false, label: "Modo navegador (use o FinanSync.apk para Push nativo)" });
@@ -24,20 +26,21 @@ export async function registerPushNotifications(supabase, userId, onStatus) {
       return;
     }
     try {
-      const { error } = await supabase.from("device_tokens").upsert(
-        {
-          user_id: userId,
-          token,
-          platform: "android",
-          updated_at: new Date().toISOString()
-        },
-        { onConflict: "user_id,token" }
-      );
-      if (error) {
-        currentStatusCb?.({ ok: false, label: `Erro Supabase: ${error.message}` });
-      } else {
-        currentStatusCb?.({ ok: true, label: "Push nativo ativo neste celular" });
+      const { error: rpcErr } = await supabase.rpc("register_device_token", {
+        p_token: token,
+        p_platform: "android"
+      });
+      if (rpcErr) {
+        const { error } = await supabase.from("device_tokens").upsert(
+          { user_id: userId, token, platform: "android", updated_at: new Date().toISOString() },
+          { onConflict: "user_id,token" }
+        );
+        if (error) {
+          currentStatusCb?.({ ok: false, label: `Erro Supabase: ${error.message}` });
+          return;
+        }
       }
+      currentStatusCb?.({ ok: true, label: "Push nativo ativo neste celular" });
     } catch (err) {
       currentStatusCb?.({ ok: false, label: `Falha ao salvar token: ${err?.message || "erro"}` });
     }
@@ -79,11 +82,12 @@ export async function registerPushNotifications(supabase, userId, onStatus) {
           label: `Erro Firebase: ${err?.error || JSON.stringify(err) || "desconhecido"}`
         });
       });
-      PushNotifications.addListener("pushNotificationReceived", () => {});
+      PushNotifications.addListener("pushNotificationReceived", (notif) => {
+        currentForegroundCb?.(notif);
+      });
       PushNotifications.addListener("pushNotificationActionPerformed", () => {});
     }
 
-    currentStatusCb?.({ ok: false, label: "Registrando aparelho no Firebase..." });
     await PushNotifications.register();
   } catch (e) {
     currentStatusCb?.({ ok: false, label: `Plugin indisponível (${e?.message || "instale o APK novo"})` });
