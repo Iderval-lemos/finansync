@@ -207,6 +207,9 @@ export default function App() {
   const [loginFailCount, setLoginFailCount] = useState(0);
   const [showAuthPass, setShowAuthPass] = useState(false);
   const [bioSupported, setBioSupported] = useState(false);
+  const [bioChecked, setBioChecked] = useState(false);
+  const isPromptingBioRef = useRef(false);
+  const bioAwayAtRef = useRef(0);
   const [bioEnabledEmail, setBioEnabledEmail] = useState(() => getSavedBiometricEmail());
   const [bioEnrollOpen, setBioEnrollOpen] = useState(false);
   const [bioEnrollBusy, setBioEnrollBusy] = useState(false);
@@ -729,6 +732,52 @@ export default function App() {
 
   const monthSummary = useMemo(() => summarizeMonth(monthTransactions), [monthTransactions]);
 
+  // Verificação dedicada e blindada de pedidos de conexão Casal (a cada 4s + ao abrir/focar)
+  useEffect(() => {
+    const uid = session?.user?.id;
+    if (!uid || !supabase) return;
+    let active = true;
+
+    async function checkJoinRequests() {
+      if (!active || document.hidden || !navigator.onLine) return;
+      try {
+        const { data, error } = await supabase.rpc("get_my_join_requests");
+        if (error || !data || !active) return;
+
+        const inArr = Array.isArray(data.incoming) ? data.incoming : [];
+        setIncomingJoinReq(inArr[0] || null);
+
+        const out = data.outgoing || null;
+        if (out) {
+          if (out.status === "pending") {
+            setOutgoingJoinReq(out);
+          } else if (out.status === "approved" && workspace?.id && out.target_workspace_id !== workspace.id) {
+            setOutgoingJoinReq(null);
+            await syncFromCloud(session.user);
+            showToast?.("Conexão aceita! Modo Casal ativado.");
+          } else if (out.status === "rejected" && outgoingJoinReq?.id === out.id) {
+            setOutgoingJoinReq(null);
+            showToast?.("O pedido de conexão foi recusado.");
+          } else if (out.status !== "pending") {
+            setOutgoingJoinReq(null);
+          }
+        }
+      } catch {}
+    }
+
+    checkJoinRequests();
+    const id = setInterval(checkJoinRequests, 4000);
+    const onVis = () => { if (!document.hidden) checkJoinRequests(); };
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("focus", checkJoinRequests);
+    return () => {
+      active = false;
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("focus", checkJoinRequests);
+    };
+  }, [session?.user?.id, workspace?.id]);
+
   async function handleLeaveWorkspace() {
     if (!workspace?.id || !currentUser?.id || leavingWorkspace) return;
     setLeavingWorkspace(true);
@@ -866,25 +915,52 @@ export default function App() {
   useEffect(() => {
     checkBiometricHardware().then((res) => {
       setBioSupported(res.supported);
+      setBioChecked(true);
       if (!res.supported) setBioLocked(false);
     });
   }, []);
 
-  // Mostrar bloqueio biométrico na abertura se já tiver digital habilitada
+  // Bloqueio biométrico automático na abertura do app e ao voltar do segundo plano (>15s)
   useEffect(() => {
-    if (coldLockCheckedRef.current) return;
+    if (!bioChecked) return;
     if (!session?.user) {
+      coldLockCheckedRef.current = false;
       setBioLocked(false);
       return;
     }
+    if (coldLockCheckedRef.current) return;
     coldLockCheckedRef.current = true;
     const savedEmail = getSavedBiometricEmail();
-    if (bioSupported && savedEmail && savedEmail.toLowerCase() === String(session.user.email || "").toLowerCase()) {
+    if (
+      bioSupported &&
+      savedEmail &&
+      savedEmail.toLowerCase() === String(session.user.email || "").toLowerCase()
+    ) {
       setBioLocked(true);
     } else {
       setBioLocked(false);
     }
-  }, [session?.user?.id, bioSupported]);
+  }, [session?.user?.id, bioChecked, bioSupported]);
+
+  useEffect(() => {
+    if (!bioChecked || !bioSupported || !bioEnabledEmail || !session?.user) return;
+    function onVis() {
+      if (document.hidden) {
+        bioAwayAtRef.current = Date.now();
+      } else {
+        const awayMs = bioAwayAtRef.current ? Date.now() - bioAwayAtRef.current : 0;
+        bioAwayAtRef.current = 0;
+        if (!isPromptingBioRef.current && awayMs > 15000) {
+          const saved = getSavedBiometricEmail();
+          if (saved && saved.toLowerCase() === String(session.user.email || "").toLowerCase()) {
+            setBioLocked(true);
+          }
+        }
+      }
+    }
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, [bioChecked, bioSupported, bioEnabledEmail, session?.user?.id]);
 
   // Convidar usuário a habilitar digital após entrar com e-mail e senha (em aparelho compatível)
   useEffect(() => {
@@ -949,8 +1025,13 @@ export default function App() {
   }
 
   async function handleUnlockAppWithBiometrics() {
-    await verifyBiometricPrompt("Confirme sua digital para abrir o FinanSync");
-    setBioLocked(false);
+    isPromptingBioRef.current = true;
+    try {
+      await verifyBiometricPrompt("Confirme sua digital para abrir o FinanSync");
+      setBioLocked(false);
+    } finally {
+      setTimeout(() => { isPromptingBioRef.current = false; }, 1000);
+    }
   }
 
   async function handleDeleteAccount() {
