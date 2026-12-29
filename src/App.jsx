@@ -3471,7 +3471,7 @@ const unpaidPrevMonth = useMemo(() => {
 
         {activeTab === "dashboard" && (
           <>
-            <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <section className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
               <KPICard title="Total de Ganhos" value={formatMoney(monthSummary.incomePlanned)} subtitle={`Recebido: ${formatMoney(monthSummary.incomeRealized)}`} delta={incomeDelta} tone="emerald" icon={TrendingUp} t={t} />
               <KPICard title="Despesas Fixas" value={formatMoney(monthSummary.fixedPlanned)} subtitle={`Pago: ${formatMoney(monthSummary.fixedRealized)} • Pend.: ${formatMoney(monthSummary.fixedPlanned - monthSummary.fixedRealized)}`} delta={computePctDelta(monthSummary.fixedPlanned, prevMonthInfo.summary.fixedPlanned)} tone="amber" invertDelta icon={Clock} t={t} />
               <KPICard title="Despesas Variáveis" value={formatMoney(monthSummary.variablePlanned)} subtitle={`Pago: ${formatMoney(monthSummary.variableRealized)} • Pend.: ${formatMoney(monthSummary.variablePlanned - monthSummary.variableRealized)}`} delta={computePctDelta(monthSummary.variablePlanned, prevMonthInfo.summary.variablePlanned)} tone="rose" invertDelta icon={CreditCard} t={t} />
@@ -4548,10 +4548,10 @@ function KPICard({ title, value, subtitle, delta, tone, invertDelta = false, ico
   const toneClasses = { emerald: `${t.emeraldText} bg-emerald-500/10 border-emerald-500/20`, amber: `${t.amberText} bg-amber-500/10 border-amber-500/20`, rose: `${t.roseText} bg-rose-500/10 border-rose-500/20` }[tone];
   return (
     <div className={`border rounded-2xl p-5 space-y-3 ${t.card}`}>
-      <div className="flex items-center justify-between"><span className="text-sm font-semibold tracking-tight">{title}</span><div className={`p-2 rounded-xl border ${toneClasses}`}><Icon className="w-4 h-4" /></div></div>
+      <div className="flex items-center justify-between"><span className="text-xs sm:text-sm font-semibold tracking-tight">{title}</span><div className={`p-2 rounded-xl border ${toneClasses}`}><Icon className="w-4 h-4" /></div></div>
       <div>
-        <p className="text-2xl font-bold tracking-tight tabular-nums">{value}</p>
-        <div className="flex items-center justify-between mt-1.5 text-[11px]">
+        <p className="text-lg sm:text-2xl font-bold tracking-tight tabular-nums">{value}</p>
+        <div className="flex items-center justify-between mt-1.5 text-[10px] sm:text-[11px]">
           <span className={`tabular-nums ${t.faint}`}>{subtitle}</span>
           <span className={`flex items-center gap-0.5 font-medium tabular-nums ${isPositive ? t.emeraldText : t.roseText}`}>{delta >= 0 ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}{Math.abs(delta).toFixed(1)}%</span>
         </div>
