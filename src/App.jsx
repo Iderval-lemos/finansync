@@ -42,6 +42,15 @@ const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" 
 const formatMoney = (v) => brl.format(Number(v || 0));
 const CHART_COLORS = ["#10B981", "#F59E0B", "#38BDF8", "#A78BFA", "#FB7185", "#34D399", "#94A3B8"];
 
+const NAV_ICON_COLORS = {
+  dashboard: "text-emerald-400",
+  transactions: "text-sky-400",
+  shared: "text-violet-400",
+  cards: "text-amber-400",
+  planning: "text-yellow-400",
+  reports: "text-cyan-400"
+};
+
 function computePctDelta(current, previous) {
   if (!previous) return current > 0 ? 100 : 0;
   return ((current - previous) / Math.abs(previous)) * 100;
@@ -3030,6 +3039,7 @@ const unpaidPrevMonth = useMemo(() => {
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
+              const iconColor = active ? "text-[#0F1412]" : (NAV_ICON_COLORS[item.id] || "text-zinc-400");
               return (
                 <button
                   key={item.id}
@@ -3037,7 +3047,7 @@ const unpaidPrevMonth = useMemo(() => {
                   onClick={() => switchTab(item.id)}
                   className={`relative z-10 flex items-center gap-2 px-0 sm:px-3 py-1.5 rounded-lg text-[8.5px] sm:text-xs tracking-tighter sm:tracking-normal font-medium transition-colors duration-200 active:scale-95 ${active ? "text-[#0F1412] font-semibold" : t.navIdle}`}
                 >
-                  <Icon className="w-3.5 h-3.5" />
+                  <Icon className={`w-3.5 h-3.5 ${iconColor}`} />
                   <span>{item.label}</span>
                   {item.badge > 0 && (
                     <span className={`px-1.5 rounded-full text-[10px] ${active ? "bg-[#0F1412]/20 text-[#0F1412]" : "bg-amber-500/20 text-amber-500"}`}>{item.badge}</span>
@@ -4112,9 +4122,10 @@ const unpaidPrevMonth = useMemo(() => {
         {navItems.map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.id;
+          const iconColor = active ? "text-emerald-400" : (NAV_ICON_COLORS[item.id] || "text-zinc-400");
           return (
             <button key={item.id} onClick={() => switchTab(item.id)} className={`flex flex-col items-center gap-0.5 text-[10px] px-2 py-1 relative ${active ? `${t.emeraldText} font-semibold` : t.muted}`}>
-              <Icon className="w-4 h-4 text-zinc-400 text-zinc-400 text-zinc-400 text-zinc-400" /><span>{item.label}</span>
+              <Icon className={`w-4 h-4 ${iconColor}`} /><span>{item.label}</span>
               {item.badge > 0 && <span className="absolute top-0 right-1 w-2 h-2 rounded-full bg-amber-400" />}
             </button>
           );
