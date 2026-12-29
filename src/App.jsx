@@ -19,7 +19,7 @@ import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell, Legend
 } from "recharts";
 import {
-  LayoutDashboard, Receipt, Users, PiggyBank, FileBarChart2, Plus, TrendingUp, Wallet, AlertTriangle, CheckCircle2, Clock, Lock, Globe, Bell, CalendarDays, Download, Upload, Copy, Check, Trash2, Edit3, History, ArrowUpRight, ArrowDownRight, CreditCard, Sparkles, X, Share2, Printer, Settings, Sun, Moon, Monitor, ShieldCheck, LogOut, Cloud, WifiOff, Loader2, FileSpreadsheet, Eye, EyeOff, Fingerprint, Unlink } from "lucide-react";
+  LayoutDashboard, Receipt, Users, PiggyBank, FileBarChart2, Plus, TrendingUp, Wallet, AlertTriangle, CheckCircle2, Clock, Lock, Globe, Bell, CalendarDays, Download, Upload, Copy, Check, Trash2, Edit3, History, ArrowUpRight, ArrowDownRight, CreditCard, Sparkles, X, Share2, Printer, Settings, Sun, Moon, Monitor, ShieldCheck, LogOut, Cloud, WifiOff, Loader2, FileSpreadsheet, Eye, EyeOff, Fingerprint, Unlink , Target } from "lucide-react";
 import { MONTHS, CATEGORIES, loadSyncQueue, enqueueSyncMutation } from "./lib/syncEngine";
 import { exportTransactionsToCSV, parseCSVImport } from "./lib/csvUtils";
 import {
