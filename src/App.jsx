@@ -665,6 +665,7 @@ export default function App() {
       try { await supabase.auth.updateUser({ data: { font_scale: cleaned.fontScale || "md" } }); } catch {}
       setSettings(cleaned);
       setProfileDraft(cleaned);
+      applyFontScale(cleaned.fontScale || "md");
       setWorkspace((prev) => ({
 ...prev,
         members: prev.members.map((m) => (m.id === session.user.id ? { ...m, name: cleaned.ownerName } : m))
@@ -2546,6 +2547,14 @@ export default function App() {
     setTimeout(() => setHighlightTxId(null), 3000);
   }
 
+  function applyFontScale(scale) {
+    const scaleMap = { sm: "87.5%", md: "100%", lg: "112.5%", xl: "125%" };
+    const val = scaleMap[scale] || "100%";
+    document.documentElement.style.fontSize = val;
+    document.body.dataset.font = scale || "md";
+    try { localStorage.setItem("finansync_font_scale", scale || "md"); } catch {}
+  }
+
   function applyPeriodShortcut(kind) {
     setActivePeriodShortcut(kind);
     const today = new Date();
@@ -4347,7 +4356,7 @@ const unpaidPrevMonth = useMemo(() => {
                   <button
                     key={opt.id}
                     type="button"
-                    onClick={() => setProfileDraft((p) => ({ ...p, fontScale: opt.id }))}
+                    onClick={() => { applyFontScale(opt.id); setProfileDraft((p) => ({ ...p, fontScale: opt.id })); setSettings((p) => ({ ...p, fontScale: opt.id })); }}
                     className={`py-2.5 px-2 rounded-xl border text-[11px] font-semibold flex items-center justify-center ${profileDraft.fontScale === opt.id ? t.pillActive : t.pillInactive}`}
                   >
                     {opt.label}
