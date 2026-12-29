@@ -345,7 +345,8 @@ export default function App() {
     splitAuthorPct: 50,
     startMonth: now.getMonth(),
     startYear: now.getFullYear(),
-    repeatMonths: 1
+    repeatMonths: 1,
+    repeatForever: false
   });
 
   const [cardFilter, setCardFilter] = useState("all");
@@ -1919,7 +1920,8 @@ export default function App() {
       splitAuthorPct: isSharedMode ? 50 : 100,
       startMonth: selectedMonth,
       startYear: selectedYear,
-      repeatMonths: defaultKind === "fixed" ? 12 : 1
+      repeatMonths: defaultKind === "fixed" ? 12 : 1,
+      repeatForever: false
     });
     setQuickModalOpen(true);
   }
@@ -2033,7 +2035,8 @@ export default function App() {
       splitAuthorPct: tx.splitAuthorPct ?? 50,
       startMonth: tx.month,
       startYear: tx.year,
-      repeatMonths: 1
+      repeatMonths: 1,
+      repeatForever: false
     });
     setQuickModalOpen(true);
   }
@@ -2093,7 +2096,7 @@ export default function App() {
         showToast("Salvo offline. Sincronizará ao reconectar.");
       }
     } else {
-      const count = Math.max(1, Math.min(60, Number(form.repeatMonths) || 1));
+      const count = form.repeatForever ? 24 : Math.max(1, Math.min(60, Number(form.repeatMonths) || 1));
       const baseMonth = Number(form.startMonth);
       const baseYear = Number(form.startYear);
       const createdList = [];
@@ -2128,7 +2131,7 @@ export default function App() {
           paymentMethod: form.paymentMethod,
           installmentLabel: autoInstallment,
           dueDay: Number(form.dueDay) || 10,
-          recurrence: count > 1 ? "Mensal" : form.recurrence,
+          recurrence: form.repeatForever ? "Sempre" : (count > 1 ? "Mensal" : form.recurrence),
           visibility: form.visibility,
           splitMode: form.splitMode,
           splitAuthorPct: form.splitAuthorPct,
@@ -2561,6 +2564,49 @@ export default function App() {
     });
   }
 
+  function extendForeverSeries() {
+    if (!session?.user?.id || !workspace?.id || !isOnline) return;
+    const nowY = new Date().getFullYear();
+    const nowM = new Date().getMonth();
+    const forever = transactions.filter((tx) => tx.recurrence === "Sempre");
+    if (forever.length === 0) return;
+    const groups = {};
+    forever.forEach((tx) => {
+      const key = `${tx.kind}|${tx.description}|${tx.amount}|${tx.category}|${tx.authorId}`;
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(tx);
+    });
+    Object.values(groups).forEach((list) => {
+      const maxBase = Math.max(...list.map((t) => t.year * 12 + t.month));
+      const curBase = nowY * 12 + nowM;
+      if (maxBase - curBase >= 2) return;
+      const last = list.reduce((a, b) => (a.year * 12 + a.month > b.year * 12 + b.month ? a : b));
+      const created = [];
+      for (let i = 1; i <= 24; i++) {
+        const total = maxBase + i;
+        const y = Math.floor(total / 12);
+        const m = total % 12;
+        const nowIso = new Date().toISOString();
+        created.push({
+          ...last,
+          id: uuidv4(),
+          year: y,
+          month: m,
+          status: last.kind === "income" ? "Previsto" : "Pendente",
+          createdAt: nowIso,
+          updatedAt: nowIso,
+          history: [{ at: nowIso, by: currentUser.name, action: "Criado", detail: "Extensão automática (Sempre)" }]
+        });
+      }
+      setTransactions((prev) => [...created, ...prev]);
+      supabase.from("transactions").insert(created.map((tx) => mapTxToDb(tx, workspace.id, currentUser.id))).catch(() => {});
+    });
+  }
+
+  useEffect(() => {
+    extendForeverSeries();
+  }, [transactions.length, session?.user?.id, isOnline]);
+
   useEffect(() => {
     checkBudgetAlerts();
   }, [budgetAlertsList.length, selectedMonth, selectedYear, session?.user?.id]);
@@ -2583,7 +2629,24 @@ export default function App() {
     }
   }
 
-const totalAlertsCount = upcomingBills.length + activities.length;
+const unpaidPrevMonth = useMemo(() => {
+    const pm = selectedMonth === 0 ? 11 : selectedMonth - 1;
+    const py = selectedMonth === 0 ? selectedYear - 1 : selectedYear;
+    return visibleTransactions.filter((tx) => tx.year === py && tx.month === pm && tx.kind !== "income" && (tx.status === "Pendente" || tx.status === "Atrasado"));
+  }, [visibleTransactions, selectedMonth, selectedYear]);
+
+  useEffect(() => {
+    if (!session?.user?.id || unpaidPrevMonth.length === 0) return;
+    const pm = selectedMonth === 0 ? 11 : selectedMonth - 1;
+    const key = `finansync_unpaid_prev_${session.user.id}_${selectedYear}_${selectedMonth}`;
+    try {
+      if (localStorage.getItem(key) === "1") return;
+      localStorage.setItem(key, "1");
+    } catch {}
+    showToast(`Você tem ${unpaidPrevMonth.length} conta(s) não paga(s) de ${MONTHS[pm]}.`);
+  }, [unpaidPrevMonth.length, selectedMonth, selectedYear, session?.user?.id]);
+
+  const totalAlertsCount = upcomingBills.length + activities.length;
 
   const navItems = useMemo(() => {
     const base = [
@@ -3333,6 +3396,21 @@ const totalAlertsCount = upcomingBills.length + activities.length;
         )}
 
         
+        
+        {unpaidPrevMonth.length > 0 && (
+          <div className={`border border-amber-500/30 bg-amber-500/10 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3`}>
+            <div className="flex items-center gap-2.5 text-xs text-amber-100">
+              <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400" />
+              <span>
+                <strong>Atenção:</strong> você tem <strong>{unpaidPrevMonth.length}</strong> conta(s) não paga(s) de {MONTHS[selectedMonth === 0 ? 11 : selectedMonth - 1]}/{selectedMonth === 0 ? selectedYear - 1 : selectedYear} ({unpaidPrevMonth.slice(0, 2).map((t) => t.description).join(", ")}{unpaidPrevMonth.length > 2 ? " e outras" : ""}).
+              </span>
+            </div>
+            <button type="button" onClick={() => setActiveTab("transactions")} className="text-xs font-bold text-amber-400 hover:underline cursor-pointer shrink-0">
+              Ver contas
+            </button>
+          </div>
+        )}
+
         {budgetAlertsList.length > 0 && (
           <div className={`border rounded-2xl p-4 space-y-3 ${t.card}`}>
             <div className="flex items-center justify-between gap-2">
