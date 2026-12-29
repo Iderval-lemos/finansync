@@ -312,6 +312,7 @@ export default function App() {
   const [visibilityFilter, setVisibilityFilter] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
   const [globalSearch, setGlobalSearch] = useState("");
+  const [activePeriodShortcut, setActivePeriodShortcut] = useState(null);
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [highlightTxId, setHighlightTxId] = useState(null);
 
@@ -2493,6 +2494,7 @@ export default function App() {
   }
 
   function applyPeriodShortcut(kind) {
+    setActivePeriodShortcut(kind);
     const today = new Date();
     if (kind === "thisMonth") {
       setSelectedYear(today.getFullYear());
@@ -2914,7 +2916,7 @@ const totalAlertsCount = upcomingBills.length + activities.length;
                   <button
                     key={String(m) + idx}
                     type="button"
-                    onClick={() => setSelectedMonth(idx)}
+                    onClick={() => { setActivePeriodShortcut(null); setSelectedMonth(idx); }}
                     style={{ height: "32px", minHeight: "32px", maxHeight: "32px" }}
                     className={`shrink-0 md:shrink md:w-full h-8 px-3 md:px-1 rounded-lg border text-[11px] font-bold leading-none inline-flex items-center justify-center transition cursor-pointer ${selectedMonth === idx ? "bg-emerald-500 text-[#0F1412] border-emerald-400" : (t.pillInactive || "border-white/10")}`}
                   >
@@ -2970,9 +2972,9 @@ const totalAlertsCount = upcomingBills.length + activities.length;
             )}
           </div>
           <div className="flex gap-1.5 shrink-0">
-            <button type="button" onClick={() => applyPeriodShortcut("thisMonth")} className={`px-2.5 py-2 rounded-xl text-[11px] font-semibold border transition ${t.pillInactive}`}>Este mês</button>
-            <button type="button" onClick={() => applyPeriodShortcut("lastMonth")} className={`px-2.5 py-2 rounded-xl text-[11px] font-semibold border transition ${t.pillInactive}`}>Mês passado</button>
-            <button type="button" onClick={() => applyPeriodShortcut("thisYear")} className={`px-2.5 py-2 rounded-xl text-[11px] font-semibold border transition ${t.pillInactive}`}>Este ano</button>
+            <button type="button" onClick={() => applyPeriodShortcut("thisMonth")} className={`px-2.5 py-2 rounded-xl text-[11px] font-semibold border transition ${activePeriodShortcut === "thisMonth" ? t.pillActive : t.pillInactive}`}>Este mês</button>
+            <button type="button" onClick={() => applyPeriodShortcut("lastMonth")} className={`px-2.5 py-2 rounded-xl text-[11px] font-semibold border transition ${activePeriodShortcut === "lastMonth" ? t.pillActive : t.pillInactive}`}>Mês passado</button>
+            <button type="button" onClick={() => applyPeriodShortcut("thisYear")} className={`px-2.5 py-2 rounded-xl text-[11px] font-semibold border transition ${activePeriodShortcut === "thisYear" ? t.pillActive : t.pillInactive}`}>Este ano</button>
           </div>
         </div>
       </div>
@@ -3542,27 +3544,31 @@ const totalAlertsCount = upcomingBills.length + activities.length;
 
             <div className={`border rounded-2xl overflow-hidden ${t.card}`}>
               <div className="max-h-[65vh] min-h-[280px] overflow-auto fs-x-scroll overflow-auto w-full max-w-full overflow-auto">
-                <table className="min-w-[680px] w-full text-left border-collapse">
+                <table className="min-w-[860px] w-full text-left border-collapse">
                   <thead className="sticky top-0 z-10 bg-[#121916]">
                     <tr className={`border-b text-[11px] uppercase tracking-wider ${t.divider} ${t.muted}`}>
-                      <th className="py-3 px-4">Descrição</th><th className="py-3 px-3.5">Bloco</th><th className="py-3 px-3.5">Detalhes</th>
+                      <th className="py-3 px-4">Descrição</th><th className="py-3 px-3.5">Bloco</th><th className="py-3 px-3.5">Venc.</th><th className="py-3 px-3.5">Pagamento</th>
                       {isSharedMode && <th className="py-3 px-3.5">Resp.</th>}
                       <th className="py-3 px-3.5">Status</th><th className="py-3 px-4 text-right">Valor</th><th className="py-3 px-4 text-right">Ações</th>
                     </tr>
                   </thead>
                   <tbody className={`divide-y text-xs ${t.divider}`}>
                     {filteredTransactions.length === 0 ? (
-                      <tr><td colSpan={isSharedMode ? 7 : 6} className={`py-10 text-center ${t.faint}`}>Nenhum lançamento neste mês.</td></tr>
+                      <tr><td colSpan={isSharedMode ? 9 : 8} className={`py-10 text-center ${t.faint}`}>Nenhum lançamento neste mês.</td></tr>
                     ) : filteredTransactions.map((tx) => (
                       <tr key={tx.id}>
                         <td className="py-3 px-4">
                           <div className="flex items-center gap-2">
                             {isSharedMode && (tx.visibility === "private" ? <Lock className={`w-3.5 h-3.5 ${t.faint}`} /> : <Globe className={`w-3.5 h-3.5 ${t.emeraldText}`} />)}
-                            <CategoryIcon name={tx.category} /><div><p className="font-medium">{tx.description}</p><p className={`text-[11px] ${t.muted}`}>{tx.category} {tx.installmentLabel ? `• ${tx.installmentLabel}` : ""}</p></div>
+                            <CategoryIcon name={tx.category} /><div><p className="font-medium">{tx.description}</p><p className={`text-[11px] ${t.muted}`}>
+                              {tx.category} {tx.installmentLabel ? `• ${tx.installmentLabel}` : ""}
+                              <span className="md:hidden"> • {tx.kind === "income" ? "—" : `Dia ${tx.dueDay || 10}`} • {(tx.paymentMethod || "—").replace("Cartão: ", "Cartão ")}</span>
+                            </p></div>
                           </div>
                         </td>
                         <td className="py-3 px-3.5"><span className={`px-2 py-0.5 rounded-md text-[11px] ${tx.kind === "income" ? `bg-emerald-500/10 ${t.emeraldText}` : tx.kind === "fixed" ? `bg-amber-500/10 ${t.amberText}` : `bg-sky-500/10 ${t.skyText}`}`}>{tx.kind === "income" ? "Ganho" : tx.kind === "fixed" ? "Fixa" : "Variável"}</span></td>
-                        <td className={`py-3 px-3.5 ${t.muted}`}>{tx.kind === "fixed" ? `Dia ${tx.dueDay}` : (tx.paymentMethod || "").startsWith("Cartão:") ? <span className="inline-flex items-center gap-1.5"><BankLogo name={tx.paymentMethod} /><span>{tx.paymentMethod.replace("Cartão: ", "")}</span></span> : tx.paymentMethod}</td>
+                        <td className={`py-3 px-3.5 ${t.muted}`}>{tx.kind === "income" ? "—" : `Dia ${tx.dueDay || 10}`}</td>
+                        <td className={`py-3 px-3.5 ${t.muted}`}>{(tx.paymentMethod || "").startsWith("Cartão:") ? <span className="inline-flex items-center gap-1.5"><BankLogo name={tx.paymentMethod} /><span>{tx.paymentMethod.replace("Cartão: ", "")}</span></span> : (tx.paymentMethod || "—")}</td>
                         {isSharedMode && <td className="py-3 px-3.5">{tx.authorName}</td>}
                         <td className="py-3 px-3.5">
                           <button onClick={() => toggleTransactionPaid(tx)} className={`px-2.5 py-1 rounded-full text-[11px] font-medium ${tx.status === "Pago" || tx.status === "Recebido" ? `bg-emerald-500/15 ${t.emeraldText}` : tx.status === "Atrasado" ? `bg-rose-500/15 ${t.roseText}` : `bg-amber-500/15 ${t.amberText}`}`}>{tx.status}</button>
