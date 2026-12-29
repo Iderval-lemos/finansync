@@ -1951,6 +1951,11 @@ export default function App() {
     a.download = `finansync-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
+    try {
+      const nowIso = new Date().toISOString();
+      localStorage.setItem("finansync_last_backup_at", nowIso);
+      setLastBackupAt(nowIso);
+    } catch {}
     showToast("Backup completo baixado!");
   }
 
