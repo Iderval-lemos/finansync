@@ -869,7 +869,7 @@ function CardsTabInner({
           {/* Botão Lançar no Cartão */}
           <button
             type="submit"
-            className="w-full h-11 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-[#EFE3CF] font-bold text-sm transition cursor-pointer flex items-center justify-center shadow-lg shadow-emerald-600/25"
+            className="w-full h-11 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-bold text-sm transition cursor-pointer flex items-center justify-center shadow-lg shadow-emerald-500/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500"
           >
             Lançar no Cartão
           </button>
