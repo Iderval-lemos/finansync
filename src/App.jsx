@@ -3111,7 +3111,16 @@ const unpaidPrevMonth = useMemo(() => {
         onClose={() => { setForgotOpen(false); setForgotStep("email"); }}
         onSuccess={(msg) => { setForgotOpen(false); setForgotStep("email"); setLoginFailCount(0); showToast?.(msg); }}
       />
-      <OnboardingTutorial open={tutorialOpen} onFinish={closeTutorial} isDark={isDark} />
+      <OnboardingTutorial
+        open={tutorialOpen}
+        onFinish={closeTutorial}
+        isDark={isDark}
+        hasTransactions={transactions.length > 0}
+        onStartFirstTx={() => {
+          closeTutorial();
+          openNewModal("variable");
+        }}
+      />
       <ImportStatementModal
         open={importOpen}
         onClose={() => setImportOpen(false)}

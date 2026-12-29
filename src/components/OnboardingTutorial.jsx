@@ -263,7 +263,7 @@ const STEPS = [
   }
 ];
 
-export function OnboardingTutorial({ open, onFinish, isDark = true }) {
+export function OnboardingTutorial({ open, onFinish, isDark = true, hasTransactions = false, onStartFirstTx }) {
   const [stepIdx, setStepIdx] = useState(0);
   const bodyRef = useRef(null);
 
@@ -460,17 +460,30 @@ export function OnboardingTutorial({ open, onFinish, isDark = true }) {
               <span>Voltar</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                if (isLast) onFinish?.();
-                else setStepIdx((i) => Math.min(STEPS.length - 1, i + 1));
-              }}
-              className="h-10 px-5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer shadow-lg shadow-emerald-500/20"
-            >
-              <span>{isLast ? "Começar a usar!" : "Próximo"}</span>
-              {!isLast ? <ArrowRight size={15} /> : <Rocket size={15} />}
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  if (isLast) onFinish?.();
+                  else setStepIdx((i) => Math.min(STEPS.length - 1, i + 1));
+                }}
+                className="h-10 px-5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer shadow-lg shadow-emerald-500/20"
+              >
+                <span>{isLast ? "Começar a usar!" : "Próximo"}</span>
+                {!isLast ? <ArrowRight size={15} /> : <Rocket size={15} />}
+              </button>
+            </div>
+
+            {isLast && !hasTransactions && onStartFirstTx && (
+              <button
+                type="button"
+                onClick={onStartFirstTx}
+                className="w-full h-10 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer"
+              >
+                <Sparkles size={15} />
+                <span>Criar meu primeiro lançamento agora</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
