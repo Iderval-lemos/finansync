@@ -2510,6 +2510,61 @@ export default function App() {
     showToast(kind === "thisMonth" ? "Período: este mês" : kind === "lastMonth" ? "Período: mês passado" : "Período: este ano");
   }
 
+  const budgetAlertStatus = useMemo(() => {
+    const map = {};
+    const cats = categoryBudgets || {};
+    const spent = {};
+    monthTransactions
+      .filter((tx) => tx.kind !== "income")
+      .forEach((tx) => {
+        const cat = tx.category || "Outros";
+        spent[cat] = (spent[cat] || 0) + Math.abs(Number(tx.amount || 0));
+      });
+    Object.entries(cats).forEach(([cat, limit]) => {
+      const lim = Number(limit) || 0;
+      if (lim <= 0) return;
+      const used = spent[cat] || 0;
+      const pct = (used / lim) * 100;
+      if (pct >= 80) {
+        map[cat] = { cat, used, limit: lim, pct, level: pct >= 100 ? "over" : "warn" };
+      }
+    });
+    return map;
+  }, [categoryBudgets, monthTransactions]);
+
+  const budgetAlertsList = useMemo(() => Object.values(budgetAlertStatus).sort((a, b) => b.pct - a.pct), [budgetAlertStatus]);
+
+  function checkBudgetAlerts() {
+    if (!session?.user?.id || !workspace?.id) return;
+    const alertDays = "3";
+    Object.values(budgetAlertStatus).forEach((b) => {
+      const key = `finansync_budget_alert_${session.user.id}_${selectedYear}_${selectedMonth}_${b.cat}_${b.level}`;
+      try {
+        if (localStorage.getItem(key) === "1") return;
+        localStorage.setItem(key, "1");
+      } catch {}
+      const msg = b.level === "over"
+        ? `${b.cat}: limite estourado! ${formatMoney(b.used)} de ${formatMoney(b.limit)} (${b.pct.toFixed(0)}%)`
+        : `${b.cat}: você já usou ${b.pct.toFixed(0)}% do limite (${formatMoney(b.used)} de ${formatMoney(b.limit)})`;
+      showToast(msg);
+      if (typeof triggerSystemNotification === "function") {
+        triggerSystemNotification(b.level === "over" ? "Orçamento estourado" : "Aviso de orçamento", msg);
+      }
+      if (b.level === "over") {
+        pushSharedNotif({
+          id: `bud-${b.cat}-${selectedYear}-${selectedMonth}-${Date.now()}`,
+          type: "debt",
+          title: "Orçamento estourado",
+          message: msg
+        });
+      }
+    });
+  }
+
+  useEffect(() => {
+    checkBudgetAlerts();
+  }, [budgetAlertsList.length, selectedMonth, selectedYear, session?.user?.id]);
+
   function handleExportPdf() {
     try {
       window.print();
@@ -3274,6 +3329,39 @@ const totalAlertsCount = upcomingBills.length + activities.length;
             <button onClick={() => setNotifOpen(true)} className={`text-xs sm:text-sm font-semibold hover:underline ${t.amberText}`}>
               Ver contas
             </button>
+          </div>
+        )}
+
+        
+        {budgetAlertsList.length > 0 && (
+          <div className={`border rounded-2xl p-4 space-y-3 ${t.card}`}>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-xs font-bold flex items-center gap-1.5">
+                <AlertTriangle className="w-4 h-4 text-amber-400" /> Orçamentos em alerta ({MONTHS[selectedMonth]}/{selectedYear})
+              </h3>
+              <button type="button" onClick={() => setCatLimitsOpen(true)} className="text-[11px] font-semibold text-emerald-400 hover:underline cursor-pointer">
+                Revisar orçamento
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {budgetAlertsList.map((b) => (
+                <div key={b.cat} className={`p-3 rounded-xl border ${b.level === "over" ? "border-rose-500/40 bg-rose-500/10" : "border-amber-500/30 bg-amber-500/10"}`}>
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
+                    <span className={b.level === "over" ? t.roseText : t.amberText}>{b.cat}</span>
+                    <span className={`tabular-nums ${b.level === "over" ? t.roseText : t.amberText}`}>{b.pct.toFixed(0)}%</span>
+                  </div>
+                  <div className={`mt-1.5 h-2 rounded-full overflow-hidden ${isDark ? "bg-[#1B2420]" : "bg-slate-200"}`}>
+                    <div className={`h-full rounded-full ${b.level === "over" ? "bg-rose-400" : "bg-amber-400"}`} style={{ width: `${Math.min(100, b.pct)}%` }} />
+                  </div>
+                  <p className={`mt-1 text-[10px] ${t.muted}`}>{formatMoney(b.used)} de {formatMoney(b.limit)}</p>
+                  {b.level === "over" && (
+                    <button type="button" onClick={() => setCatLimitsOpen(true)} className="mt-1.5 text-[10px] font-bold text-rose-300 hover:underline cursor-pointer">
+                      Revisar agora
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
