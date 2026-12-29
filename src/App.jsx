@@ -3079,15 +3079,15 @@ const unpaidPrevMonth = useMemo(() => {
             })}
           </nav>
 
-          <div className="flex flex-col gap-1 w-full max-w-full min-w-0">
+          <div className="flex flex-col gap-1 w-full max-w-full min-w-0 pt-1">
               <div className="flex items-end gap-1.5 w-full min-w-0">
                 <div className="flex-1 min-w-0 relative">
                   <div className="flex items-center gap-1.5 mb-1">
-                    <span className={`text-[10px] font-semibold uppercase tracking-wider ${t.muted}`}>Mês de referência</span>
-                    <span className={`flex-1 h-px ${isDark ? "bg-white/10" : "bg-slate-200"}`} />
+                    <span className={`text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap ${t.muted}`}>Mês de referência</span>
+                    <span className={`flex-1 h-px min-w-[8px] ${isDark ? "bg-white/10" : "bg-slate-200"}`} />
                   </div>
                 </div>
-                <span className={`text-[10px] font-semibold uppercase tracking-wider ${t.muted} shrink-0 mb-1`}>Ano</span>
+                <span className={`text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap ${t.muted} shrink-0 mb-1`}>Ano</span>
               </div>
               <div className="flex items-center gap-2 w-full max-w-full min-w-0">
               <div ref={monthsStripRef} className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto fs-no-scrollbar md:grid md:grid-cols-12 md:gap-1.5 md:overflow-visible">
