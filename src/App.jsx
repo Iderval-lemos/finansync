@@ -3013,7 +3013,7 @@ const unpaidPrevMonth = useMemo(() => {
                 setSettingsOpen(true);
               }}
               aria-label="Configurações"
-              className={`p-2 rounded-xl border transition ${t.card}`}
+              className={`inline-flex items-center justify-center p-2.5 min-w-[42px] min-h-[42px] rounded-xl border transition ${t.card}`}
             >
               <Settings className="w-4 h-4" />
             </button>
