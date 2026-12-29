@@ -85,7 +85,7 @@ function summarizeMonth(list) {
 function getThemeTokens(isDark) {
   return isDark
     ? {
-        page: "bg-[#0F1412] text-[#EFE3CF]",
+        page: "bg-transparent text-[#EFE3CF]",
         header: "bg-[#0F1412]/55 backdrop-blur-md border-[#EFE3CF]/10",
         card: "bg-[#151C19]/60 backdrop-blur-md border-[#EFE3CF]/12 shadow-lg shadow-black/20",
         surface: "bg-[#1B2420]/75 backdrop-blur-sm border-[#EFE3CF]/10",
@@ -109,7 +109,7 @@ function getThemeTokens(isDark) {
         tooltipText: "#EFE3CF"
       }
     : {
-        page: "bg-[#F4F6F5] text-slate-900",
+        page: "bg-transparent text-slate-900",
         header: "bg-white/65 backdrop-blur-md border-slate-200",
         card: "bg-white/65 backdrop-blur-md border-slate-200/80 shadow-sm",
         surface: "bg-slate-50/75 backdrop-blur-sm border-slate-200/80",
