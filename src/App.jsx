@@ -3485,26 +3485,26 @@ const unpaidPrevMonth = useMemo(() => {
                   <p className={`text-xs ${t.muted}`}>Resumo do que já foi pago e do total entre despesas fixas e variáveis</p>
                 </div>
                 <div className="text-right">
-                  <span className="text-sm font-semibold">Total de Gastos Previsto</span>
-                  <p className={`text-lg font-bold tabular-nums ${t.roseText}`}>{formatMoney(monthSummary.totalExpensesPlanned)}</p>
+                  <span className="text-xs sm:text-sm font-semibold truncate">Total de Gastos Previsto</span>
+                  <p className={`text-base sm:text-lg font-bold tabular-nums ${t.roseText}`}>{formatMoney(monthSummary.totalExpensesPlanned)}</p>
                 </div>
               </div>
               <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
                 <div className={`p-3 rounded-xl border ${t.surface}`}>
-                  <span className="text-sm font-semibold">Já foi gasto (Pago)</span>
+                  <span className="text-xs sm:text-sm font-semibold truncate">Já foi gasto (Pago)</span>
                   <p className={`text-base font-bold tabular-nums mt-0.5 ${t.emeraldText}`}>{formatMoney(monthSummary.totalExpensesRealized)}</p>
                 </div>
                 <div className={`p-3 rounded-xl border ${t.surface}`}>
-                  <span className="text-sm font-semibold">Falta pagar (Pendente)</span>
+                  <span className="text-xs sm:text-sm font-semibold truncate">Falta pagar (Pendente)</span>
                   <p className={`text-base font-bold tabular-nums mt-0.5 ${t.amberText}`}>{formatMoney(Math.max(0, monthSummary.totalExpensesPlanned - monthSummary.totalExpensesRealized))}</p>
                 </div>
                 <div className={`p-3 rounded-xl border ${t.surface}`}>
-                  <span className="text-sm font-semibold">Total Despesas Fixas</span>
+                  <span className="text-xs sm:text-sm font-semibold truncate">Total Despesas Fixas</span>
                   <p className={`text-base font-bold tabular-nums mt-0.5 ${t.amberText}`}>{formatMoney(monthSummary.fixedPlanned)}</p>
                   <span className={`text-xs ${t.muted}`}>Pago: {formatMoney(monthSummary.fixedRealized)}</span>
                 </div>
                 <div className={`p-3 rounded-xl border ${t.surface}`}>
-                  <span className="text-sm font-semibold">Total Despesas Variáveis</span>
+                  <span className="text-xs sm:text-sm font-semibold truncate">Total Despesas Variáveis</span>
                   <p className={`text-base font-bold tabular-nums mt-0.5 ${t.roseText}`}>{formatMoney(monthSummary.variablePlanned)}</p>
                   <span className={`text-xs ${t.muted}`}>Pago: {formatMoney(monthSummary.variableRealized)}</span>
                 </div>
@@ -3552,7 +3552,7 @@ const unpaidPrevMonth = useMemo(() => {
 
                   return (
                     <div className={`p-3 rounded-xl border ${t.surface}`}>
-                      <span className="text-sm font-semibold">Usado</span>
+                      <span className="text-xs sm:text-sm font-semibold truncate">Usado</span>
                       <p className={`text-base sm:text-lg font-extrabold mt-0.5 ${colorClass}`}>
                         {fmtPct(pct)}
                       </p>
@@ -3696,11 +3696,11 @@ const unpaidPrevMonth = useMemo(() => {
 
         {activeTab === "transactions" && (
           <section className="space-y-4">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className={`border rounded-xl p-4 ${t.card}`}><span className="text-sm font-semibold">Total Ganhos</span><p className={`text-lg font-bold tabular-nums ${t.emeraldText}`}>{formatMoney(monthSummary.incomeRealized)}</p><span className={`text-[11px] ${t.faint}`}>Previsto: {formatMoney(monthSummary.incomePlanned)}</span></div>
-              <div className={`border rounded-xl p-4 ${t.card}`}><span className="text-sm font-semibold">Despesas Fixas</span><p className={`text-lg font-bold tabular-nums ${t.amberText}`}>{formatMoney(monthSummary.fixedRealized)}</p><span className={`text-[11px] ${t.faint}`}>Previsto: {formatMoney(monthSummary.fixedPlanned)}</span></div>
-              <div className={`border rounded-xl p-4 ${t.card}`}><span className="text-sm font-semibold">Despesas Variáveis</span><p className={`text-lg font-bold tabular-nums ${t.roseText}`}>{formatMoney(monthSummary.variableRealized)}</p><span className={`text-[11px] ${t.faint}`}>Lançado: {formatMoney(monthSummary.variablePlanned)}</span></div>
-              <div className={`border rounded-xl p-4 ${t.card}`}><span className="text-sm font-semibold">Balanço ({MONTHS[selectedMonth]})</span><p className={`text-lg font-bold tabular-nums ${monthSummary.balanceRealized >= 0 ? t.emeraldText : t.roseText}`}>{formatMoney(monthSummary.balanceRealized)}</p><span className={`text-[11px] ${t.faint}`}>Projeção: {formatMoney(monthSummary.balanceProjected)}</span></div>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+              <div className={`border rounded-xl p-3 sm:p-4 ${t.card}`}><span className="text-xs sm:text-sm font-semibold truncate">Total Ganhos</span><p className={`text-base sm:text-lg font-bold tabular-nums ${t.emeraldText}`}>{formatMoney(monthSummary.incomeRealized)}</p><span className={`text-[10px] sm:text-[11px] ${t.faint}`}>Previsto: {formatMoney(monthSummary.incomePlanned)}</span></div>
+              <div className={`border rounded-xl p-3 sm:p-4 ${t.card}`}><span className="text-xs sm:text-sm font-semibold truncate">Despesas Fixas</span><p className={`text-base sm:text-lg font-bold tabular-nums ${t.amberText}`}>{formatMoney(monthSummary.fixedRealized)}</p><span className={`text-[10px] sm:text-[11px] ${t.faint}`}>Previsto: {formatMoney(monthSummary.fixedPlanned)}</span></div>
+              <div className={`border rounded-xl p-3 sm:p-4 ${t.card}`}><span className="text-xs sm:text-sm font-semibold truncate">Despesas Variáveis</span><p className={`text-base sm:text-lg font-bold tabular-nums ${t.roseText}`}>{formatMoney(monthSummary.variableRealized)}</p><span className={`text-[10px] sm:text-[11px] ${t.faint}`}>Lançado: {formatMoney(monthSummary.variablePlanned)}</span></div>
+              <div className={`border rounded-xl p-3 sm:p-4 ${t.card}`}><span className="text-xs sm:text-sm font-semibold truncate">Balanço ({MONTHS[selectedMonth]})</span><p className={`text-base sm:text-lg font-bold tabular-nums ${monthSummary.balanceRealized >= 0 ? t.emeraldText : t.roseText}`}>{formatMoney(monthSummary.balanceRealized)}</p><span className={`text-[10px] sm:text-[11px] ${t.faint}`}>Projeção: {formatMoney(monthSummary.balanceProjected)}</span></div>
             </div>
 
             <div className={`border rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 ${t.card}`}>
@@ -4531,7 +4531,7 @@ const unpaidPrevMonth = useMemo(() => {
             <div className="space-y-2 max-h-64 overflow-y-auto">
               {(historyTx.history || []).map((h, i) => (
                 <div key={i} className={`p-2.5 rounded-xl border text-xs ${t.surface}`}>
-                  <div className={`flex justify-between text-[11px] ${t.faint}`}><span className={`font-semibold ${t.emeraldText}`}>{h.by} • {h.action}</span><span>{new Date(h.at).toLocaleString("pt-BR")}</span></div>
+                  <div className={`flex justify-between text-[10px] sm:text-[11px] ${t.faint}`}><span className={`font-semibold ${t.emeraldText}`}>{h.by} • {h.action}</span><span>{new Date(h.at).toLocaleString("pt-BR")}</span></div>
                   <p className="mt-0.5">{h.detail}</p>
                 </div>
               ))}
