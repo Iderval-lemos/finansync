@@ -23,7 +23,7 @@ export function translateAuthError(message = "") {
   if (m.includes("password should be at least")) return "A senha precisa ter pelo menos 6 caracteres.";
   if (m.includes("unable to validate email")) return "Digite um e-mail válido.";
   if (m.includes("email not confirmed")) return "Confirme seu e-mail ou desative a confirmação no Supabase.";
-  return message || "Erro ao conectar com a nuvem.";
+  return message || "Erro ao conectar.";
 }
 
 export function mapTxFromDb(row) {
@@ -119,10 +119,10 @@ export async function saveUserProfileAndPrefs(userId, workspaceId, nextSettings,
 
   if (workspaceId && nextSettings.ownerName) {
     await supabase
-      .from("workspace_members")
-      .update({ display_name: nextSettings.ownerName })
-      .eq("workspace_id", workspaceId)
-      .eq("user_id", userId);
+.from("workspace_members")
+.update({ display_name: nextSettings.ownerName })
+.eq("workspace_id", workspaceId)
+.eq("user_id", userId);
   }
 }
 

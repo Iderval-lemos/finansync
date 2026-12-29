@@ -42,8 +42,8 @@ const STEPS = [
       },
       {
         icon: ShieldCheck,
-        title: "Salvo na nuvem",
-        text: "Seus dados ficam sincronizados com segurança na nuvem e podem ser acessados do celular ou computador."
+        title: "Salvo",
+        text: "Seus dados ficam sincronizados com segurança e podem ser acessados do celular ou computador."
       }
     ],
     tip: "Você pode rever este tutorial quando quiser lá na aba Configurações → Ver tutorial do aplicativo."
@@ -233,7 +233,7 @@ const STEPS = [
         text: "Contas novas exigem e-mail confirmado e senha forte (mín. 8 caracteres, maiúscula e símbolo). Esqueceu a senha? Use o botão na tela de login para receber um código no e-mail. Suporte: contato.finansync@gmail.com."
       }
     ],
-    tip: "As preferências do seu perfil ficam salvas na nuvem e sincronizam automaticamente em qualquer aparelho."
+    tip: "As preferências do seu perfil ficam salvas e sincronizam automaticamente em qualquer aparelho."
   },
   {
     id: "done",

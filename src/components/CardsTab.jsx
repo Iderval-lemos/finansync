@@ -317,9 +317,9 @@ function CardsTabInner({
 
   const allBanksList = useMemo(() => {
     const set = new Set([
-      ...DEFAULT_BANKS,
-      ...Object.keys(safeCardLimits).filter((k) => k && k !== "__cardLimits"),
-      ...customCardsList
+...DEFAULT_BANKS,
+...Object.keys(safeCardLimits).filter((k) => k && k !== "__cardLimits"),
+...customCardsList
     ]);
     return Array.from(set);
   }, [safeCardLimits, customCardsList]);
@@ -392,8 +392,8 @@ function CardsTabInner({
 
   const pendingCardsMonth = useMemo(() => {
     const fromTxs = safeCardTxs
-      .filter((tx) => safeStr(tx?.status).toLowerCase() !== "paid")
-      .reduce((acc, tx) => acc + Math.abs(Number(tx?.amount || 0)), 0);
+.filter((tx) => safeStr(tx?.status).toLowerCase() !== "paid")
+.reduce((acc, tx) => acc + Math.abs(Number(tx?.amount || 0)), 0);
     if (safeCardTxs.length > 0) return fromTxs;
     return Object.values(bankSummaries).reduce((acc, b) => acc + Math.max(0, Number(b.pending || 0)), 0);
   }, [safeCardTxs, bankSummaries]);
@@ -410,12 +410,12 @@ function CardsTabInner({
         y += 1;
       }
       const total = cardOnly
-        .filter((tx) => {
+.filter((tx) => {
           const txM = tx.month !== undefined ? Number(tx.month) : Number(tx.targetMonth);
           const txY = tx.year !== undefined ? Number(tx.year) : Number(tx.targetYear);
           return txM === m && txY === y;
         })
-        .reduce((acc, tx) => acc + Math.abs(Number(tx.amount || 0)), 0);
+.reduce((acc, tx) => acc + Math.abs(Number(tx.amount || 0)), 0);
       list.push({
         monthIdx: m,
         year: y,
@@ -1011,7 +1011,7 @@ function CardsTabInner({
                     value={draftLimits[bName] ?? ""}
                     onChange={(e) =>
                       setDraftLimits((p) => ({
-                        ...p,
+...p,
                         [bName]: e.target.value === "" ? "" : Number(e.target.value)
                       }))
                     }
@@ -1091,7 +1091,7 @@ function CardsTabInner({
               }}
               className="w-full h-11 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-bold text-xs transition cursor-pointer shadow-md shadow-emerald-500/20"
             >
-              Salvar Limites na Nuvem
+              Salvar Limites
             </button>
           </div>
         </div>

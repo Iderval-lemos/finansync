@@ -28,11 +28,11 @@ export function GlobalStyles({ isDark }) {
       @keyframes slideFromRight { 0% { opacity: 0; transform: translateX(46px) scale(0.985); } 65% { opacity: 1; transform: translateX(-6px) scale(1.002); } 100% { opacity: 1; transform: translateX(0) scale(1); } }
       @keyframes slideFromLeft { 0% { opacity: 0; transform: translateX(-46px) scale(0.985); } 65% { opacity: 1; transform: translateX(6px) scale(1.002); } 100% { opacity: 1; transform: translateX(0) scale(1); } }
       @keyframes stampPop { 0% { opacity: 0; transform: scale(2.1) rotate(-16deg); } 70% { opacity: 1; transform: scale(0.95) rotate(-6deg); } 100% { opacity: 1; transform: scale(1) rotate(-7deg); } }
-      .animate-dropDown { animation: dropDown 0.2s cubic-bezier(0.34, 1.4, 0.64, 1) forwards; }
-      .animate-dropUp { animation: dropUp 0.2s cubic-bezier(0.34, 1.4, 0.64, 1) forwards; }
-      .animate-slideRight { animation: slideFromRight 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-      .animate-slideLeft { animation: slideFromLeft 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-      .animate-stampPop { animation: stampPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.animate-dropDown { animation: dropDown 0.2s cubic-bezier(0.34, 1.4, 0.64, 1) forwards; }
+.animate-dropUp { animation: dropUp 0.2s cubic-bezier(0.34, 1.4, 0.64, 1) forwards; }
+.animate-slideRight { animation: slideFromRight 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.animate-slideLeft { animation: slideFromLeft 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.animate-stampPop { animation: stampPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
       * { scrollbar-width: thin; scrollbar-color: ${isDark ? "rgba(16,185,129,0.28) transparent" : "rgba(100,116,139,0.3) transparent"}; }
       ::-webkit-scrollbar { width: 5px; height: 5px; }
       ::-webkit-scrollbar-track { background: transparent; }

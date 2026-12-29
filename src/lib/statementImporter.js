@@ -1,27 +1,27 @@
 function stripAccents(str) {
   return String(str || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
+.normalize("NFD")
+.replace(/[\u0300-\u036f]/g, "")
+.toLowerCase()
+.trim();
 }
 
 function decodeEntities(str) {
   return String(str || "")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .trim();
+.replace(/&amp;/g, "&")
+.replace(/&lt;/g, "<")
+.replace(/&gt;/g, ">")
+.replace(/&quot;/g, '"')
+.replace(/&#39;/g, "'")
+.trim();
 }
 
 export function parseAmountBR(raw) {
   if (typeof raw === "number") return Number.isFinite(raw) ? raw : 0;
   let s = String(raw || "")
-    .trim()
-    .replace(/R\$/gi, "")
-    .replace(/\s+/g, "");
+.trim()
+.replace(/R\$/gi, "")
+.replace(/\s+/g, "");
   if (!s) return 0;
   const neg = s.startsWith("-") || (s.startsWith("(") && s.endsWith(")"));
   s = s.replace(/[()-]/g, "").replace(/^\+/, "");
@@ -251,7 +251,7 @@ export function markDuplicates(parsedRows, existingTransactions = [], overrideTa
     const key = `${Number(y)}|${Number(m)}|${amt}|${desc}`;
     const isDuplicate = seenKeys.has(key);
     return {
-      ...r,
+...r,
       isDuplicate,
       selected: isDuplicate ? false : r.selected
     };

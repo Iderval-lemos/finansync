@@ -28,11 +28,11 @@ export const LoginAnimatedBackground = React.memo(function LoginAnimatedBackgrou
           0%, 100% { transform: scale(0.9); opacity: 0.85; }
           50% { transform: scale(1.35); opacity: 0.35; }
         }
-        .fs-line-fast {
+.fs-line-fast {
           stroke-dasharray: 1800;
           animation: fsDrawLineFast 5.5s ease-out infinite alternate;
         }
-        .fs-beacon-fast {
+.fs-beacon-fast {
           transform-box: fill-box;
           transform-origin: center;
           animation: fsBeaconScale 2.4s ease-in-out infinite;

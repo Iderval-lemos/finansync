@@ -276,7 +276,7 @@ export function loadSyncQueue() {
 export function enqueueSyncMutation(mutation) {
   const queue = loadSyncQueue();
   const next = [
-    ...queue,
+...queue,
     { id: uid(), queuedAt: new Date().toISOString(), retries: 0, ...mutation }
   ];
   localStorage.setItem(QUEUE_KEY, JSON.stringify(next));

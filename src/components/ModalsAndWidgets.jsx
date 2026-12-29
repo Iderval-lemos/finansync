@@ -73,7 +73,7 @@ export function CategoryLimitsModal({ open, onClose, categories, budgets, onSave
           ))}
         </div>
         <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-500 text-[#0F1412] font-bold text-xs">
-          Salvar Limites na Nuvem
+          Salvar Limites
         </button>
       </form>
     </div>

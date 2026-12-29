@@ -40,21 +40,21 @@ export function SplashScreen({ onDone }) {
           0% { width: 0%; }
           100% { width: 100%; }
         }
-        .fs-splash-logo {
+.fs-splash-logo {
           animation: fsSplashLogoIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
-        .fs-splash-title {
+.fs-splash-title {
           opacity: 0;
           animation: fsSplashTextIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards;
         }
-        .fs-splash-tagline {
+.fs-splash-tagline {
           opacity: 0;
           animation: fsSplashTextIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.25s forwards;
         }
-        .fs-splash-glow {
+.fs-splash-glow {
           animation: fsSplashGlow 2.8s ease-in-out infinite;
         }
-        .fs-splash-bar {
+.fs-splash-bar {
           animation: fsSplashBar 2.55s cubic-bezier(0.4, 0, 0.2, 1) forwards;
         }
       `}</style>

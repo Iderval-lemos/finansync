@@ -27,8 +27,8 @@ export function extractBankName(tx) {
   if (hit) return hit === "Santander" ? "Santander Way" : hit;
   if (lower.includes("cart")) {
     const cleaned = String(tx?.paymentMethod || "")
-      .replace(/cart[aã]o\s*(de\s*cr[eé]dito)?\s*[-–:]?\s*/i, "")
-      .trim();
+.replace(/cart[aã]o\s*(de\s*cr[eé]dito)?\s*[-–:]?\s*/i, "")
+.trim();
     return cleaned || "Cartão";
   }
   return "";

@@ -189,8 +189,8 @@ export function ProfileSettingsCard({
           const blob = await (await fetch(dataUrl)).blob();
           const path = `avatars/${uid}.jpg`;
           const { error: upErr } = await supabase.storage
-            .from("email-assets")
-            .upload(path, blob, { upsert: true, contentType: "image/jpeg" });
+.from("email-assets")
+.upload(path, blob, { upsert: true, contentType: "image/jpeg" });
           if (!upErr) {
             const { data: pub } = supabase.storage.from("email-assets").getPublicUrl(path);
             if (pub?.publicUrl) {

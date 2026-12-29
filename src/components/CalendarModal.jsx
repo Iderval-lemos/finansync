@@ -186,13 +186,13 @@ function CalendarModalInner({
 
   // Contas & Cartões: soma tudo o que NÃO é receita e nem meta (despesas fixas, variáveis, contas a vencer e faturas)
   const totalBills = allMonthEvents
-    .filter((e) => e.type !== "income" && e.type !== "goal")
-    .reduce((acc, c) => acc + (Number(c.amount) || 0), 0);
+.filter((e) => e.type !== "income" && e.type !== "goal")
+.reduce((acc, c) => acc + (Number(c.amount) || 0), 0);
 
   // Ganhos: soma todas as receitas
   const totalIncomes = allMonthEvents
-    .filter((e) => e.type === "income")
-    .reduce((acc, c) => acc + (Number(c.amount) || 0), 0);
+.filter((e) => e.type === "income")
+.reduce((acc, c) => acc + (Number(c.amount) || 0), 0);
 
   const balance = totalIncomes - totalBills;
 

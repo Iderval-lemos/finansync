@@ -377,8 +377,8 @@ export default function App() {
     /* silent-cloud-toasts */
     const __toastTxt = String(msg || "");
     if (
-      !/erro|inválid|falha|não foi|não coincidem|🔔|copiad|baixado|restaurad|importado|excluídos permanentemente|senha alterada|notificações ativadas|permissão bloqueada|offline|já possui/i.test(__toastTxt) &&
-      /salvo|salva|salvos|nuvem|atualizad|lançamento|excluído|excluída|adicionad|pago|recebido|configurad/i.test(__toastTxt)
+!/erro|inválid|falha|não foi|não coincidem|🔔|copiad|baixado|restaurad|importado|excluídos permanentemente|senha alterada|notificações ativadas|permissão bloqueada|offline|já possui/i.test(__toastTxt) &&
+      /salvo|salva|salvos|atualizad|lançamento|excluído|excluída|adicionad|pago|recebido|configurad/i.test(__toastTxt)
     ) {
       return;
     }
@@ -463,7 +463,7 @@ export default function App() {
         setPlanning(parsed.planning || []);
         setClosures(parsed.closures || []);
       }
-      showToast("Erro ao carregar nuvem: " + (err.message || "tente novamente"));
+      showToast("Erro ao carregar: " + (err.message || "tente novamente"));
     } finally {
       setCloudLoading(false);
     }
@@ -515,9 +515,9 @@ export default function App() {
     const curD = todayDate.getDate();
 
     return transactions
-      .filter((tx) => tx.year === curY && tx.month === curM && tx.kind !== "income" && tx.status !== "Pago")
-      .filter((tx) => !isSharedMode || tx.visibility === "shared" || tx.authorId === session?.user?.id)
-      .map((tx) => {
+.filter((tx) => tx.year === curY && tx.month === curM && tx.kind !== "income" && tx.status !== "Pago")
+.filter((tx) => !isSharedMode || tx.visibility === "shared" || tx.authorId === session?.user?.id)
+.map((tx) => {
         const diff = Number(tx.dueDay || 31) - curD;
         let urgency = "";
         if (tx.status === "Atrasado" || diff < 0) {
@@ -531,8 +531,8 @@ export default function App() {
         else urgency = `Vence em ${diff} dias, dia ${tx.dueDay}`;
         return { ...tx, daysLeft: diff, urgency };
       })
-      .filter((tx) => tx.status === "Atrasado" || tx.daysLeft <= (Number(dueAlertDays) || 3))
-      .sort((a, b) => a.daysLeft - b.daysLeft);
+.filter((tx) => tx.status === "Atrasado" || tx.daysLeft <= (Number(dueAlertDays) || 3))
+.sort((a, b) => a.daysLeft - b.daysLeft);
   }, [transactions, isSharedMode, session?.user?.id]);
 
   useEffect(() => {
@@ -645,14 +645,14 @@ export default function App() {
     setSavingProfile(true);
     try {
       const cleaned = {
-        ...profileDraft,
+...profileDraft,
         ownerName: profileDraft.ownerName.trim() || "Meu Perfil"
       };
       await saveUserProfileAndPrefs(session.user.id, workspace.id, cleaned, budgets);
       setSettings(cleaned);
       setProfileDraft(cleaned);
       setWorkspace((prev) => ({
-        ...prev,
+...prev,
         members: prev.members.map((m) => (m.id === session.user.id ? { ...m, name: cleaned.ownerName } : m))
       }));
       showToast("Perfil e configurações salvos!");
@@ -802,10 +802,10 @@ export default function App() {
       });
       if (rpcErr) {
         const { error: delErr } = await supabase
-          .from("workspace_members")
-          .delete()
-          .eq("workspace_id", workspace.id)
-          .eq("user_id", currentUser.id);
+.from("workspace_members")
+.delete()
+.eq("workspace_id", workspace.id)
+.eq("user_id", currentUser.id);
         if (delErr) errMsg = delErr.message || "Erro ao desconectar.";
       }
 
@@ -1186,7 +1186,7 @@ export default function App() {
     const localDone = (() => { try { return localStorage.getItem(localKey) === "1"; } catch { return false; } })();
     const cloudDone = user.user_metadata?.tutorial_done === true;
 
-    // Se já viu (na nuvem ou neste aparelho), nunca mais abre sozinho
+    // Se já viu (na ou neste aparelho), nunca mais abre sozinho
     if (cloudDone || localDone) {
       if (!localDone) {
         try { localStorage.setItem(localKey, "1"); } catch {}
@@ -1206,7 +1206,7 @@ export default function App() {
       return;
     }
 
-    // Primeiro acesso de conta nova: marca como visto na nuvem IMEDIATAMENTE e exibe 1 única vez
+    // Primeiro acesso de conta nova: marca como visto IMEDIATAMENTE e exibe 1 única vez
     try { localStorage.setItem(localKey, "1"); } catch {}
     supabase.auth.updateUser({ data: { tutorial_done: true } }).catch(() => {});
     const timer = setTimeout(() => setTutorialOpen(true), 450);
@@ -1260,8 +1260,8 @@ export default function App() {
       };
       if (navigator.serviceWorker?.ready) {
         navigator.serviceWorker.ready
-          .then((reg) => reg.showNotification(title || "FinanSync", opts))
-          .catch(() => {
+.then((reg) => reg.showNotification(title || "FinanSync", opts))
+.catch(() => {
             try { new Notification(title || "FinanSync", opts); } catch {}
           });
       } else {
@@ -1320,7 +1320,7 @@ export default function App() {
     return true;
   }
 
-  // Envia Broadcast ao vivo + Push FCM real na nuvem (SOMENTE para a outra pessoa!)
+  // Envia Broadcast ao vivo + Push FCM real (SOMENTE para a outra pessoa!)
   function notifyPartnerAction({ type = "variable", title, message, targetId = "" }) {
     if (!workspace?.id || !currentUser?.id || !message) return;
     if (targetId) markLocalAction(targetId);
@@ -1346,7 +1346,7 @@ export default function App() {
 
     try {
       supabase.functions
-        .invoke("send-push", {
+.invoke("send-push", {
           body: {
             action: "notify",
             workspace_id: workspace.id,
@@ -1355,11 +1355,11 @@ export default function App() {
             message
           }
         })
-        .then(({ data, error }) => {
+.then(({ data, error }) => {
           if (error) console.warn("Aviso send-push invoke:", error);
           else if (data && !data.success && data.errorDetail) console.warn("Aviso entrega Push:", data.errorDetail);
         })
-        .catch(() => {});
+.catch(() => {});
     } catch {}
   }
   // Registrar token FCM sempre que um usuário real estiver logado (corrige bug do session null!)
@@ -1445,7 +1445,7 @@ export default function App() {
           createdAt: item.createdAt || new Date().toISOString(),
           read: false
         },
-        ...prev
+...prev
       ].slice(0, 60);
       saveStoredNotifs(workspace.id, currentUser.id, next);
       return next;
@@ -1508,8 +1508,8 @@ export default function App() {
   useEffect(() => {
     if (!session?.user || !workspace?.id || !currentUser?.id || !supabase) return;
     const ch = supabase
-      .channel(`finansync-shared-${workspace.id}`)
-      .on(
+.channel(`finansync-shared-${workspace.id}`)
+.on(
         "postgres_changes",
         { event: "*", schema: "public", table: "transactions", filter: `workspace_id=eq.${workspace.id}` },
         (payload) => {
@@ -1536,7 +1536,7 @@ export default function App() {
           pushSharedNotif(buildTxNotification(txLike, act, txLike.authorName));
         }
       )
-      .on(
+.on(
         "postgres_changes",
         { event: "*", schema: "public", table: "planning_items", filter: `workspace_id=eq.${workspace.id}` },
         (payload) => {
@@ -1560,7 +1560,7 @@ export default function App() {
           pushSharedNotif(buildPlanNotification(planLike, act, partnerName));
         }
       )
-      .subscribe();
+.subscribe();
 
     sharedChannelRef.current = ch;
     return () => {
@@ -1612,19 +1612,19 @@ export default function App() {
       try {
         const [txRes, planRes, memRes] = await Promise.all([
           supabase
-            .from("transactions")
-            .select("*")
-            .eq("workspace_id", workspace.id)
-            .order("created_at", { ascending: false }),
+.from("transactions")
+.select("*")
+.eq("workspace_id", workspace.id)
+.order("created_at", { ascending: false }),
           supabase
-            .from("planning_items")
-            .select("*")
-            .eq("workspace_id", workspace.id)
-            .order("created_at", { ascending: false }),
+.from("planning_items")
+.select("*")
+.eq("workspace_id", workspace.id)
+.order("created_at", { ascending: false }),
           supabase
-            .from("workspace_members")
-            .select("*")
-            .eq("workspace_id", workspace.id)
+.from("workspace_members")
+.select("*")
+.eq("workspace_id", workspace.id)
         ]);
 
         const rawTxs = Array.isArray(txRes?.data) ? txRes.data : [];
@@ -1667,8 +1667,8 @@ export default function App() {
             if (
               isCoupleShared &&
               row.visibility !== "private" &&
-              !(typeof wasLocalAction === "function" && wasLocalAction(rid)) &&
-              !(typeof wasBroadcastSeen === "function" && wasBroadcastSeen(rid)) &&
+!(typeof wasLocalAction === "function" && wasLocalAction(rid)) &&
+!(typeof wasBroadcastSeen === "function" && wasBroadcastSeen(rid)) &&
               (!row.author_id || String(row.author_id) !== String(currentUser.id))
             ) {
               if (typeof markBroadcastSeen === "function") markBroadcastSeen(rid);
@@ -1693,8 +1693,8 @@ export default function App() {
             if (
               isCoupleShared &&
               row.visibility !== "private" &&
-              !(typeof wasLocalAction === "function" && wasLocalAction(rid)) &&
-              !(typeof wasBroadcastSeen === "function" && wasBroadcastSeen(rid))
+!(typeof wasLocalAction === "function" && wasLocalAction(rid)) &&
+!(typeof wasBroadcastSeen === "function" && wasBroadcastSeen(rid))
             ) {
               if (typeof markBroadcastSeen === "function") markBroadcastSeen(rid);
               const partnerName = getPartnerFallbackName(workspace.members, currentUser.id, row.author_name);
@@ -1723,8 +1723,8 @@ export default function App() {
               isCoupleShared &&
               r &&
               r.visibility !== "private" &&
-              !(typeof wasLocalAction === "function" && wasLocalAction(oldId)) &&
-              !(typeof wasBroadcastSeen === "function" && wasBroadcastSeen(oldId))
+!(typeof wasLocalAction === "function" && wasLocalAction(oldId)) &&
+!(typeof wasBroadcastSeen === "function" && wasBroadcastSeen(oldId))
             ) {
               if (typeof markBroadcastSeen === "function") markBroadcastSeen(oldId);
               const partnerName = getPartnerFallbackName(workspace.members, currentUser.id);
@@ -1757,8 +1757,8 @@ export default function App() {
 
             if (
               isCoupleShared &&
-              !(typeof wasLocalAction === "function" && wasLocalAction(rid)) &&
-              !(typeof wasBroadcastSeen === "function" && wasBroadcastSeen(rid)) &&
+!(typeof wasLocalAction === "function" && wasLocalAction(rid)) &&
+!(typeof wasBroadcastSeen === "function" && wasBroadcastSeen(rid)) &&
               (!isNew || !row.author_id || String(row.author_id) !== String(currentUser.id))
             ) {
               if (typeof markBroadcastSeen === "function") markBroadcastSeen(rid);
@@ -1783,8 +1783,8 @@ export default function App() {
             if (
               isCoupleShared &&
               p &&
-              !(typeof wasLocalAction === "function" && wasLocalAction(oldId)) &&
-              !(typeof wasBroadcastSeen === "function" && wasBroadcastSeen(oldId))
+!(typeof wasLocalAction === "function" && wasLocalAction(oldId)) &&
+!(typeof wasBroadcastSeen === "function" && wasBroadcastSeen(oldId))
             ) {
               if (typeof markBroadcastSeen === "function") markBroadcastSeen(oldId);
               const partnerName = getPartnerFallbackName(workspace.members, currentUser.id);
@@ -1885,12 +1885,12 @@ export default function App() {
     const q = String(globalSearch || "").trim().toLowerCase();
     if (!q) return [];
     return transactions
-      .filter((tx) => {
+.filter((tx) => {
         const hay = `${tx.description || ""} ${tx.category || ""} ${tx.paymentMethod || ""} ${tx.amount || ""}`.toLowerCase();
         return hay.includes(q);
       })
-      .sort((a, b) => (b.year * 12 + b.month) - (a.year * 12 + a.month))
-      .slice(0, 12);
+.sort((a, b) => (b.year * 12 + b.month) - (a.year * 12 + a.month))
+.slice(0, 12);
   }, [transactions, globalSearch]);
 
   const filteredTransactions = useMemo(() => {
@@ -1974,10 +1974,10 @@ export default function App() {
     setTransactions((prev) => [...newRows, ...prev]);
     if (isOnline && session?.user) {
       const { error: impErr } = await supabase
-        .from("transactions")
-        .insert(newRows.map((tx) => mapTxToDb(tx, workspace.id, currentUser.id)));
+.from("transactions")
+.insert(newRows.map((tx) => mapTxToDb(tx, workspace.id, currentUser.id)));
       if (impErr) {
-        showToast("Erro ao salvar importação na nuvem.");
+        showToast("Erro ao salvar importação.");
         return;
       }
       showToast(`${newRows.length} lançamento(s) importado(s) com sucesso!`);
@@ -2070,7 +2070,7 @@ export default function App() {
       targets.forEach((orig) => {
         const isOrig = orig.id === editingTx.id;
         updatedMap[orig.id] = {
-          ...orig,
+...orig,
           description: form.description.trim(),
           amount: numericAmount,
           category: form.category,
@@ -2148,7 +2148,7 @@ export default function App() {
 
       if (isOnline) {
         const { error } = await supabase.from("transactions").insert(dbRows);
-        if (error) showToast("Erro ao salvar na nuvem: " + error.message);
+        if (error) showToast("Erro ao salvar: " + error.message);
         else showToast(count > 1 ? `${count} meses salvos!` : "Salvo!");
       } else {
         let q = syncQueue;
@@ -2179,7 +2179,7 @@ export default function App() {
     const nowIso = new Date().toISOString();
     const nextStatus = tx.kind === "income" ? (tx.status === "Recebido" ? "Previsto" : "Recebido") : (tx.status === "Pago" ? "Pendente" : "Pago");
     const updated = {
-      ...tx,
+...tx,
       status: nextStatus,
       updatedAt: nowIso,
       history: [...(tx.history || []), { at: nowIso, by: currentUser.name, action: nextStatus, detail: `Status alterado para ${nextStatus}` }]
@@ -2518,8 +2518,8 @@ export default function App() {
     const cats = categoryBudgets || {};
     const spent = {};
     monthTransactions
-      .filter((tx) => tx.kind !== "income")
-      .forEach((tx) => {
+.filter((tx) => tx.kind !== "income")
+.forEach((tx) => {
         const cat = tx.category || "Outros";
         spent[cat] = (spent[cat] || 0) + Math.abs(Number(tx.amount || 0));
       });
@@ -2588,7 +2588,7 @@ export default function App() {
         const m = total % 12;
         const nowIso = new Date().toISOString();
         created.push({
-          ...last,
+...last,
           id: uuidv4(),
           year: y,
           month: m,
@@ -3322,7 +3322,7 @@ const unpaidPrevMonth = useMemo(() => {
           setCalendarOpen(false);
           setEditingTx(null);
           setForm((prev) => ({
-            ...prev,
+...prev,
             kind: "variable",
             description: "",
             amount: "",
@@ -3446,7 +3446,7 @@ const unpaidPrevMonth = useMemo(() => {
         {(transactions.length === 0 && planning.length === 0) && !cloudLoading && (
           <div className={`border rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 ${t.card}`}>
             <div className="text-xs">
-              <p className="font-semibold">Sua conta na nuvem está pronta e zerada!</p>
+              <p className="font-semibold">Sua conta está pronta e zerada!</p>
               <p className={t.muted}>Toque no botão + no topo para fazer seu primeiro lançamento ou preencha exemplos para testar.</p>
             </div>
             <button
@@ -4198,7 +4198,7 @@ const unpaidPrevMonth = useMemo(() => {
               <div className="flex items-start gap-2.5">
                 <ShieldCheck className={`w-4 h-4 shrink-0 mt-0.5 ${t.emeraldText}`} />
                 <div className="text-xs space-y-1">
-                  <p className="font-semibold">Privacidade e Nuvem</p>
+                  <p className="font-semibold">Privacidade e</p>
                   <p className={t.muted}>Seus dados ficam protegidos na sua conta. Quem abrir o link do aplicativo em outro celular cria uma conta própria e <strong>nunca vê suas informações</strong>.</p>
                 </div>
               </div>

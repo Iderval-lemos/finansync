@@ -212,8 +212,8 @@ export function QuickCardPurchaseFields({
 
   const allBanks = useMemo(() => {
     const s = new Set([
-      ...DEFAULT_BANKS,
-      ...Object.keys(safeLimits).filter((k) => k && k !== "__cardLimits")
+...DEFAULT_BANKS,
+...Object.keys(safeLimits).filter((k) => k && k !== "__cardLimits")
     ]);
     return Array.from(s);
   }, [safeLimits]);
