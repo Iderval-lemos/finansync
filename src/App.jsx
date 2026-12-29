@@ -311,6 +311,9 @@ export default function App() {
   const [onlyPartnerFilter, setOnlyPartnerFilter] = useState(false);
   const [visibilityFilter, setVisibilityFilter] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
+  const [globalSearch, setGlobalSearch] = useState("");
+  const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
+  const [highlightTxId, setHighlightTxId] = useState(null);
 
   const [quickModalOpen, setQuickModalOpen] = useState(false);
   const [quickMode, setQuickMode] = useState("tx");
@@ -1876,6 +1879,18 @@ export default function App() {
     [monthTransactions]
   );
 
+  const globalSearchResults = useMemo(() => {
+    const q = String(globalSearch || "").trim().toLowerCase();
+    if (!q) return [];
+    return transactions
+      .filter((tx) => {
+        const hay = `${tx.description || ""} ${tx.category || ""} ${tx.paymentMethod || ""} ${tx.amount || ""}`.toLowerCase();
+        return hay.includes(q);
+      })
+      .sort((a, b) => (b.year * 12 + b.month) - (a.year * 12 + a.month))
+      .slice(0, 12);
+  }, [transactions, globalSearch]);
+
   const filteredTransactions = useMemo(() => {
     return monthTransactions.filter((tx) => {
       if (kindFilter !== "all" && tx.kind !== kindFilter) return false;
@@ -2466,6 +2481,33 @@ export default function App() {
   }
 
   
+  function goToTransaction(tx) {
+    if (!tx) return;
+    setSelectedYear(Number(tx.year));
+    setSelectedMonth(Number(tx.month));
+    setActiveTab("transactions");
+    setGlobalSearchOpen(false);
+    setGlobalSearch("");
+    setHighlightTxId(tx.id);
+    setTimeout(() => setHighlightTxId(null), 3000);
+  }
+
+  function applyPeriodShortcut(kind) {
+    const today = new Date();
+    if (kind === "thisMonth") {
+      setSelectedYear(today.getFullYear());
+      setSelectedMonth(today.getMonth());
+    } else if (kind === "lastMonth") {
+      const pm = today.getMonth() === 0 ? 11 : today.getMonth() - 1;
+      const py = today.getMonth() === 0 ? today.getFullYear() - 1 : today.getFullYear();
+      setSelectedYear(py);
+      setSelectedMonth(pm);
+    } else if (kind === "thisYear") {
+      setSelectedYear(today.getFullYear());
+    }
+    showToast(kind === "thisMonth" ? "Período: este mês" : kind === "lastMonth" ? "Período: mês passado" : "Período: este ano");
+  }
+
   function handleExportPdf() {
     try {
       window.print();
@@ -2884,6 +2926,57 @@ const totalAlertsCount = upcomingBills.length + activities.length;
             </div>
         </div>
       </header>
+
+      <div className="no-print max-w-7xl mx-auto px-4 pt-3">
+        <div className={`relative flex flex-col sm:flex-row gap-2 `}>
+          <div className="relative flex-1">
+            <input
+              type="text"
+              value={globalSearch}
+              onChange={(e) => { setGlobalSearch(e.target.value); setGlobalSearchOpen(e.target.value.trim().length > 0); }}
+              onFocus={() => { if (globalSearch.trim()) setGlobalSearchOpen(true); }}
+              placeholder="Buscar em todos os lançamentos (descrição, categoria, valor)..."
+              className={`w-full border rounded-xl pl-9 pr-3 py-2 text-xs ${t.input}`}
+            />
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            </span>
+            {globalSearch && (
+              <button type="button" onClick={() => { setGlobalSearch(""); setGlobalSearchOpen(false); }} className={`absolute right-2 top-1/2 -translate-y-1/2 ${t.muted}`}>
+                <X className="w-4 h-4" />
+              </button>
+            )}
+            {globalSearchOpen && (
+              <div className={`absolute left-0 right-0 top-full mt-1 z-40 rounded-xl border shadow-2xl overflow-hidden max-h-80 overflow-y-auto ${isDark ? "bg-[#121916] border-[#2A3832]" : "bg-white border-zinc-200"}`}>
+                {globalSearchResults.length === 0 ? (
+                  <p className="px-3 py-3 text-xs text-zinc-400">Nenhum lançamento encontrado.</p>
+                ) : (
+                  globalSearchResults.map((tx) => (
+                    <button
+                      key={tx.id}
+                      type="button"
+                      onClick={() => goToTransaction(tx)}
+                      className="w-full text-left px-3 py-2 text-xs hover:bg-emerald-500/10 transition flex items-center justify-between gap-2 border-b border-white/5 last:border-0"
+                    >
+                      <span className="min-w-0 truncate">
+                        <span className="font-semibold">{tx.description}</span>
+                        <span className={`ml-1.5 ${t.muted}`}>{MONTHS[tx.month]}/{tx.year}</span>
+                      </span>
+                      <span className="font-bold shrink-0">{formatMoney(tx.amount)}</span>
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+          <div className="flex gap-1.5 shrink-0">
+            <button type="button" onClick={() => applyPeriodShortcut("thisMonth")} className={`px-2.5 py-2 rounded-xl text-[11px] font-semibold border transition ${t.pillInactive}`}>Este mês</button>
+            <button type="button" onClick={() => applyPeriodShortcut("lastMonth")} className={`px-2.5 py-2 rounded-xl text-[11px] font-semibold border transition ${t.pillInactive}`}>Mês passado</button>
+            <button type="button" onClick={() => applyPeriodShortcut("thisYear")} className={`px-2.5 py-2 rounded-xl text-[11px] font-semibold border transition ${t.pillInactive}`}>Este ano</button>
+          </div>
+        </div>
+      </div>
+
 
       <CategoryLimitsModal open={catLimitsOpen} onClose={() => setCatLimitsOpen(false)} categories={CATEGORIES} budgets={categoryBudgets} onSave={(next) => saveAllBudgets(next, cardLimits)} t={t} />
       <SeriesDeleteModal target={deleteTarget} futureCount={findSeriesMatches(deleteTarget).length} monthLabel={deleteTarget ? `${MONTHS[deleteTarget.month]}/${deleteTarget.year}` : ""} onClose={() => setDeleteTarget(null)} onDeleteOne={() => { executeDeleteIds([deleteTarget.id]); setDeleteTarget(null); }} onDeleteSeries={() => { executeDeleteIds(findSeriesMatches(deleteTarget).map((x) => x.id)); setDeleteTarget(null); }} t={t} />
