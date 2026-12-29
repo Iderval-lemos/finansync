@@ -320,6 +320,9 @@ export default function App() {
   const [quickMode, setQuickMode] = useState("tx");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+  const [lastBackupAt, setLastBackupAt] = useState(() => {
+    try { return localStorage.getItem("finansync_last_backup_at") || ""; } catch { return ""; }
+  });
   const [pushHelpOpen, setPushHelpOpen] = useState(false);
   const [editingTx, setEditingTx] = useState(null);
   const [historyTx, setHistoryTx] = useState(null);
@@ -4284,6 +4287,12 @@ const unpaidPrevMonth = useMemo(() => {
                 onChange={handleRestoreBackup}
                 className="hidden"
               />
+
+              <p className={`text-[11px] ${t.muted}`}>
+                {lastBackupAt
+                  ? `Último backup: ${new Date(lastBackupAt).toLocaleString("pt-BR")}`
+                  : "Nenhum backup feito ainda. Recomendamos fazer um backup periódico."}
+              </p>
 
               <div className={`grid grid-cols-2 ${(transactions.length > 0 || planning.length > 0) ? "sm:grid-cols-4" : "sm:grid-cols-3 md:grid-cols-5"} gap-2.5`}>
                 <button
