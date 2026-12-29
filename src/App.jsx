@@ -3960,13 +3960,16 @@ const unpaidPrevMonth = useMemo(() => {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               <form onSubmit={handleAddPlanItem} className={`border rounded-2xl p-5 space-y-3 h-fit ${t.card}`}>
                 <h3 className="text-sm font-semibold">Novo Objetivo / Dívida / Cofrinho</h3>
-                <NiceSelect label="Tipo do Planejamento" value={planForm.kind} onChange={(v) => setPlanForm({ ...planForm, kind: v })} options={[{ value: "goal", label: "Meta" }, { value: "piggybank", label: "Cofrinho" }, { value: "debt", label: "Dívida" }]} isDark={isDark} t={t} />
+                <NiceSelect label="Tipo do Planejamento" value={planForm.kind} onChange={(v) => setPlanForm({ ...planForm, kind: v })} options={[{ value: "goal", label: "🎯 Meta" }, { value: "piggybank", label: "🐷 Cofrinho" }, { value: "debt", label: "💳 Dívida" }]} isDark={isDark} t={t} />
                 <input type="text" placeholder="Título" value={planForm.title} onChange={(e) => setPlanForm({ ...planForm, title: e.target.value })} className={`w-full border rounded-xl px-3.5 py-2 text-xs ${t.input}`} required />
                 <div className="grid grid-cols-2 gap-2">
                   <input type="number" step="0.01" placeholder="Alvo (R$)" value={planForm.target} onChange={(e) => setPlanForm({ ...planForm, target: e.target.value })} className={`border rounded-xl px-3.5 py-2 text-xs ${t.input}`} required />
                   <input type="number" step="0.01" placeholder="Atual (R$)" value={planForm.current} onChange={(e) => setPlanForm({ ...planForm, current: e.target.value })} className={`border rounded-xl px-3.5 py-2 text-xs ${t.input}`} />
                 </div>
-                <input type="date" value={planForm.dueDate} onChange={(e) => setPlanForm({ ...planForm, dueDate: e.target.value })} className={`w-full border rounded-xl px-3.5 py-2 text-xs ${t.input}`} />
+                <div>
+                  <label className={`text-[11px] ${t.muted}`}>Prazo final (opcional — data limite para concluir)</label>
+                  <input type="date" value={planForm.dueDate} onChange={(e) => setPlanForm({ ...planForm, dueDate: e.target.value })} className={`w-full mt-1 border rounded-xl px-3.5 py-2 text-xs ${t.input}`} />
+                </div>
                 <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-500 text-[#0F1412] font-semibold text-xs">Adicionar</button>
               </form>
               <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -3985,7 +3988,7 @@ const unpaidPrevMonth = useMemo(() => {
                       )}
                       <div className="flex items-start justify-between">
                         <div>
-                          <span className={`text-[10px] uppercase px-2 py-0.5 rounded-full ${isDebt ? `bg-rose-500/15 ${t.roseText}` : `bg-emerald-500/15 ${t.emeraldText}`}`}>{isDebt ? "Dívida" : item.kind === "piggybank" ? "Cofrinho" : "Meta"}</span>
+                          <span className={`text-[10px] uppercase px-2 py-0.5 rounded-full ${isDebt ? `bg-rose-500/15 ${t.roseText}` : `bg-emerald-500/15 ${t.emeraldText}`}`}>{isDebt ? "💳 Dívida" : item.kind === "piggybank" ? "🐷 Cofrinho" : "🎯 Meta"}</span>
                           <h4 className="font-semibold text-sm mt-1.5">{item.title}</h4>
                         </div>
                         <button onClick={() => handleDeletePlanItem(item.id)} className={t.faint}><Trash2 className="w-4 h-4" /></button>
