@@ -3089,7 +3089,7 @@ const unpaidPrevMonth = useMemo(() => {
                 </div>
                 <span className={`text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap ${t.muted} shrink-0 mb-1`}>Ano</span>
               </div>
-              <div className="flex items-center gap-2 w-full max-w-full min-w-0">
+              <div className="flex items-start gap-2 w-full max-w-full min-w-0">
               <div className="flex-1 min-w-0 relative">
                 <div ref={monthsStripRef} className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto fs-no-scrollbar md:grid md:grid-cols-12 md:gap-1.5 md:overflow-visible">
                 {MONTHS.map((m, idx) => (
