@@ -81,13 +81,13 @@ function getThemeTokens(isDark) {
         card: "bg-[#151C19]/60 backdrop-blur-md border-[#EFE3CF]/12 shadow-lg shadow-black/20",
         surface: "bg-[#1B2420]/75 backdrop-blur-sm border-[#EFE3CF]/10",
         input: "bg-[#0F1412] border-[#EFE3CF]/15 text-[#EFE3CF] placeholder:text-[#EFE3CF]/35",
-        muted: "text-[#EFE3CF]/60",
-        faint: "text-[#EFE3CF]/45",
+        muted: "text-[#EFE3CF]/70",
+        faint: "text-[#EFE3CF]/55",
         divider: "border-[#EFE3CF]/10 divide-[#EFE3CF]/5",
         pillInactive: "bg-[#151C19] text-[#EFE3CF]/65 hover:text-[#EFE3CF] border-[#EFE3CF]/10",
         pillActive: "bg-emerald-500 text-[#0F1412] border-emerald-500 font-semibold shadow-sm",
         navActive: "bg-[#1B2420] text-[#EFE3CF] border border-[#EFE3CF]/15",
-        navIdle: "text-[#EFE3CF]/60 hover:text-[#EFE3CF]",
+        navIdle: "text-[#EFE3CF]/70 hover:text-[#EFE3CF]",
         navMobile: "bg-[#151C19]/95 border-[#EFE3CF]/10",
         emeraldText: "text-emerald-400",
         amberText: "text-amber-400",
@@ -2811,7 +2811,7 @@ const unpaidPrevMonth = useMemo(() => {
               </div>
             )}
             {authError && <p className={`text-xs p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 ${t.roseText}`}>{authError}</p>}
-            <button type="submit" disabled={authBusy} className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-bold text-xs flex items-center justify-center gap-2 transition disabled:opacity-60">
+            <button type="submit" disabled={authBusy} className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 font-bold text-xs flex items-center justify-center gap-2 transition disabled:opacity-60">
               {authBusy && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>{authMode === "login" ? "Entrar na minha conta" : "Criar conta gratuita"}</span>
             </button>
@@ -2894,7 +2894,7 @@ const unpaidPrevMonth = useMemo(() => {
             <button
               onClick={() => setCalendarOpen(true)}
               aria-label="Calendário Financeiro"
-              className={`p-2 rounded-xl border transition active:scale-95 ${t.card}`}
+              className={`p-2.5 min-w-[42px] min-h-[42px] rounded-xl border transition active:scale-95 ${t.card}`}
             >
               <CalendarDays className="w-4 h-4" />
             </button>
@@ -2904,7 +2904,7 @@ const unpaidPrevMonth = useMemo(() => {
                   type="button"
                   onClick={() => setNotifDropdownOpen((p) => !p)}
                   title="Notificações da conta compartilhada"
-                  className={`relative p-2 rounded-xl border transition active:scale-95 ${t.card} cursor-pointer`}
+                  className={`relative p-2.5 min-w-[42px] min-h-[42px] rounded-xl border transition active:scale-95 ${t.card} cursor-pointer`}
                 >
                   <Bell size={16} />
                   {unreadNotifsCount > 0 && (
@@ -3798,9 +3798,9 @@ const unpaidPrevMonth = useMemo(() => {
                         <td className={`py-3 px-4 text-right font-semibold tabular-nums ${tx.kind === "income" ? t.emeraldText : ""}`}>{tx.kind === "income" ? "+" : "-"}{formatMoney(tx.amount)}</td>
                         <td className="py-3 px-4 text-right">
                           <div className="inline-flex items-center gap-1">
-                            <button onClick={() => setHistoryTx(tx)} className={`p-1.5 rounded-lg ${t.muted}`}><History className="w-3.5 h-3.5" /></button>
+                            <button onClick={() => setHistoryTx(tx)} className={`p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg ${t.muted}`}><History className="w-3.5 h-3.5" /></button>
                             <button onClick={() => openEditModal(tx)} className={`p-1.5 rounded-lg ${t.muted}`}><Edit3 className="w-3.5 h-3.5" /></button>
-                            <button onClick={() => deleteTransaction(tx)} className={`p-1.5 rounded-lg ${t.roseText}`}><Trash2 className="w-3.5 h-3.5" /></button>
+                            <button onClick={() => deleteTransaction(tx)} className={`p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg ${t.roseText}`}><Trash2 className="w-3.5 h-3.5" /></button>
                           </div>
                         </td>
                       </tr>

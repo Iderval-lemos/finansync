@@ -504,7 +504,7 @@ function CardsTabInner({
                 setNewCardName("");
                 setLimitsOpen(true);
               }}
-              className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-bold text-xs transition flex items-center gap-2 cursor-pointer shadow-md shadow-emerald-500/20"
+              className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 font-bold text-xs transition flex items-center gap-2 cursor-pointer shadow-md shadow-emerald-500/20"
             >
               <SlidersHorizontal size={15} />
               <span>Definir Limites</span>
@@ -565,7 +565,7 @@ function CardsTabInner({
                           e.stopPropagation();
                           onPayCardInvoice(bank);
                         }}
-                        className="text-[10px] font-bold px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 transition shrink-0 cursor-pointer"
+                        className="text-[10px] font-bold px-2.5 py-1.5 min-h-[32px] rounded-lg bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 transition shrink-0 cursor-pointer"
                       >
                         Pagar
                       </button>
