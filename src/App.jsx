@@ -3731,8 +3731,9 @@ const unpaidPrevMonth = useMemo(() => {
                 <div className="space-y-3">
                   {Object.entries(categoryBudgets).slice(0, 6).map(([cat, limit]) => {
                     const spent = monthTransactions.filter((tx) => tx.kind === "variable" && tx.category === cat).reduce((s, tx) => s + Number(tx.amount || 0), 0);
-                    const pct = Math.min(100, (spent / limit) * 100);
-                    const over = spent > limit;
+                    const safeLimit = Number(limit || 0);
+                    const pct = safeLimit > 0 ? Math.min(100, (spent / safeLimit) * 100) : 0;
+                    const over = safeLimit > 0 && spent > safeLimit;
                     return (
                       <div key={cat} className="space-y-1">
                         <div className="flex justify-between items-center text-xs">
