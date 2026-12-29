@@ -3090,7 +3090,8 @@ const unpaidPrevMonth = useMemo(() => {
                 <span className={`text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap ${t.muted} shrink-0 mb-1`}>Ano</span>
               </div>
               <div className="flex items-center gap-2 w-full max-w-full min-w-0">
-              <div ref={monthsStripRef} className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto fs-no-scrollbar md:grid md:grid-cols-12 md:gap-1.5 md:overflow-visible">
+              <div className="flex-1 min-w-0 relative">
+                <div ref={monthsStripRef} className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto fs-no-scrollbar md:grid md:grid-cols-12 md:gap-1.5 md:overflow-visible">
                 {MONTHS.map((m, idx) => (
                   <button
                     key={String(m) + idx}
@@ -3102,6 +3103,11 @@ const unpaidPrevMonth = useMemo(() => {
                     {String(m).slice(0, 3).toUpperCase()}
                   </button>
                 ))}
+              </div>
+              <div className="md:hidden flex items-center justify-between mt-1.5 px-0.5 text-[9px] font-semibold uppercase tracking-wider text-zinc-500">
+                <span>Deslize para ver mais meses</span>
+                <span className="text-emerald-400">→</span>
+              </div>
               </div>
               <YearDropdown value={selectedYear} onChange={(yr) => setSelectedYear(Number(yr))} isDark={isDark} />
             </div>
