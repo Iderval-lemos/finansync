@@ -2646,6 +2646,17 @@ const unpaidPrevMonth = useMemo(() => {
     showToast(`Você tem ${unpaidPrevMonth.length} conta(s) não paga(s) de ${MONTHS[pm]}.`);
   }, [unpaidPrevMonth.length, selectedMonth, selectedYear, session?.user?.id]);
 
+  const topGoals = useMemo(() => {
+    return [...planning]
+      .map((item) => {
+        const cur = Number(item.current || 0);
+        const tgt = Math.max(1, Number(item.target || 1));
+        return { ...item, pct: Math.min(100, (cur / tgt) * 100) };
+      })
+      .sort((a, b) => b.pct - a.pct)
+      .slice(0, 2);
+  }, [planning]);
+
   const totalAlertsCount = upcomingBills.length + activities.length;
 
   const navItems = useMemo(() => {
@@ -3417,6 +3428,34 @@ const unpaidPrevMonth = useMemo(() => {
             <button type="button" onClick={() => setActiveTab("transactions")} className="text-xs font-bold text-amber-400 hover:underline cursor-pointer shrink-0">
               Ver contas
             </button>
+          </div>
+        )}
+
+        
+        {topGoals.length > 0 && (
+          <div className={`border rounded-2xl p-4 space-y-3 ${t.card}`}>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-xs font-bold flex items-center gap-1.5">
+                <Target className="w-4 h-4 text-emerald-400" /> Metas em destaque
+              </h3>
+              <button type="button" onClick={() => setActiveTab("planning")} className="text-[11px] font-semibold text-emerald-400 hover:underline cursor-pointer">
+                Ver todas
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {topGoals.map((g) => (
+                <div key={g.id} className={`p-3 rounded-xl border ${g.pct >= 100 ? "border-emerald-500/40 bg-emerald-500/10" : t.surface}`}>
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
+                    <span className="truncate">{g.title}</span>
+                    <span className={`tabular-nums ${g.pct >= 100 ? t.emeraldText : t.muted}`}>{g.pct.toFixed(0)}%</span>
+                  </div>
+                  <div className={`mt-1.5 h-2 rounded-full overflow-hidden ${isDark ? "bg-[#1B2420]" : "bg-slate-200"}`}>
+                    <div className={`h-full rounded-full ${g.pct >= 100 ? "bg-emerald-400" : "bg-emerald-500"}`} style={{ width: `${g.pct}%` }} />
+                  </div>
+                  <p className={`mt-1 text-[10px] ${t.muted}`}>{formatMoney(g.current)} de {formatMoney(g.target)}</p>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
