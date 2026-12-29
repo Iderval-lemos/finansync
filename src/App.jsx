@@ -411,7 +411,7 @@ export default function App() {
     const meta = document.querySelector('meta[name="theme-color"]');
     const color = isDark ? "#0F1412" : "#F4F6F5";
     if (meta) meta.setAttribute("content", color);
-    document.body.style.backgroundColor = "transparent";
+    document.body.style.backgroundColor = color;
   }, [isDark, activeTheme]);
 
   useEffect(() => {
