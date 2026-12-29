@@ -4158,7 +4158,33 @@ const unpaidPrevMonth = useMemo(() => {
           </div>
 </ResponsiveContainer>
                 )}
+              
+          {/* Evolução do Patrimônio (últimos 12 meses) */}
+          <div className={`border rounded-2xl p-5 space-y-4 ${t.card}`}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold">Evolução do Patrimônio (últimos 12 meses)</h3>
+                <p className={`text-[11px] ${t.muted}`}>Barras: saldo do mês • Linha: saldo acumulado</p>
               </div>
+              <span className="text-xs font-bold text-emerald-400">
+                Acumulado: {formatMoney(patrimonySeries[patrimonySeries.length - 1]?.Acumulado || 0)}
+              </span>
+            </div>
+            <div className="h-64 sm:h-72 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <ComposedChart data={patrimonySeries}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)"} />
+                  <XAxis dataKey="name" stroke={isDark ? "#A1A1AA" : "#71717A"} fontSize={10} interval={0} angle={-30} textAnchor="end" height={50} />
+                  <YAxis stroke={isDark ? "#A1A1AA" : "#71717A"} fontSize={11} tickFormatter={(v) => `R$ ${Math.abs(v) >= 1000 ? (v / 1000).toFixed(0) + "k" : v}`} />
+                  <Tooltip contentStyle={{ backgroundColor: isDark ? "#121916" : "#ffffff", borderColor: isDark ? "#2A3832" : "#e4e4e7", borderRadius: 12, color: isDark ? "#EAE6DC" : "#18181b", fontSize: 12 }} formatter={(val) => formatMoney(val)} />
+                  <Legend />
+                  <Bar dataKey="Saldo" fill="#38BDF8" radius={[4, 4, 0, 0]} />
+                  <Line type="monotone" dataKey="Acumulado" stroke="#10B981" strokeWidth={2.5} dot={{ r: 3 }} />
+                </ComposedChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+</div>
             </div>
           </div>
         </div>
