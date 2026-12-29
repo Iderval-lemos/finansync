@@ -4114,7 +4114,7 @@ const unpaidPrevMonth = useMemo(() => {
           const active = activeTab === item.id;
           return (
             <button key={item.id} onClick={() => switchTab(item.id)} className={`flex flex-col items-center gap-0.5 text-[10px] px-2 py-1 relative ${active ? `${t.emeraldText} font-semibold` : t.muted}`}>
-              <Icon className="w-4 h-4 text-zinc-400 text-zinc-400" /><span>{item.label}</span>
+              <Icon className="w-4 h-4 text-zinc-400 text-zinc-400 text-zinc-400 text-zinc-400" /><span>{item.label}</span>
               {item.badge > 0 && <span className="absolute top-0 right-1 w-2 h-2 rounded-full bg-amber-400" />}
             </button>
           );
