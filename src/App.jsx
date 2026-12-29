@@ -486,7 +486,7 @@ export default function App() {
       }
       localStorage.setItem("finansync_sync_queue_v2", JSON.stringify([]));
       setSyncQueue([]);
-      showToast(`${syncQueue.length} alteração(ões) sincronizada(s) com a nuvem!`);
+      showToast(`${syncQueue.length} alteração(ões) sincronizada(s)!`);
       syncFromCloud(session.user);
     }
     replayQueue();
@@ -655,7 +655,7 @@ export default function App() {
         ...prev,
         members: prev.members.map((m) => (m.id === session.user.id ? { ...m, name: cleaned.ownerName } : m))
       }));
-      showToast("Perfil e configurações salvos na nuvem!");
+      showToast("Perfil e configurações salvos!");
       setSettingsOpen(false);
     } catch (err) {
       showToast("Erro ao salvar perfil: " + (err.message || "verifique a conexão"));
@@ -1177,7 +1177,7 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [selectedMonth, selectedYear]);
 
-  // Tutorial abre SOMENTE no primeiro acesso de NOVOS usuários (salvo na nuvem!)
+  // Tutorial abre SOMENTE no primeiro acesso de NOVOS usuários (salvo!)
   useEffect(() => {
     const user = session?.user;
     if (!user?.id || forgotOpen) return;
@@ -1936,7 +1936,7 @@ export default function App() {
     const merged = { ...nextCats, __cardLimits: nextCards };
     setBudgets(merged);
     if (session?.user) await saveUserProfileAndPrefs(session.user.id, workspace.id, settings, merged);
-    showToast("Limites salvos na nuvem!");
+    showToast("Limites salvos!");
   }
 
   function handleDownloadBackup() {
@@ -2008,7 +2008,7 @@ export default function App() {
           setPlanning((p) => [...pRows, ...p]);
           await supabase.from("planning_items").insert(pRows.map((p) => mapPlanToDb(p, workspace.id, currentUser.id)));
         }
-        showToast("Backup restaurado para a nuvem!");
+        showToast("Backup restaurado!");
       } catch {
         showToast("Arquivo de backup inválido.");
       }
@@ -2086,7 +2086,7 @@ export default function App() {
       setTransactions((prev) => prev.map((item) => updatedMap[item.id] || item));
       if (isOnline) {
         await Promise.all(Object.values(updatedMap).map((u) => supabase.from("transactions").update(mapTxToDb(u, workspace.id, currentUser.id)).eq("id", u.id)));
-        showToast(ids.length > 1 ? `${ids.length} meses atualizados!` : "Atualizado na nuvem!");
+        showToast(ids.length > 1 ? `${ids.length} meses atualizados!` : "Atualizado!");
       } else {
         let q = syncQueue;
         Object.values(updatedMap).forEach((u) => {
@@ -2149,7 +2149,7 @@ export default function App() {
       if (isOnline) {
         const { error } = await supabase.from("transactions").insert(dbRows);
         if (error) showToast("Erro ao salvar na nuvem: " + error.message);
-        else showToast(count > 1 ? `${count} meses salvos na nuvem!` : "Salvo na nuvem!");
+        else showToast(count > 1 ? `${count} meses salvos!` : "Salvo!");
       } else {
         let q = syncQueue;
         dbRows.forEach((row) => { q = enqueueSyncMutation({ type: "UPSERT_TX", payload: row }); });
@@ -2243,7 +2243,7 @@ export default function App() {
     setPlanForm({ ...planForm, title: "", target: "", current: "" });
     await supabase.from("planning_items").insert(mapPlanToDb(item, workspace.id, currentUser.id));
     if (target > 0 && current >= target) { setFireworksKey((k) => k + 1); }
-    showToast("Salvo no Planejamento na nuvem!");
+    showToast("Salvo no Planejamento!");
   }
 
   async function handleAllocateSurplus(itemId, amountToAdd) {
@@ -2285,7 +2285,7 @@ export default function App() {
       { workspace_id: workspace.id, year: selectedYear, month: selectedMonth, closed_by: currentUser.name, summary: monthSummary },
       { onConflict: "workspace_id,year,month" }
     );
-    showToast(`Fechamento de ${MONTHS[selectedMonth]}/${selectedYear} salvo na nuvem!`);
+    showToast(`Fechamento de ${MONTHS[selectedMonth]}/${selectedYear} salvo!`);
   }
 
   async function handleImportCSV(e) {
@@ -2301,7 +2301,7 @@ export default function App() {
       }
       setTransactions((prev) => [...imported, ...prev]);
       await supabase.from("transactions").insert(imported.map((tx) => mapTxToDb(tx, workspace.id, currentUser.id)));
-      showToast(`${imported.length} lançamento(s) importado(s) para a nuvem!`);
+      showToast(`${imported.length} lançamento(s) importado(s)!`);
     };
     reader.readAsText(file, "UTF-8");
     e.target.value = "";
@@ -2853,7 +2853,7 @@ const unpaidPrevMonth = useMemo(() => {
                 {cloudLoading ? (
                   <Loader2 className={`w-3.5 h-3.5 animate-spin ${t.emeraldText}`} />
                 ) : isOnline ? (
-                  <Cloud className={`w-3.5 h-3.5 ${t.emeraldText}`} title="Conectado na nuvem" />
+                  <Cloud className={`w-3.5 h-3.5 ${t.emeraldText}`} title="Conectado" />
                 ) : (
                   <WifiOff className={`w-3.5 h-3.5 ${t.amberText}`} title="Sem internet" />
                 )}
