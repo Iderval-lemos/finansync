@@ -2916,7 +2916,7 @@ const unpaidPrevMonth = useMemo(() => {
             <button
               onClick={() => openNewModal("variable")}
               aria-label="Novo Lançamento"
-              className="flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-semibold text-xs px-3 py-2 rounded-xl transition"
+              className="flex items-center justify-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-semibold text-xs px-3 py-2 min-w-[42px] min-h-[42px] rounded-xl transition"
             >
               <Plus className="w-4 h-4" />
               <span className="hidden sm:inline">Novo Lançamento</span>
