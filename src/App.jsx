@@ -3701,7 +3701,6 @@ const unpaidPrevMonth = useMemo(() => {
             </section>
 
             <AnnualSummaryCard year={selectedYear} summary={yearSummary} t={t} formatMoney={formatMoney} />
-            <AnnualSummaryCard year={selectedYear} summary={yearSummary} t={t} formatMoney={formatMoney} />
             <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               <div className={`border rounded-2xl p-5 space-y-3 ${t.card}`}>
                 <div className="flex items-center justify-between">
@@ -3728,7 +3727,7 @@ const unpaidPrevMonth = useMemo(() => {
               </div>
 
               <div className={`border rounded-2xl p-5 space-y-3 ${t.card}`}>
-                <div className="flex items-center justify-between"><div className="flex items-center justify-between"><h3 className="text-sm font-semibold">Limites por Categoria</h3><button type="button" onClick={() => setCatLimitsOpen(true)} className={`text-xs sm:text-sm font-medium hover:underline ${t.emeraldText}`}>Editar limites</button></div><button type="button" onClick={() => setCatLimitsOpen(true)} className={`text-xs sm:text-sm font-medium hover:underline ${t.emeraldText}`}>Editar limites</button></div>
+                <div className="flex items-center justify-between"><h3 className="text-sm font-semibold">Limites por Categoria</h3><button type="button" onClick={() => setCatLimitsOpen(true)} className={`text-xs sm:text-sm font-medium hover:underline ${t.emeraldText}`}>Editar limites</button></div>
                 <div className="space-y-3">
                   {Object.entries(categoryBudgets).slice(0, 6).map(([cat, limit]) => {
                     const spent = monthTransactions.filter((tx) => tx.kind === "variable" && tx.category === cat).reduce((s, tx) => s + Number(tx.amount || 0), 0);
