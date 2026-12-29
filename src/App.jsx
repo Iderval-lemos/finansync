@@ -47,7 +47,7 @@ const NAV_ICON_COLORS = {
   transactions: "text-sky-400",
   shared: "text-violet-400",
   cards: "text-amber-400",
-  planning: "text-yellow-400",
+  planning: "text-orange-400",
   reports: "text-cyan-400"
 };
 
