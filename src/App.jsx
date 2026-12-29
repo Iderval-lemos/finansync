@@ -86,7 +86,7 @@ function getThemeTokens(isDark) {
   return isDark
     ? {
         page: "bg-transparent text-[#EFE3CF]",
-        header: "bg-[#0F1412]/35 backdrop-blur-md border-[#EFE3CF]/10",
+        header: "bg-[#0F1412]/55 backdrop-blur-md border-[#EFE3CF]/10",
         card: "bg-[#151C19]/60 backdrop-blur-md border-[#EFE3CF]/12 shadow-lg shadow-black/20",
         surface: "bg-[#1B2420]/75 backdrop-blur-sm border-[#EFE3CF]/10",
         input: "bg-[#0F1412] border-[#EFE3CF]/15 text-[#EFE3CF] placeholder:text-[#EFE3CF]/35",
@@ -158,7 +158,7 @@ const FinancialMarketBackground = React.memo(function FinancialMarketBackground(
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(16,185,129,0.12),rgba(255,255,255,0))]" />
       
       {/* Gráficos de Projeção e Candles Financeiros */}
-      <svg className="absolute inset-0 w-full h-full opacity-[0.28]" xmlns="http://www.w3.org/2000/svg">
+      <svg className="absolute inset-0 w-full h-full opacity-[0.18]" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <pattern id="fin-grid-pattern" width="48" height="48" patternUnits="userSpaceOnUse">
             <path d="M 48 0 L 0 0 0 48" fill="none" stroke="currentColor" strokeWidth="0.8" className="text-emerald-500" />
