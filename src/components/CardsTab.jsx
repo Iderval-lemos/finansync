@@ -571,21 +571,34 @@ function CardsTabInner({
                       </button>
                     )}
                   </div>
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-sm font-extrabold">{safeFormat(data.total)}</span>
-                    {limit > 0 && (
-                      <span className={`text-[10px] font-semibold ${pct >= 90 ? "text-rose-400" : pct >= 70 ? "text-amber-400" : "text-emerald-400"}`}>
-                        {pct}% do limite
-                      </span>
-                    )}
+                  <div className="space-y-0.5">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-[10px] text-zinc-400">Fatura atual</span>
+                      {limit > 0 && (
+                        <span className={`text-[10px] font-semibold ${pct >= 100 ? "text-rose-400" : pct >= 80 ? "text-amber-400" : "text-emerald-400"}`}>
+                          {pct}% do limite
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-sm font-extrabold">{safeFormat(data.total)}</span>
+                      {limit > 0 && (
+                        <span className="text-[10px] text-zinc-400">Limite: {safeFormat(limit)}</span>
+                      )}
+                    </div>
                   </div>
                   {limit > 0 && (
                     <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
                       <div
-                        className={`h-full rounded-full transition-all ${pct >= 90 ? "bg-rose-500" : pct >= 70 ? "bg-amber-400" : "bg-emerald-500"}`}
+                        className={`h-full rounded-full transition-all ${pct >= 100 ? "bg-rose-500" : pct >= 80 ? "bg-amber-400" : "bg-emerald-500"}`}
                         style={{ width: `${pct}%` }}
                       />
                     </div>
+                  )}
+                  {limit > 0 && pct >= 100 && (
+                    <span className="block text-[10px] font-bold text-rose-400">
+                      ⚠️ Limite estourado!
+                    </span>
                   )}
                 </div>
               );
