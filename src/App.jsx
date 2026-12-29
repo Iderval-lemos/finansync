@@ -259,7 +259,6 @@ export default function App() {
   });
   const [settings, setSettings] = useState(() => ({
     theme: localStorage.getItem("finansync_theme") || "dark",
-    fontScale: localStorage.getItem("finansync_font_scale") || "md",
     usageMode: "individual",
     ownerName: "Meu Perfil",
     gender: "",
@@ -662,7 +661,6 @@ export default function App() {
         ownerName: profileDraft.ownerName.trim() || "Meu Perfil"
       };
       await saveUserProfileAndPrefs(session.user.id, workspace.id, cleaned, budgets);
-      try { await supabase.auth.updateUser({ data: { font_scale: cleaned.fontScale || "md" } }); } catch {}
       setSettings(cleaned);
       setProfileDraft(cleaned);
       setWorkspace((prev) => ({
@@ -1099,15 +1097,6 @@ export default function App() {
       try { localStorage.setItem("finansync_due_alert_days", val); } catch {}
     }
   }, [session?.user?.id, session?.user?.user_metadata?.due_alert_days]);
-
-  useEffect(() => {
-    const metaFs = session?.user?.user_metadata?.font_scale;
-    if (metaFs && ["sm","md","lg","xl"].includes(metaFs)) {
-      setSettings((prev) => (prev.fontScale === metaFs ? prev : { ...prev, fontScale: metaFs }));
-      setProfileDraft((prev) => ({ ...prev, fontScale: metaFs }));
-      try { localStorage.setItem("finansync_font_scale", metaFs); } catch {}
-    }
-  }, [session?.user?.id, session?.user?.user_metadata?.font_scale]);
 
   function checkAndNotifyUpcomingDueBills(force = false) {
     if (!session?.user?.id || !transactions || transactions.length === 0) return 0;
@@ -2895,11 +2884,6 @@ const unpaidPrevMonth = useMemo(() => {
   return (
     <div className={`relative min-h-screen pb-24 md:pb-10 transition-colors duration-200 selection:bg-emerald-500/30 ${t.page}`}>
       <FinancialMarketBackground />
-      
-      <style>{`
-        body[data-font="lg"] .truncate, body[data-font="xl"] .truncate { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
-        body[data-font="lg"] button, body[data-font="xl"] button { min-height: 42px; }
-      `}</style>
       <GlobalStyles isDark={isDark} />
       <FireworksOverlay trigger={fireworksKey} />
       {toast && (
@@ -4334,30 +4318,7 @@ const unpaidPrevMonth = useMemo(() => {
             </div>
 
             <div className="space-y-2">
-              
-            <div className="space-y-2">
-              <label className={`text-xs font-semibold uppercase tracking-wider ${t.muted}`}>Tamanho da Fonte</label>
-              <div className="grid grid-cols-4 gap-2">
-                {[
-                  { id: "sm", label: "Pequeno" },
-                  { id: "md", label: "Normal" },
-                  { id: "lg", label: "Grande" },
-                  { id: "xl", label: "Extra" }
-                ].map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setProfileDraft((p) => ({ ...p, fontScale: opt.id }))}
-                    className={`py-2.5 px-2 rounded-xl border text-[11px] font-semibold flex items-center justify-center ${profileDraft.fontScale === opt.id ? t.pillActive : t.pillInactive}`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-              <p className={`text-[11px] ${t.muted}`}>Ajusta o tamanho dos textos em todo o aplicativo (celular e computador).</p>
-            </div>
-
-            <label className={`text-xs font-semibold uppercase tracking-wider ${t.muted}`}>Aparência e Cores</label>
+              <label className={`text-xs font-semibold uppercase tracking-wider ${t.muted}`}>Aparência e Cores</label>
               <div className="grid grid-cols-3 gap-2">
                 {[{ id: "dark", label: "Escuro", icon: Moon }, { id: "light", label: "Claro", icon: Sun }, { id: "system", label: "Sistema", icon: Monitor }].map((opt) => {
                   const Icon = opt.icon;
