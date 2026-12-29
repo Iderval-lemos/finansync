@@ -2894,7 +2894,7 @@ const unpaidPrevMonth = useMemo(() => {
             <button
               onClick={() => setCalendarOpen(true)}
               aria-label="Calendário Financeiro"
-              className={`p-2.5 min-w-[42px] min-h-[42px] rounded-xl border transition active:scale-95 ${t.card}`}
+              className={`inline-flex items-center justify-center p-2.5 min-w-[42px] min-h-[42px] rounded-xl border transition active:scale-95 ${t.card}`}
             >
               <CalendarDays className="w-4 h-4" />
             </button>
@@ -2904,7 +2904,7 @@ const unpaidPrevMonth = useMemo(() => {
                   type="button"
                   onClick={() => setNotifDropdownOpen((p) => !p)}
                   title="Notificações da conta compartilhada"
-                  className={`relative p-2.5 min-w-[42px] min-h-[42px] rounded-xl border transition active:scale-95 ${t.card} cursor-pointer`}
+                  className={`relative inline-flex items-center justify-center p-2.5 min-w-[42px] min-h-[42px] rounded-xl border transition active:scale-95 ${t.card} cursor-pointer`}
                 >
                   <Bell size={16} />
                   {unreadNotifsCount > 0 && (
