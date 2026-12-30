@@ -4519,7 +4519,14 @@ const unpaidPrevMonth = useMemo(() => {
                   setQuickMode("tx");
                   setForm((prev) => ({ ...prev, kind: "income", status: prev.status === "Pago" ? "Recebido" : prev.status }));
                 }}
-                className={`py-2 px-1.5 rounded-xl border text-[11px] font-bold transition cursor-pointer ${quickMode === "tx" && form.kind === "income" ? "bg-emerald-500 text-[#0F1412] border-emerald-400 shadow-sm" : "fs-seg-idle"}`}
+                style={
+                  quickMode === "tx" && form.kind === "income"
+                    ? { backgroundColor: "#10B981", borderColor: "#34D399", color: "#0F1412" }
+                    : undefined
+                }
+                className={`py-2 px-1.5 rounded-xl text-[11px] transition cursor-pointer flex items-center justify-center ${
+                  quickMode === "tx" && form.kind === "income" ? "fs-tab-btn-income shadow-sm" : "fs-tab-btn-off"
+                }`}
               >
                 Ganho
               </button>
@@ -4529,7 +4536,14 @@ const unpaidPrevMonth = useMemo(() => {
                   setQuickMode("tx");
                   setForm((prev) => ({ ...prev, kind: "fixed", status: prev.status === "Recebido" ? "Pago" : prev.status }));
                 }}
-                className={`py-2 px-1.5 rounded-xl border text-[11px] font-bold transition cursor-pointer ${quickMode === "tx" && form.kind === "fixed" ? "bg-amber-400 text-[#0F1412] border-amber-300 shadow-sm" : "fs-seg-idle"}`}
+                style={
+                  quickMode === "tx" && form.kind === "fixed"
+                    ? { backgroundColor: "#F59E0B", borderColor: "#FBBF24", color: "#0F1412" }
+                    : undefined
+                }
+                className={`py-2 px-1.5 rounded-xl text-[11px] transition cursor-pointer flex items-center justify-center ${
+                  quickMode === "tx" && form.kind === "fixed" ? "fs-tab-btn-fixed shadow-sm" : "fs-tab-btn-off"
+                }`}
               >
                 Fixa
               </button>
@@ -4539,7 +4553,14 @@ const unpaidPrevMonth = useMemo(() => {
                   setQuickMode("tx");
                   setForm((prev) => ({ ...prev, kind: "variable", status: prev.status === "Recebido" ? "Pago" : prev.status }));
                 }}
-                className={`py-2 px-1.5 rounded-xl border text-[11px] font-bold transition cursor-pointer ${quickMode === "tx" && form.kind === "variable" ? "bg-rose-400 text-[#0F1412] border-rose-300 shadow-sm" : "fs-seg-idle"}`}
+                style={
+                  quickMode === "tx" && form.kind === "variable"
+                    ? { backgroundColor: "#F43F5E", borderColor: "#FB7185", color: "#0F1412" }
+                    : undefined
+                }
+                className={`py-2 px-1.5 rounded-xl text-[11px] transition cursor-pointer flex items-center justify-center ${
+                  quickMode === "tx" && form.kind === "variable" ? "fs-tab-btn-variable shadow-sm" : "fs-tab-btn-off"
+                }`}
               >
                 Variável
               </button>
@@ -4547,7 +4568,14 @@ const unpaidPrevMonth = useMemo(() => {
                 <button
                   type="button"
                   onClick={() => setQuickMode("card")}
-                  className={`py-2 px-1.5 rounded-xl border text-[11px] font-bold transition cursor-pointer ${quickMode === "card" ? "bg-emerald-500 text-[#0F1412] border-emerald-400 shadow-sm" : "fs-seg-idle"}`}
+                  style={
+                    quickMode === "card"
+                      ? { backgroundColor: "#10B981", borderColor: "#34D399", color: "#0F1412" }
+                      : undefined
+                  }
+                  className={`py-2 px-1.5 rounded-xl text-[11px] transition cursor-pointer flex items-center justify-center ${
+                    quickMode === "card" ? "fs-tab-btn-card shadow-sm" : "fs-tab-btn-off"
+                  }`}
                 >
                   Cartões
                 </button>
