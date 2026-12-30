@@ -97,7 +97,7 @@ export function NiceSelect({ value, onChange, options = [], placeholder = "Selec
 
   return (
     <div ref={ref} className="relative w-full">
-      <button
+      <button style={{ height: "38px", minHeight: "38px", maxHeight: "38px", paddingTop: 0, paddingBottom: 0, boxSizing: "border-box" }}
         type="button"
         onClick={() => setOpen((o) => !o)}
         className={`w-full border flex items-center justify-between gap-2 text-left transition ${
@@ -106,7 +106,7 @@ export function NiceSelect({ value, onChange, options = [], placeholder = "Selec
       >
         <span className="flex items-center gap-2 min-w-0 truncate">
           {selected?.card && <BankLogo name={selected.card} />}
-          {selected?.category && <CategoryIcon name={selected.category} />}
+          {selected?.category && <span className="inline-flex items-center justify-center shrink-0 scale-[0.82] -my-1 -ml-0.5"><CategoryIcon name={selected.category} /></span>}
           <span className="truncate">{selected ? selected.label : placeholder}</span>
         </span>
         <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${open ? "rotate-180 text-emerald-400" : t.muted}`} />
@@ -133,7 +133,7 @@ export function NiceSelect({ value, onChange, options = [], placeholder = "Selec
               >
                 <span className="flex items-center gap-2 min-w-0">
                   {opt.card && <BankLogo name={opt.card} />}
-                  {opt.category && <CategoryIcon name={opt.category} />}
+                  {opt.category && <span className="inline-flex items-center justify-center shrink-0 scale-[0.82] -my-1 -ml-0.5"><CategoryIcon name={opt.category} /></span>}
                   <span className="truncate">{opt.label}</span>
                 </span>
                 {isSel && <Check className={`w-3.5 h-3.5 shrink-0 ${t.emeraldText}`} />}
