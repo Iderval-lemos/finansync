@@ -4565,7 +4565,7 @@ const unpaidPrevMonth = useMemo(() => {
               >
                 Variável
               </button>
-              {!editingTx && (
+              {(true) && (
                 <button
                   type="button"
                   onClick={() => setQuickMode("card")}
@@ -4582,7 +4582,7 @@ const unpaidPrevMonth = useMemo(() => {
                 </button>
               )}
             </div>
-            {!editingTx && quickMode === "card" ? (
+            {quickMode === "card" ? (
               <QuickCardPurchaseFields
                 cardForm={cardForm}
                 setCardForm={setCardForm}
