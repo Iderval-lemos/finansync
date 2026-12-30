@@ -311,28 +311,46 @@ export function QuickTxModalBody({
         )}
       </div>
 
-      {/* 3. STATUS (1 toque) */}
+      {/* 3. STATUS (1 toque com amarelo garantido em Pendente) */}
       <div>
         <label className="text-[11px] font-semibold opacity-75 block mb-1.5">Status</label>
         <div className={`grid gap-1.5 ${statusChoices.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
           {statusChoices.map((st) => {
-            const active = form?.status === st;
-            const activeBg =
-              st === "Pago" || st === "Recebido"
-                ? "bg-emerald-500/20 border-emerald-400/60 text-emerald-300"
-                : st === "Atrasado"
-                ? "bg-rose-500/20 border-rose-400/60 text-rose-300"
-                : "bg-amber-500/20 border-amber-400/60 text-amber-300";
+            const curLower = String(form?.status || "").toLowerCase();
+            const targetLower = st.toLowerCase();
+            const active =
+              curLower === targetLower ||
+              (targetLower === "pendente" && (curLower === "pending" || curLower === "pendente")) ||
+              ((targetLower === "pago" || targetLower === "recebido") && (curLower === "paid" || curLower === "pago" || curLower === "recebido")) ||
+              (targetLower === "atrasado" && (curLower === "late" || curLower === "atrasado"));
+
+            const isPaid = st === "Pago" || st === "Recebido";
+            const isLate = st === "Atrasado";
+            const isPending = !isPaid && !isLate;
+
+            const activeStyle = isPaid
+              ? { backgroundColor: "rgba(16, 185, 129, 0.22)", borderColor: "rgba(52, 211, 153, 0.7)", color: "#6ee7b7" }
+              : isLate
+              ? { backgroundColor: "rgba(239, 68, 68, 0.22)", borderColor: "rgba(248, 113, 113, 0.7)", color: "#fca5a5" }
+              : { backgroundColor: "rgba(245, 158, 11, 0.28)", borderColor: "rgba(251, 191, 36, 0.85)", color: "#fcd34d" };
+
+            const statusClass = isPaid
+              ? "fs-status-paid text-emerald-300"
+              : isLate
+              ? "fs-status-late text-rose-300"
+              : "fs-status-pending text-amber-300 font-extrabold";
+
             return (
               <button
                 key={st}
                 type="button"
                 onClick={() => setForm((p) => ({ ...p, status: st }))}
+                style={active ? activeStyle : undefined}
                 className={`h-9 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                  active ? activeBg : "fs-chip"
+                  active ? statusClass : "fs-chip"
                 }`}
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-current" />
+                <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0" />
                 <span>{st}</span>
               </button>
             );
