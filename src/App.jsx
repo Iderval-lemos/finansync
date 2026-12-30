@@ -285,19 +285,7 @@ export default function App() {
   const [leavingWorkspace, setLeavingWorkspace] = useState(false);
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
 
-  useEffect(() => {
-    const anyModalOpen = Boolean(
-      quickModalOpen || settingsOpen || confirmClearOpen || pushHelpOpen || tutorialOpen ||
-      importOpen || calendarOpen || catLimitsOpen || deleteTarget || editingTx || historyTx ||
-      notifDropdownOpen || forgotOpen || leaveWorkspaceOpen || deleteAccountOpen
-    );
-    if (anyModalOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => { document.body.style.overflow = ""; };
-  }, [quickModalOpen, settingsOpen, confirmClearOpen, pushHelpOpen, tutorialOpen, importOpen, calendarOpen, catLimitsOpen, deleteTarget, editingTx, historyTx, notifDropdownOpen, forgotOpen, leaveWorkspaceOpen, deleteAccountOpen]);
+
 
   const [deleteAccountChecked, setDeleteAccountChecked] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
@@ -390,6 +378,21 @@ export default function App() {
   const [planForm, setPlanForm] = useState({
     kind: "goal", title: "", target: "", current: "", dueDate: `${now.getFullYear() + 1}-12-01`
   });
+
+  useEffect(() => {
+    const anyModalOpen = Boolean(
+      quickModalOpen || settingsOpen || confirmClearOpen || pushHelpOpen || tutorialOpen ||
+      importOpen || calendarOpen || catLimitsOpen || deleteTarget || editingTx || historyTx ||
+      notifDropdownOpen || forgotOpen || leaveWorkspaceOpen || deleteAccountOpen
+    );
+    if (anyModalOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => { document.body.style.overflow = ""; };
+  }, [quickModalOpen, settingsOpen, confirmClearOpen, pushHelpOpen, tutorialOpen, importOpen, calendarOpen, catLimitsOpen, deleteTarget, editingTx, historyTx, notifDropdownOpen, forgotOpen, leaveWorkspaceOpen, deleteAccountOpen]);
+
 
   const activeTheme = settingsOpen ? profileDraft.theme : settings.theme;
   const isDark = activeTheme === "dark" || (activeTheme === "system" && systemPrefersDark);
