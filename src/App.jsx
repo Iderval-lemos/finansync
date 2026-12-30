@@ -619,7 +619,7 @@ export default function App() {
           options: { emailRedirectTo: "https://iderval-lemos.github.io/finansync/", data: { full_name: authName.trim() || authEmail.split("@")[0] } }
         });
         if (error) throw error;
-        if (!data.session) setAuthError("Conta criada com sucesso! Verifique seu e-mail para ativar sua conta.");
+        if (!data.session) setAuthError("Conta criada com sucesso! ⚠️ Verifique seu e-mail (inclusive na caixa de Spam ou Lixo Eletrônico) para ativar e poder acessar o aplicativo.");
       } else {
         const { data: loginData, error } = await supabase.auth.signInWithPassword({ email: authEmail.trim(), password: authPassword });
         if (error) {
