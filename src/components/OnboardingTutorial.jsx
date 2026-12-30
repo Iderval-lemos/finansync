@@ -449,7 +449,42 @@ export function OnboardingTutorial({ open, onFinish, isDark = true, hasTransacti
           </div>
 
           {/* Botões Voltar / Pular / Próximo */}
-          <div className="flex items-center justify-between gap-2.5">
+          {isLast ? (
+            <div className="flex flex-col gap-2.5 w-full">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
+                <button
+                  type="button"
+                  onClick={() => {
+                  if (isLast) onFinish?.();
+                  else setStepIdx((i) => Math.min(STEPS.length - 1, i + 1));
+                }}
+                  className="w-full h-11 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition cursor-pointer shadow-lg shadow-emerald-500/20"
+                >
+                  <span>Começar a usar!</span>
+                  <Rocket size={15} className="shrink-0" />
+                </button>
+                <button
+                  type="button"
+                  onClick={onStartFirstTx}
+                  className="w-full h-11 px-3 rounded-xl border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition cursor-pointer"
+                >
+                  <Sparkles size={15} className="shrink-0" />
+                  <span>Criar meu primeiro lançamento agora</span>
+                </button>
+              </div>
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setStepIdx((i) => Math.max(0, i - 1))}
+                  className="h-9 px-5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+                >
+                  <ArrowLeft size={14} className="shrink-0" />
+                  <span>Voltar</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-2.5">
             <button
               type="button"
               disabled={isFirst}
@@ -485,6 +520,7 @@ export function OnboardingTutorial({ open, onFinish, isDark = true, hasTransacti
               </button>
             )}
           </div>
+          )}
         </div>
       </div>
     </div>
