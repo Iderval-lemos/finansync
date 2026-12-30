@@ -423,7 +423,7 @@ export function QuickTxModalBody({
                 type="number"
                 min="1"
                 max="360"
-                value={form?.repeatMonths === "" ? "" : repeatMonths}
+                value={form?.repeatMonths ?? 1}
                 onChange={(e) =>
                   setForm((p) => ({
                     ...p,
@@ -544,7 +544,7 @@ export function QuickTxModalBody({
                 onClick={() => setForm((p) => ({ ...p, visibility: "private" }))}
                 className={`h-9 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
                   form?.visibility === "private"
-                    ? "bg-zinc-500/25 border-zinc-400/50 text-zinc-200"
+                    ? "bg-emerald-500/20 border-emerald-400/60 text-emerald-300"
                     : "fs-chip"
                 }`}
               >
