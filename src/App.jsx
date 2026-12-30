@@ -326,6 +326,21 @@ export default function App() {
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [highlightTxId, setHighlightTxId] = useState(null);
 
+  useEffect(() => {
+    const anyModalOpen = Boolean(
+      quickModalOpen || settingsOpen || confirmClearOpen || pushHelpOpen || tutorialOpen ||
+      importOpen || calendarOpen || catLimitsOpen || deleteTarget || editingTx || historyTx ||
+      notifDropdownOpen || forgotOpen || leaveWorkspaceOpen || deleteAccountOpen
+    );
+    if (anyModalOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => { document.body.style.overflow = ""; };
+  }, [quickModalOpen, settingsOpen, confirmClearOpen, pushHelpOpen, tutorialOpen, importOpen, calendarOpen, catLimitsOpen, deleteTarget, editingTx, historyTx, notifDropdownOpen, forgotOpen, leaveWorkspaceOpen, deleteAccountOpen]);
+
+
   const [quickModalOpen, setQuickModalOpen] = useState(false);
   const [quickMode, setQuickMode] = useState("tx");
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -2886,6 +2901,17 @@ const unpaidPrevMonth = useMemo(() => {
   return (
     <div className={`relative min-h-screen pb-24 md:pb-10 transition-colors duration-200 selection:bg-emerald-500/30 ${t.page}`}>
       <FinancialMarketBackground />
+      
+      <style>{`
+        /* Evita rolagem em cadeia (scroll chaining) em containers internos */
+        .overflow-auto, .overflow-y-auto, .overflow-x-auto, [class*="overflow-y-auto"], [class*="overflow-x-auto"] {
+          overscroll-behavior: contain;
+        }
+        /* Backdrop de modais não deixa o gesto vazar para a página */
+        .fixed.inset-0.backdrop-blur-sm, .fixed.inset-0.backdrop-blur-md {
+          touch-action: none;
+        }
+      `}</style>
       <GlobalStyles isDark={isDark} />
       <FireworksOverlay trigger={fireworksKey} />
       {toast && (
