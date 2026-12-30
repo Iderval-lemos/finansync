@@ -2111,6 +2111,7 @@ export default function App() {
         const isOrig = orig.id === editingTx.id;
         updatedMap[orig.id] = {
 ...orig,
+          kind: isOrig ? form.kind : orig.kind,
           description: form.description.trim(),
           amount: numericAmount,
           category: form.category,
