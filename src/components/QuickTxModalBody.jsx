@@ -229,10 +229,12 @@ export function QuickTxModalBody({
     : repeatMonths > 1 && numAmount > 0
     ? `Salvar ${repeatMonths}x de ${fmt(numAmount)}`
     : numAmount > 0
-    ? `Salvar ${isIncome ? "Ganho" : "Despesa"} • ${fmt(numAmount)}`
+    ? `Salvar ${isIncome ? "Ganho" : isFixed ? "Despesa Fixa" : "Despesa Variável"} • ${fmt(numAmount)}`
     : isIncome
     ? "Adicionar Ganho"
-    : "Adicionar Lançamento";
+    : isFixed
+    ? "Adicionar Despesa Fixa"
+    : "Adicionar Despesa Variável";
 
   return (
     <div className="space-y-4">
