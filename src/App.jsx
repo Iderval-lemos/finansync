@@ -1,3 +1,4 @@
+import { QuickTxModalBody } from "./components/QuickTxModalBody";
 import { QuickCardPurchaseFields } from "./components/QuickCardPurchaseFields";
 import { App as CapApp } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
@@ -4511,14 +4512,14 @@ const unpaidPrevMonth = useMemo(() => {
               <button type="button" onClick={() => { setQuickModalOpen(false); setQuickMode("tx"); }} className={t.muted}><X className="w-5 h-5" /></button>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="fs-seg-wrap p-1 rounded-2xl border grid grid-cols-4 gap-1">
               <button
                 type="button"
                 onClick={() => {
                   setQuickMode("tx");
-                  setForm((prev) => ({ ...prev, kind: "income" }));
+                  setForm((prev) => ({ ...prev, kind: "income", status: prev.status === "Pago" ? "Recebido" : prev.status }));
                 }}
-                className={`py-2 px-2 rounded-xl border text-xs font-bold transition cursor-pointer ${quickMode === "tx" && form.kind === "income" ? "bg-emerald-500 text-[#0F1412] border-emerald-400" : (t.pillInactive || "")}`}
+                className={`py-2 px-1.5 rounded-xl border text-[11px] font-bold transition cursor-pointer ${quickMode === "tx" && form.kind === "income" ? "bg-emerald-500 text-[#0F1412] border-emerald-400 shadow-sm" : "fs-seg-idle"}`}
               >
                 Ganho
               </button>
@@ -4526,27 +4527,27 @@ const unpaidPrevMonth = useMemo(() => {
                 type="button"
                 onClick={() => {
                   setQuickMode("tx");
-                  setForm((prev) => ({ ...prev, kind: "fixed" }));
+                  setForm((prev) => ({ ...prev, kind: "fixed", status: prev.status === "Recebido" ? "Pago" : prev.status }));
                 }}
-                className={`py-2 px-2 rounded-xl border text-xs font-bold transition cursor-pointer ${quickMode === "tx" && form.kind === "fixed" ? "bg-emerald-500 text-[#0F1412] border-emerald-400" : (t.pillInactive || "")}`}
+                className={`py-2 px-1.5 rounded-xl border text-[11px] font-bold transition cursor-pointer ${quickMode === "tx" && form.kind === "fixed" ? "bg-amber-400 text-[#0F1412] border-amber-300 shadow-sm" : "fs-seg-idle"}`}
               >
-                Desp. Fixa
+                Fixa
               </button>
               <button
                 type="button"
                 onClick={() => {
                   setQuickMode("tx");
-                  setForm((prev) => ({ ...prev, kind: "variable" }));
+                  setForm((prev) => ({ ...prev, kind: "variable", status: prev.status === "Recebido" ? "Pago" : prev.status }));
                 }}
-                className={`py-2 px-2 rounded-xl border text-xs font-bold transition cursor-pointer ${quickMode === "tx" && form.kind === "variable" ? "bg-emerald-500 text-[#0F1412] border-emerald-400" : (t.pillInactive || "")}`}
+                className={`py-2 px-1.5 rounded-xl border text-[11px] font-bold transition cursor-pointer ${quickMode === "tx" && form.kind === "variable" ? "bg-rose-400 text-[#0F1412] border-rose-300 shadow-sm" : "fs-seg-idle"}`}
               >
-                Desp. Variável
+                Variável
               </button>
               {!editingTx && (
                 <button
                   type="button"
                   onClick={() => setQuickMode("card")}
-                  className={`py-2 px-2 rounded-xl border text-xs font-bold transition cursor-pointer ${quickMode === "card" ? "bg-emerald-500 text-[#0F1412] border-emerald-400" : (t.pillInactive || "")}`}
+                  className={`py-2 px-1.5 rounded-xl border text-[11px] font-bold transition cursor-pointer ${quickMode === "card" ? "bg-emerald-500 text-[#0F1412] border-emerald-400 shadow-sm" : "fs-seg-idle"}`}
                 >
                   Cartões
                 </button>
@@ -4565,96 +4566,19 @@ const unpaidPrevMonth = useMemo(() => {
                 formatMoney={formatMoney}
               />
             ) : (
-              <>
-                
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="sm:col-span-2">
-                <label className={`text-[11px] ${t.muted}`}>Descrição</label>
-                <input type="text" placeholder="Ex.: Salário, Aluguel, Mercado..." value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`} required />
-              </div>
-
-              <div>
-                <label className={`text-[11px] ${t.muted}`}>Valor (R$)</label>
-                <input type="number" step="0.01" placeholder="0,00" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs tabular-nums ${t.input}`} required />
-              </div>
-
-              <div>
-                <label className={`text-[11px] ${t.muted}`}>Status</label>
-                <div className="mt-1"><NiceSelect label="Status" value={form.status} onChange={(v) => setForm({ ...form, status: v })} options={form.kind === "income" ? ["Recebido", "Previsto"] : ["Pago", "Pendente", "Atrasado"]} isDark={isDark} t={t} /></div>
-              </div>
-
-              {/* Mês Inicial e Ano */}
-              <div>
-                <label className={`text-[11px] ${t.muted}`}>{editingTx ? "Mês" : "Mês Inicial"}</label>
-                <div className="mt-1"><NiceSelect label={editingTx ? "Mês" : "Mês Inicial"} value={form.startMonth} onChange={(v) => setForm({ ...form, startMonth: Number(v) })} options={MONTHS.map((m, idx) => ({ value: idx, label: m }))} isDark={isDark} t={t} /></div>
-              </div>
-
-              <div>
-                <label className={`text-[11px] ${t.muted}`}>Ano</label>
-                <div className="mt-1"><YearPicker dropUp value={form.startYear} onChange={(v) => setForm({ ...form, startYear: Number(v) })} isDark={isDark} t={t} /></div>
-              </div>
-
-              {/* Quantidade de meses para repetir */}
-              {editingTx && findSeriesMatches(editingTx).length > 1 && (
-                <label className={`sm:col-span-2 flex items-center gap-2 p-2.5 rounded-xl border text-xs cursor-pointer ${t.surface}`}>
-                  <input type="checkbox" checked={applyEditToSeries} onChange={(e) => setApplyEditToSeries(e.target.checked)} className="accent-emerald-500" />
-                  <span>Aplicar alteração também nos próximos meses ({findSeriesMatches(editingTx).length} lançamentos)</span>
-                </label>
-              )}
-              {editingTx && findSeriesMatches(editingTx).length > 1 && (
-                <label className={`sm:col-span-2 flex items-center gap-2 p-2.5 rounded-xl border text-xs cursor-pointer ${t.surface}`}>
-                  <input type="checkbox" checked={applyEditToSeries} onChange={(e) => setApplyEditToSeries(e.target.checked)} className="accent-emerald-500" />
-                  <span>Aplicar alteração também nos próximos meses ({findSeriesMatches(editingTx).length} lançamentos)</span>
-                </label>
-              )}
-              {!editingTx && (
-                <div className="sm:col-span-2 p-3 rounded-xl border space-y-2 ${t.surface}">
-                  <div className="flex items-center justify-between gap-2">
-                    <label className={`text-[11px] font-medium ${t.muted}`}>Repetir por quantos meses?</label>
-                    <input
-                      type="number"
-                      min="1"
-                      max="60"
-                      value={form.repeatMonths}
-                      onChange={(e) => setForm({ ...form, repeatMonths: Math.max(1, Math.min(60, Number(e.target.value) || 1)) })}
-                      className={`w-20 border rounded-lg px-2 py-1 text-xs text-center tabular-nums ${t.input}`}
-                    />
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {[1, 3, 6, 12, 24].map((q) => (
-                      <button
-                        key={q}
-                        type="button"
-                        onClick={() => setForm({ ...form, repeatMonths: q })}
-                        className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium ${Number(form.repeatMonths) === q ? t.pillActive : t.pillInactive}`}
-                      >
-                        {q === 1 ? "Só este mês" : `${q} meses`}
-                      </button>
-                    ))}
-                  </div>
-                  {Number(form.repeatMonths) > 1 && (
-                    <p className={`text-[10px] ${t.emeraldText}`}>
-                      Será lançado automaticamente nos próximos {form.repeatMonths} meses (os próximos meses entram como {form.kind === "income" ? "Previsto" : "Pendente"}).
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {form.kind !== "income" && (
-                <div><label className={`text-[11px] ${t.muted}`}>Categoria</label><div className="mt-1"><NiceSelect label="Categoria" value={form.category} onChange={(v) => setForm({ ...form, category: v })} options={CATEGORIES.map((x) => ({ value: x, label: x, category: x }))} isDark={isDark} t={t} /></div></div>
-              )}
-              {(form.kind === "fixed" || form.kind === "variable") && (<div><label className={`text-[11px] ${t.muted}`}>Pagamento</label><div className="mt-1"><NiceSelect dropUp label="Pagamento" value={form.paymentMethod} onChange={(v) => setForm({ ...form, paymentMethod: v })} options={["Pix", "Débito", "Crédito", "Crédito Parcelado", ...CREDIT_CARDS.map((c) => ({ value: `Cartão: ${c.name}`, label: c.name, card: c.name }))]} isDark={isDark} t={t} /></div></div>
-              )}
-              {(form.kind === "fixed" || form.kind === "variable") && (<div><label className={`text-[11px] ${t.muted}`}>Dia Vencimento</label><input type="number" min="1" max="31" value={form.dueDay} onChange={(e) => setForm({ ...form, dueDay: e.target.value })} className={`w-full mt-1 border rounded-xl px-3 py-2 text-xs ${t.input}`} /></div>
-              )}
-              {isSharedMode && (
-                <div><label className={`text-[11px] ${t.muted}`}>Visibilidade</label><div className="mt-1"><NiceSelect dropUp label="Visibilidade" value={form.visibility} onChange={(v) => setForm({ ...form, visibility: v })} options={[{ value: "shared", label: "Compartilhado (Casal)" }, { value: "private", label: "Privado" }]} isDark={isDark} t={t} /></div></div>
-              )}
-            </div>
-            <button type="submit" className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-bold text-xs">{editingTx ? "Salvar Alterações" : "Adicionar Lançamento"}</button>
-          
-              </>
+              <QuickTxModalBody
+                form={form}
+                setForm={setForm}
+                editingTx={editingTx}
+                applyEditToSeries={applyEditToSeries}
+                setApplyEditToSeries={setApplyEditToSeries}
+                seriesCount={editingTx ? findSeriesMatches(editingTx).length : 0}
+                categories={CATEGORIES}
+                availableYears={availableYears}
+                isSharedMode={isSharedMode}
+                isDark={isDark}
+                formatMoney={formatMoney}
+              />
             )}
           </form>
         </div>
