@@ -284,6 +284,21 @@ export default function App() {
   const [respondingJoin, setRespondingJoin] = useState(false);
   const [leavingWorkspace, setLeavingWorkspace] = useState(false);
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
+
+  useEffect(() => {
+    const anyModalOpen = Boolean(
+      quickModalOpen || settingsOpen || confirmClearOpen || pushHelpOpen || tutorialOpen ||
+      importOpen || calendarOpen || catLimitsOpen || deleteTarget || editingTx || historyTx ||
+      notifDropdownOpen || forgotOpen || leaveWorkspaceOpen || deleteAccountOpen
+    );
+    if (anyModalOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => { document.body.style.overflow = ""; };
+  }, [quickModalOpen, settingsOpen, confirmClearOpen, pushHelpOpen, tutorialOpen, importOpen, calendarOpen, catLimitsOpen, deleteTarget, editingTx, historyTx, notifDropdownOpen, forgotOpen, leaveWorkspaceOpen, deleteAccountOpen]);
+
   const [deleteAccountChecked, setDeleteAccountChecked] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const monthsStripRef = useRef(null);
@@ -326,19 +341,7 @@ export default function App() {
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [highlightTxId, setHighlightTxId] = useState(null);
 
-  useEffect(() => {
-    const anyModalOpen = Boolean(
-      quickModalOpen || settingsOpen || confirmClearOpen || pushHelpOpen || tutorialOpen ||
-      importOpen || calendarOpen || catLimitsOpen || deleteTarget || editingTx || historyTx ||
-      notifDropdownOpen || forgotOpen || leaveWorkspaceOpen || deleteAccountOpen
-    );
-    if (anyModalOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => { document.body.style.overflow = ""; };
-  }, [quickModalOpen, settingsOpen, confirmClearOpen, pushHelpOpen, tutorialOpen, importOpen, calendarOpen, catLimitsOpen, deleteTarget, editingTx, historyTx, notifDropdownOpen, forgotOpen, leaveWorkspaceOpen, deleteAccountOpen]);
+
 
 
   const [quickModalOpen, setQuickModalOpen] = useState(false);
