@@ -4222,8 +4222,8 @@ const unpaidPrevMonth = useMemo(() => {
 
       {/* Modal de Configurações */}
       {settingsOpen && (
-        <div className="no-print fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <form onSubmit={handleSaveSettings} className={`w-full sm:max-w-lg border rounded-t-3xl sm:rounded-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto ${t.card}`}>
+        <div className="no-print fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-stretch sm:items-center justify-center p-0 sm:p-4">
+          <form onSubmit={handleSaveSettings} className={`w-full h-[100dvh] max-h-[100dvh] rounded-none border-0 p-4 space-y-4 overflow-y-auto overflow-x-hidden sm:h-auto sm:max-h-[88vh] sm:max-w-3xl lg:max-w-4xl sm:rounded-2xl sm:border sm:p-6 ${t.card}`}>
             <div className="overflow-x-hidden flex items-center justify-between">
               <div className="flex items-center gap-2"><Settings className={`w-4 h-4 ${t.emeraldText}`} /><h3 className="text-sm font-bold">Configurações</h3></div>
               <button type="button" onClick={() => setSettingsOpen(false)} className={t.muted}><X className="w-5 h-5" /></button>
