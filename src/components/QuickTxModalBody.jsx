@@ -211,9 +211,22 @@ export function QuickTxModalBody({
       : [startYear - 1, startYear, startYear + 1, startYear + 2];
   }, [availableYears, startYear]);
 
+  // Status choices para cada tipo
   const statusChoices = isIncome
     ? ["Recebido", "Pendente"]
     : ["Pago", "Pendente", "Atrasado"];
+
+  // Se o formulário não tiver status ou for vazio, define um padrão
+  const currentStatusClean = String(form?.status || "").trim().toLowerCase();
+  
+  function isStatusSelected(st) {
+    const target = st.toLowerCase();
+    if (currentStatusClean === target) return true;
+    if (target === "pendente" && (currentStatusClean === "pending" || currentStatusClean === "pendente")) return true;
+    if ((target === "pago" || target === "recebido") && (currentStatusClean === "paid" || currentStatusClean === "pago" || currentStatusClean === "recebido")) return true;
+    if (target === "atrasado" && (currentStatusClean === "late" || currentStatusClean === "atrasado")) return true;
+    return false;
+  }
 
   const currentPay = String(form?.paymentMethod || "Pix");
   const paymentList = PAYMENT_OPTIONS.includes(currentPay)
@@ -238,7 +251,7 @@ export function QuickTxModalBody({
 
   return (
     <div className="space-y-4">
-      {/* 1. HERO VALOR (Protagonista) */}
+      {/* 1. HERO VALOR */}
       <div
         className={`rounded-2xl border px-4 py-3.5 text-center space-y-1 transition ${
           isDark ? "bg-white/[0.025] border-white/10" : "bg-zinc-50 border-zinc-200"
@@ -267,7 +280,7 @@ export function QuickTxModalBody({
         </div>
       </div>
 
-      {/* 2. DESCRIÇÃO + SUGESTÕES RÁPIDAS */}
+      {/* 2. DESCRIÇÃO + SUGESTÕES */}
       <div className="space-y-2">
         <div>
           <label className="text-[11px] font-semibold opacity-75 block mb-1">Descrição</label>
@@ -311,46 +324,43 @@ export function QuickTxModalBody({
         )}
       </div>
 
-      {/* 3. STATUS (1 toque com amarelo garantido em Pendente) */}
+      {/* 3. STATUS (com cores garantidas: Verde, Amarelo e Vermelho) */}
       <div>
         <label className="text-[11px] font-semibold opacity-75 block mb-1.5">Status</label>
         <div className={`grid gap-1.5 ${statusChoices.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
           {statusChoices.map((st) => {
-            const curLower = String(form?.status || "").toLowerCase();
-            const targetLower = st.toLowerCase();
-            const active =
-              curLower === targetLower ||
-              (targetLower === "pendente" && (curLower === "pending" || curLower === "pendente")) ||
-              ((targetLower === "pago" || targetLower === "recebido") && (curLower === "paid" || curLower === "pago" || curLower === "recebido")) ||
-              (targetLower === "atrasado" && (curLower === "late" || curLower === "atrasado"));
-
+            const active = isStatusSelected(st);
             const isPaid = st === "Pago" || st === "Recebido";
             const isLate = st === "Atrasado";
             const isPending = !isPaid && !isLate;
 
-            const activeStyle = isPaid
-              ? { backgroundColor: "rgba(16, 185, 129, 0.22)", borderColor: "rgba(52, 211, 153, 0.7)", color: "#6ee7b7" }
-              : isLate
-              ? { backgroundColor: "rgba(239, 68, 68, 0.22)", borderColor: "rgba(248, 113, 113, 0.7)", color: "#fca5a5" }
-              : { backgroundColor: "rgba(245, 158, 11, 0.28)", borderColor: "rgba(251, 191, 36, 0.85)", color: "#fcd34d" };
+            let statusClass = "fs-btn-status-off";
+            let dotColor = "#9CA3AF";
 
-            const statusClass = isPaid
-              ? "fs-status-paid text-emerald-300"
-              : isLate
-              ? "fs-status-late text-rose-300"
-              : "fs-status-pending text-amber-300 font-extrabold";
+            if (active) {
+              if (isPaid) {
+                statusClass = "fs-btn-status-paid";
+                dotColor = "#34D399";
+              } else if (isPending) {
+                statusClass = "fs-btn-status-pending";
+                dotColor = "#FBBF24";
+              } else if (isLate) {
+                statusClass = "fs-btn-status-late";
+                dotColor = "#FB7185";
+              }
+            }
 
             return (
               <button
                 key={st}
                 type="button"
                 onClick={() => setForm((p) => ({ ...p, status: st }))}
-                style={active ? activeStyle : undefined}
-                className={`h-9 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                  active ? statusClass : "fs-chip"
-                }`}
+                className={`h-9 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${statusClass}`}
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0" />
+                <span
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{ backgroundColor: dotColor }}
+                />
                 <span>{st}</span>
               </button>
             );
@@ -401,8 +411,8 @@ export function QuickTxModalBody({
           </div>
         </div>
 
-        {/* Repetir por quantos meses (apenas novo lançamento) */}
-        {!editingTx && (
+        {/* Repetir por quantos meses (Fixa e Variável) */}
+        {!editingTx && !isIncome && (
           <div className="pt-2 border-t border-white/10 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-semibold opacity-80 flex items-center gap-1.5">
@@ -451,7 +461,7 @@ export function QuickTxModalBody({
           </div>
         )}
 
-        {/* Editar série (somente quando editando item recorrente) */}
+        {/* Editar série */}
         {editingTx && seriesCount > 1 && (
           <label className="flex items-center gap-2 p-2.5 rounded-xl border border-white/10 bg-white/[0.03] text-[11px] cursor-pointer">
             <input
@@ -546,7 +556,7 @@ export function QuickTxModalBody({
         )}
       </div>
 
-      {/* 6. BOTÃO PRINCIPAL FIXO NO RODAPÉ DO MODAL */}
+      {/* 6. BOTÃO PRINCIPAL FIXO NO RODAPÉ */}
       <div className="sticky -bottom-5 -mx-5 px-5 pt-3 pb-4 border-t border-white/10" style={{ backgroundColor: isDark ? "#121916" : "#ffffff" }}>
         <button
           type="submit"
