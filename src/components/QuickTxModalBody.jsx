@@ -422,8 +422,8 @@ export function QuickTxModalBody({
               <input
                 type="number"
                 min="1"
-                max="60"
-                value={repeatMonths}
+                max="360"
+                value={form?.repeatMonths === "" ? "" : repeatMonths}
                 onChange={(e) =>
                   setForm((p) => ({
                     ...p,
