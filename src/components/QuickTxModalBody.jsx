@@ -427,7 +427,7 @@ export function QuickTxModalBody({
                 onChange={(e) =>
                   setForm((p) => ({
                     ...p,
-                    repeatMonths: Math.max(1, Math.min(60, Number(e.target.value) || 1))
+                    repeatMonths: e.target.value === "" ? "" : Math.max(1, Math.min(60, Number(e.target.value) || 1))
                   }))
                 }
                 className="fs-soft-field w-14 h-7 rounded-lg border text-center text-xs font-bold focus:outline-none"
