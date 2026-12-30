@@ -181,7 +181,7 @@ export function QuickTxModalBody({
 
   const startMonth = Math.max(0, Math.min(11, Number(form?.startMonth ?? new Date().getMonth())));
   const startYear = Number(form?.startYear || new Date().getFullYear());
-  const repeatMonths = Math.max(1, Math.min(60, Number(form?.repeatMonths) || 1));
+  const repeatMonths = Math.max(1, Math.min(360, Number(form?.repeatMonths) || 1));
   const numAmount = Math.abs(parseFloat(String(form?.amount || "0").replace(",", ".")) || 0);
 
   function fmt(v) {
@@ -427,7 +427,7 @@ export function QuickTxModalBody({
                 onChange={(e) =>
                   setForm((p) => ({
                     ...p,
-                    repeatMonths: e.target.value === "" ? "" : Math.max(1, Math.min(60, Number(e.target.value) || 1))
+                    repeatMonths: e.target.value === "" ? "" : Math.max(1, Math.min(360, Number(e.target.value) || 1))
                   }))
                 }
                 className="fs-soft-field w-14 h-7 rounded-lg border text-center text-xs font-bold focus:outline-none"

@@ -2137,7 +2137,7 @@ export default function App() {
         showToast("Salvo offline. Sincronizará ao reconectar.");
       }
     } else {
-      const count = form.repeatForever ? 24 : Math.max(1, Math.min(60, Number(form.repeatMonths) || 1));
+      const count = form.repeatForever ? 24 : Math.max(1, Math.min(360, Number(form.repeatMonths) || 1));
       const baseMonth = Number(form.startMonth);
       const baseYear = Number(form.startYear);
       const createdList = [];
