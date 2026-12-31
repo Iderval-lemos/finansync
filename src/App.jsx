@@ -4031,7 +4031,7 @@ const unpaidPrevMonth = useMemo(() => {
                           {categoryBreakdown.map((entry, idx) => <Cell key={idx} fill={entry.color || CHART_COLORS[idx % CHART_COLORS.length]} />)}
                         </Pie>
                         <Tooltip contentStyle={{ backgroundColor: isDark ? "#121916" : "#ffffff", borderColor: isDark ? "#2A3832" : "#e4e4e7", borderRadius: "12px", color: isDark ? "#EAE6DC" : "#18181b", fontSize: "12px" }} itemStyle={{ color: isDark ? "#EAE6DC" : "#18181b", fontSize: "12px" }} labelStyle={{ color: isDark ? "#EAE6DC" : "#18181b", fontSize: "11px" }} formatter={(v, name) => [formatMoney(v), name]} />
-                        <Legend wrapperStyle={{ fontSize: "11px" }} />
+                        <Legend wrapperStyle={{ fontSize: "13px", paddingTop: "8px" }} iconSize={14} iconType="circle" formatter={(value) => <span style={{ fontSize: "13px", fontWeight: 600 }}>{value}</span>} />
                       </PieChart>
                     </ResponsiveContainer>
                   </div>
