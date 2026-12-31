@@ -504,6 +504,16 @@ export default function App() {
         if (data.budgets && typeof data.budgets === "object") {
           Object.entries(data.budgets).forEach(([k, v]) => { merged[k] = v; });
         }
+        // Limpa chaves antigas (sem emoji) que possam ter vindo da nuvem, mantendo só as oficiais
+        const validKeys = new Set([
+          "🏠 Moradia","🛒 Mercado","🚌 Transporte","🍽️ Restaurante","❤️ Saúde","🎮 Lazer",
+          "🛍️ Compras","🎓 Educação","💵 Renda","💰 Renda Extra","🐾 Pets","📺 Assinaturas",
+          "🏋️ Academia / Esportes","📄 Impostos e Taxas","🛡️ Seguros","👕 Vestuário",
+          "🎁 Presentes e Doações","🔧 Manutenção e Reparos","✈️ Viagens","💅 Beleza e Cuidados","🏷️ Outros"
+        ]);
+        Object.keys(merged).forEach((k) => {
+          if (!validKeys.has(k)) delete merged[k];
+        });
         return merged;
       });
       setTransactions(data.transactions);
@@ -518,7 +528,17 @@ export default function App() {
           setSettings(parsed.settings);
           setProfileDraft(parsed.settings);
         }
-        if (parsed.budgets) setBudgets((prev) => ({ ...prev, ...parsed.budgets }));
+        if (parsed.budgets) setBudgets((prev) => {
+          const merged = { ...prev, ...parsed.budgets };
+          const validKeys = new Set([
+            "🏠 Moradia","🛒 Mercado","🚌 Transporte","🍽️ Restaurante","❤️ Saúde","🎮 Lazer",
+            "🛍️ Compras","🎓 Educação","💵 Renda","💰 Renda Extra","🐾 Pets","📺 Assinaturas",
+            "🏋️ Academia / Esportes","📄 Impostos e Taxas","🛡️ Seguros","👕 Vestuário",
+            "🎁 Presentes e Doações","🔧 Manutenção e Reparos","✈️ Viagens","💅 Beleza e Cuidados","🏷️ Outros"
+          ]);
+          Object.keys(merged).forEach((k) => { if (!validKeys.has(k)) delete merged[k]; });
+          return merged;
+        });
         setTransactions(parsed.transactions || []);
         setPlanning(parsed.planning || []);
         setClosures(parsed.closures || []);
