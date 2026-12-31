@@ -256,7 +256,27 @@ export default function App() {
   const [closures, setClosures] = useState([]);
   const [activities, setActivities] = useState([]);
   const [budgets, setBudgets] = useState({
-    Mercado: 1800, Restaurante: 700, Transporte: 650, Lazer: 500, Compras: 600, Saúde: 450, Outros: 400
+    "🏠 Moradia": 1800,
+    "🛒 Mercado": 1800,
+    "🚌 Transporte": 650,
+    "🍽️ Restaurante": 700,
+    "❤️ Saúde": 450,
+    "🎮 Lazer": 500,
+    "🛍️ Compras": 600,
+    "🎓 Educação": 0,
+    "💵 Renda": 0,
+    "💰 Renda Extra": 0,
+    "🐾 Pets": 0,
+    "📺 Assinaturas": 0,
+    "🏋️ Academia / Esportes": 0,
+    "📄 Impostos e Taxas": 0,
+    "🛡️ Seguros": 0,
+    "👕 Vestuário": 0,
+    "🎁 Presentes e Doações": 0,
+    "🔧 Manutenção e Reparos": 0,
+    "✈️ Viagens": 0,
+    "💅 Beleza e Cuidados": 0,
+    "🏷️ Outros": 400
   });
   const [settings, setSettings] = useState(() => ({
     theme: localStorage.getItem("finansync_theme") || "dark",

@@ -72,7 +72,9 @@ function safeStr(val, fallback = "") {
 }
 
 function CatBadge({ name }) {
-  const clean = safeStr(name, "Outros");
+  const raw = safeStr(name, "Outros");
+  // Remove emojis do início para comparar com o mapa
+  const clean = raw.replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "").trim();
   const st = CATEGORY_STYLES[clean.toLowerCase()] || CATEGORY_STYLES.outros;
   const Icon = st.icon || Tag;
   return (
