@@ -58,9 +58,11 @@ function computePctDelta(current, previous) {
 }
 
 function summarizeMonth(list) {
+  const isCard = (t) => (t.paymentMethod || "").startsWith("Cartão:") || (t.paymentMethod || "").includes("Cartão");
   const incomes = list.filter((t) => t.kind === "income");
   const fixed = list.filter((t) => t.kind === "fixed");
-  const variable = list.filter((t) => t.kind === "variable");
+  const variable = list.filter((t) => t.kind === "variable" && !isCard(t));
+  const cards = list.filter((t) => t.kind !== "income" && isCard(t));
 
   const incomePlanned = incomes.reduce((a, t) => a + Number(t.amount || 0), 0);
   const incomeRealized = incomes.filter((t) => t.status === "Recebido").reduce((a, t) => a + Number(t.amount || 0), 0);
@@ -76,6 +78,8 @@ function summarizeMonth(list) {
     fixedRealized,
     variablePlanned,
     variableRealized,
+    cardsPlanned: cards.reduce((a, t) => a + Number(t.amount || 0), 0),
+    cardsRealized: cards.filter((t) => t.status === "Pago").reduce((a, t) => a + Number(t.amount || 0), 0),
     totalExpensesPlanned: fixedPlanned + variablePlanned,
     totalExpensesRealized: fixedRealized + variableRealized,
     balanceRealized: incomeRealized - (fixedRealized + variableRealized),
@@ -2064,7 +2068,10 @@ export default function App() {
 
   const filteredTransactions = useMemo(() => {
     return monthTransactions.filter((tx) => {
-      if (kindFilter !== "all" && tx.kind !== kindFilter) return false;
+      if (kindFilter === "card") {
+        const isCardTx = (tx.paymentMethod || "").startsWith("Cartão:") || (tx.paymentMethod || "").includes("Cartão");
+        if (!isCardTx) return false;
+      } else if (kindFilter !== "all" && tx.kind !== kindFilter) return false;
       if (isSharedMode && onlyPartnerFilter && tx.authorId !== partnerUser.id) return false;
       if (isSharedMode && visibilityFilter !== "all" && tx.visibility !== visibilityFilter) return false;
       if (searchTerm && !`${tx.description} ${tx.category} ${tx.paymentMethod}`.toLowerCase().includes(searchTerm.toLowerCase())) return false;
@@ -4108,7 +4115,7 @@ const unpaidPrevMonth = useMemo(() => {
 
             <div className={`border rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 ${t.card}`}>
               <div className="flex flex-wrap items-center gap-2">
-                {[{ id: "all", label: "Todos" }, { id: "income", label: "Ganhos" }, { id: "fixed", label: "Fixas" }, { id: "variable", label: "Variáveis" }].map((f) => (
+                {[{ id: "all", label: "Todos" }, { id: "income", label: "Ganhos" }, { id: "fixed", label: "Fixas" }, { id: "variable", label: "Variáveis" }, { id: "card", label: "Cartões" }].map((f) => (
                   <button key={f.id} onClick={() => setKindFilter(f.id)} className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition ${kindFilter === f.id ? t.pillActive : t.pillInactive}`}>{f.label}</button>
                 ))}
                 {isSharedMode && (
