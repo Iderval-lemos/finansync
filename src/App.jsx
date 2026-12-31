@@ -4445,7 +4445,7 @@ const unpaidPrevMonth = useMemo(() => {
                     <XAxis dataKey="name" stroke={isDark ? "#A1A1AA" : "#71717A"} fontSize={10} interval={0} tickMargin={3} tickLine={false} padding={{ left: 4, right: 4 }} />
                     <YAxis stroke={isDark ? "#A1A1AA" : "#71717A"} fontSize={11} tickFormatter={(v) => `R$ ${v >= 1000 ? (v/1000).toFixed(0) + 'k' : v}`} />
                     <Tooltip contentStyle={{ backgroundColor: isDark ? "#121916" : "#ffffff", borderColor: isDark ? "#2A3832" : "#e4e4e7", borderRadius: 12, color: isDark ? "#EAE6DC" : "#18181b", fontSize: 12 }} formatter={(val) => formatMoney(val)} />
-                    <Legend />
+                    <Legend wrapperStyle={{ fontSize: "13px", paddingTop: "8px" }} iconSize={14} iconType="circle" formatter={(value) => <span style={{ fontSize: "13px", fontWeight: 600 }}>{value}</span>} />
                     <Bar dataKey="Ganhos" fill="#10B981" radius={[4, 4, 0, 0]} />
                     <Bar dataKey="Fixas" fill="#F59E0B" radius={[4, 4, 0, 0]} />
                     <Bar dataKey="Variáveis" fill="#06B6D4" radius={[4, 4, 0, 0]} />
@@ -4519,7 +4519,7 @@ const unpaidPrevMonth = useMemo(() => {
                   <XAxis dataKey="name" stroke={isDark ? "#A1A1AA" : "#71717A"} fontSize={10} interval={0} angle={-30} textAnchor="end" height={50} />
                   <YAxis stroke={isDark ? "#A1A1AA" : "#71717A"} fontSize={11} tickFormatter={(v) => `R$ ${Math.abs(v) >= 1000 ? (v / 1000).toFixed(0) + "k" : v}`} />
                   <Tooltip contentStyle={{ backgroundColor: isDark ? "#121916" : "#ffffff", borderColor: isDark ? "#2A3832" : "#e4e4e7", borderRadius: 12, color: isDark ? "#EAE6DC" : "#18181b", fontSize: 12 }} formatter={(val) => formatMoney(val)} />
-                  <Legend />
+                  <Legend wrapperStyle={{ fontSize: "13px", paddingTop: "8px" }} iconSize={14} iconType="circle" formatter={(value) => <span style={{ fontSize: "13px", fontWeight: 600 }}>{value}</span>} />
                   <Bar dataKey="Saldo" fill="#38BDF8" radius={[4, 4, 0, 0]} />
                   <Line type="monotone" dataKey="Acumulado" stroke="#10B981" strokeWidth={2.5} dot={{ r: 3 }} />
                 </ComposedChart>
