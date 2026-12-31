@@ -978,7 +978,7 @@ function CardsTabInner({
                 ) : (
                   displayedTxs.map((tx) => {
                     const bName = detectBank(tx);
-                    const isPaid = safeStr(tx.status).toLowerCase() === "paid";
+                    const isPaid = ["pago", "recebido", "paid"].includes(safeStr(tx.status).toLowerCase());
                     const instLabel = tx.installmentLabel || (Number(tx.installments) > 1 ? `${tx.installmentNumber || tx.installmentCurrent || 1}/${tx.installments}` : "À vista");
                     return (
                       <tr
