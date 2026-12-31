@@ -3982,11 +3982,12 @@ const unpaidPrevMonth = useMemo(() => {
               <div className={`lg:col-span-2 border rounded-2xl p-5 ${t.card}`}>
                 <h2 className="text-sm font-semibold">Evolução Mensal ({selectedYear})</h2>
                 <p className={`text-xs mb-4 ${t.muted}`}>Ganhos x Fixas x Variáveis x Balanço</p>
-                <div className="h-72 w-full">
+                <div className="w-full overflow-x-auto fs-no-scrollbar pb-1">
+                  <div className="h-72 w-[720px] sm:w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart data={annualSeries}>
                       <CartesianGrid strokeDasharray="3 3" stroke={t.chartGrid} />
-                      <XAxis dataKey="name" stroke={t.axisStroke} opacity={0.6} fontSize={11} />
+                      <XAxis dataKey="name" stroke={t.axisStroke} opacity={0.6} fontSize={10} interval={0} tickMargin={3} tickLine={false} padding={{ left: 4, right: 4 }} />
                       <YAxis stroke={t.axisStroke} opacity={0.6} fontSize={11} />
                       <Tooltip contentStyle={{ backgroundColor: t.tooltipBg, borderColor: t.tooltipBorder, borderRadius: "12px", color: t.tooltipText, fontSize: "12px" }} formatter={(v) => formatMoney(v)} />
                       <Legend wrapperStyle={{ fontSize: "13px", paddingTop: "8px" }} iconSize={14} iconType="circle" formatter={(value) => <span style={{ fontSize: "13px", fontWeight: 600 }}>{value}</span>} />
@@ -3996,6 +3997,7 @@ const unpaidPrevMonth = useMemo(() => {
                       <Line type="monotone" dataKey="Balanço" stroke="#38BDF8" strokeWidth={2} dot={{ r: 3 }} />
                     </ComposedChart>
                   </ResponsiveContainer>
+                  </div>
                 </div>
               </div>
               <div className={`border rounded-2xl p-5 space-y-4 ${t.card}`}>
