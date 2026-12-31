@@ -50,8 +50,11 @@ export function GlobalStyles({ isDark }) {
 
 export function CategoryIcon({ name = "" }) {
   const raw = String(name).trim();
-  // Remove emojis do início (e espaços) para comparar com o mapa
-  const cat = raw.replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "").trim();
+  // Remove emojis do início (e espaços) e normaliza acentos/case para comparar com o mapa
+  const semEmoji = raw.replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "").trim();
+  const norm = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const cat = semEmoji;
+  const catNorm = norm(semEmoji);
   const map = {
     "Moradia": { Icon: Home, cls: "bg-amber-500/15 text-amber-400" },
     "Mercado": { Icon: ShoppingCart, cls: "bg-emerald-500/15 text-emerald-400" },
@@ -75,7 +78,11 @@ export function CategoryIcon({ name = "" }) {
     "Beleza e Cuidados": { Icon: Sparkles, cls: "bg-fuchsia-500/15 text-fuchsia-400" },
     "Outros": { Icon: Tag, cls: "bg-slate-500/15 text-slate-400" }
   };
-  const cfg = map[cat] || { Icon: Tag, cls: "bg-slate-500/15 text-slate-400" };
+  let cfg = map[cat];
+  if (!cfg) {
+    const key = Object.keys(map).find((k) => norm(k) === catNorm);
+    cfg = key ? map[key] : { Icon: Tag, cls: "bg-slate-500/15 text-slate-400" };
+  }
   const Ico = cfg.Icon;
   return (
     <span className={`w-6 h-6 rounded-lg inline-flex items-center justify-center shrink-0 ${cfg.cls}`}>

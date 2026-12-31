@@ -9,24 +9,24 @@ const FULL_MONTHS = [
 
 const QUICK_SUGGESTIONS = {
   income: [
-    { label: "Salário", category: "Outros" },
-    { label: "Freela", category: "Outros" },
-    { label: "Bônus", category: "Outros" },
-    { label: "Renda Extra", category: "Outros" }
+    { label: "Salário", category: "🏷️ Outros" },
+    { label: "Freela", category: "🏷️ Outros" },
+    { label: "Bônus", category: "🏷️ Outros" },
+    { label: "Renda Extra", category: "💰 Renda Extra" }
   ],
   fixed: [
-    { label: "Aluguel", category: "Moradia" },
-    { label: "Energia", category: "Moradia" },
-    { label: "Internet", category: "Moradia" },
-    { label: "Água", category: "Moradia" },
-    { label: "Academia", category: "Saúde" }
+    { label: "Aluguel", category: "🏠 Moradia" },
+    { label: "Energia", category: "🏠 Moradia" },
+    { label: "Internet", category: "🏠 Moradia" },
+    { label: "Água", category: "🏠 Moradia" },
+    { label: "Academia", category: "❤️ Saúde" }
   ],
   variable: [
-    { label: "Mercado", category: "Mercado" },
-    { label: "Restaurante", category: "Restaurante" },
-    { label: "Uber / Combustível", category: "Transporte" },
-    { label: "Farmácia", category: "Saúde" },
-    { label: "Lazer", category: "Lazer" }
+    { label: "Mercado", category: "🛒 Mercado" },
+    { label: "Restaurante", category: "🍽️ Restaurante" },
+    { label: "Uber / Combustível", category: "🚌 Transporte" },
+    { label: "Farmácia", category: "❤️ Saúde" },
+    { label: "Lazer", category: "🎮 Lazer" }
   ]
 };
 
