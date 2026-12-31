@@ -292,6 +292,7 @@ function CardsTabInner({
   const [isAddingCard, setIsAddingCard] = useState(false);
   const [newCardName, setNewCardName] = useState("");
   const [customCardsList, setCustomCardsList] = useState([]);
+  const [cardToDelete, setCardToDelete] = useState(null);
   const [hoveredBar, setHoveredBar] = useState(null);
 
   const safeMonthIdx = Math.max(0, Math.min(11, Number(selectedMonth) || 0));
