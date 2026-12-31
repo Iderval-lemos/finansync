@@ -2087,8 +2087,8 @@ export default function App() {
       visibility: isSharedMode ? "shared" : "private",
       splitMode: isSharedMode ? "50_50" : "author_100",
       splitAuthorPct: isSharedMode ? 50 : 100,
-      startMonth: selectedMonth,
-      startYear: selectedYear,
+      startMonth: new Date().getMonth(),
+      startYear: new Date().getFullYear(),
       repeatMonths: defaultKind === "fixed" ? 12 : 1,
       repeatForever: false
     });
