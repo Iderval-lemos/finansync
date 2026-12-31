@@ -983,7 +983,7 @@ function CardsTabInner({
                     return (
                       <tr
                         key={tx.id}
-                        className={`border-b last:border-0 text-xs transition ${isPaid ? "opacity-55" : ""}`}
+                        className={`text-xs transition ${isPaid ? "opacity-55" : ""}`}
                       >
                         <td className="py-3 px-5">
                           <div className="flex items-center gap-2.5">
