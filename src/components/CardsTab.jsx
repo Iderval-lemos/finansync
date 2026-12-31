@@ -605,6 +605,12 @@ function CardsTabInner({
                     <div className="flex items-center gap-2 min-w-0">
                       <BankBadge name={bank} size="sm" />
                       <span className="text-xs font-bold truncate">{bank}</span>
+                      {data.pending <= 0 && (
+                        <span className="ml-2 px-2 py-0.5 rounded-md border border-emerald-500/60 bg-emerald-500/15 text-emerald-400 text-[10px] font-black tracking-widest uppercase shadow-sm"
+                          style={{ transform: "rotate(-4deg)" }}>
+                          PAGO
+                        </span>
+                      )}
                     </div>
                     {data.pending > 0 && typeof onPayCardInvoice === "function" && (
                       <button
