@@ -199,6 +199,7 @@ export function QuickCardPurchaseFields({
   cardForm = {},
   setCardForm,
   cardLimits = {},
+  onSaveCardLimits,
   categories = [],
   availableYears = [],
   selectedMonth = new Date().getMonth(),
@@ -221,6 +222,10 @@ export function QuickCardPurchaseFields({
     if (!name) return;
     if (!allBanks.some((b) => b.toLowerCase() === name.toLowerCase())) {
       setLocalCustomBanks((p) => [...p, name]);
+    }
+    if (typeof onSaveCardLimits === "function") {
+      const next = { ...(safeLimits || {}), [name]: safeLimits[name] ?? "" };
+      onSaveCardLimits(next);
     }
     updateForm({ bank: name, cardBank: name });
     setQuickAddBankName("");

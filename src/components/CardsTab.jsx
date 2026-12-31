@@ -756,7 +756,17 @@ function CardsTabInner({
               renderOption={(opt) => (
                 <>
                   <BankBadge name={opt.label} size="sm" />
-                  <span className="truncate">{opt.label}</span>
+                  <span className="truncate flex-1">{opt.label}</span>
+                  {opt.value !== "__add_card__" && customCardsList.includes(opt.label) && (
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); handleRemoveCustomCard(opt.label); }}
+                      title="Excluir cartão personalizado"
+                      className="p-1 rounded-md text-rose-400 hover:bg-rose-500/15 shrink-0 cursor-pointer"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  )}
                 </>
               )}
             />
