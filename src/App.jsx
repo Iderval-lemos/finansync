@@ -317,6 +317,7 @@ export default function App() {
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const [catLimitsOpen, setCatLimitsOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteConfirmTx, setDeleteConfirmTx] = useState(null);
   const [applyEditToSeries, setApplyEditToSeries] = useState(false);
   const backupInputRef = useRef(null);
   const [navPill, setNavPill] = useState({ left: 0, width: 0, ready: false });
@@ -2438,7 +2439,7 @@ export default function App() {
   function deleteTransaction(tx) {
     const matches = findSeriesMatches(tx);
     if (matches.length > 1) setDeleteTarget(tx);
-    else executeDeleteIds([tx.id]);
+    else setDeleteConfirmTx(tx);
   }
 
   async function handleAddPlanItem(e) {
@@ -3422,6 +3423,23 @@ const unpaidPrevMonth = useMemo(() => {
 
 
       <CategoryLimitsModal open={catLimitsOpen} onClose={() => setCatLimitsOpen(false)} categories={CATEGORIES} budgets={categoryBudgets} onSave={(next) => saveAllBudgets(next, cardLimits)} t={t} />
+      {deleteConfirmTx && (
+        <div className="no-print fixed inset-0 z-[85] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className={`w-full max-w-sm border border-rose-500/30 rounded-2xl p-5 space-y-4 animate-dropDown ${t.card}`}>
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 rounded-xl bg-rose-500/15 text-rose-400"><Trash2 className="w-5 h-5" /></div>
+              <h3 className="text-sm font-bold">Excluir lançamento</h3>
+            </div>
+            <p className={`text-xs ${t.muted}`}>
+              Tem certeza que deseja excluir <strong>{deleteConfirmTx.description}</strong> ({formatMoney(Math.abs(Number(deleteConfirmTx.amount || 0)))})? Essa ação não pode ser desfeita.
+            </p>
+            <div className="flex gap-2 pt-1">
+              <button type="button" onClick={() => setDeleteConfirmTx(null)} className={`flex-1 py-2.5 rounded-xl border text-xs font-semibold ${t.surface}`}>Cancelar</button>
+              <button type="button" onClick={() => { const id = deleteConfirmTx.id; setDeleteConfirmTx(null); executeDeleteIds([id]); }} className="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold">Excluir</button>
+            </div>
+          </div>
+        </div>
+      )}
       <SeriesDeleteModal target={deleteTarget} futureCount={findSeriesMatches(deleteTarget).length} monthLabel={deleteTarget ? `${MONTHS[deleteTarget.month]}/${deleteTarget.year}` : ""} onClose={() => setDeleteTarget(null)} onDeleteOne={() => { executeDeleteIds([deleteTarget.id]); setDeleteTarget(null); }} onDeleteSeries={() => { executeDeleteIds(findSeriesMatches(deleteTarget).map((x) => x.id)); setDeleteTarget(null); }} t={t} />
       <CategoryLimitsModal open={catLimitsOpen} onClose={() => setCatLimitsOpen(false)} categories={CATEGORIES} budgets={categoryBudgets} onSave={(next) => saveAllBudgets(next, cardLimits)} t={t} />
       <SeriesDeleteModal target={deleteTarget} futureCount={findSeriesMatches(deleteTarget).length} monthLabel={deleteTarget ? `${MONTHS[deleteTarget.month]}/${deleteTarget.year}` : ""} onClose={() => setDeleteTarget(null)} onDeleteOne={() => { executeDeleteIds([deleteTarget.id]); setDeleteTarget(null); }} onDeleteSeries={() => { executeDeleteIds(findSeriesMatches(deleteTarget).map((x) => x.id)); setDeleteTarget(null); }} t={t} />
