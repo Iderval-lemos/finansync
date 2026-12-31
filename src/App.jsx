@@ -4442,7 +4442,7 @@ const unpaidPrevMonth = useMemo(() => {
                 <ResponsiveContainer width="100%" height="100%">
                   <ComposedChart data={annualSeries}>
                     <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)"} />
-                    <XAxis dataKey="name" stroke={isDark ? "#A1A1AA" : "#71717A"} fontSize={11} />
+                    <XAxis dataKey="name" stroke={isDark ? "#A1A1AA" : "#71717A"} fontSize={10} interval={0} tickMargin={3} tickLine={false} padding={{ left: 4, right: 4 }} />
                     <YAxis stroke={isDark ? "#A1A1AA" : "#71717A"} fontSize={11} tickFormatter={(v) => `R$ ${v >= 1000 ? (v/1000).toFixed(0) + 'k' : v}`} />
                     <Tooltip contentStyle={{ backgroundColor: isDark ? "#121916" : "#ffffff", borderColor: isDark ? "#2A3832" : "#e4e4e7", borderRadius: 12, color: isDark ? "#EAE6DC" : "#18181b", fontSize: 12 }} formatter={(val) => formatMoney(val)} />
                     <Legend />
