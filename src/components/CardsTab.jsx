@@ -1101,58 +1101,6 @@ function CardsTabInner({
               ))}
             </div>
 
-            {/* Botão verde para cadastrar novo cartão */}
-            <div>
-              {!isAddingCard ? (
-                <button
-                  type="button"
-                  onClick={() => setIsAddingCard(true)}
-                  className="w-full h-10 rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <Plus size={15} />
-                  <span>Cadastrar Novo Cartão</span>
-                </button>
-              ) : (
-                <div className="p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/5 space-y-2">
-                  <span className="text-xs font-semibold text-emerald-400 block">Nome do Novo Cartão</span>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      placeholder="Ex.: Sicoob, Sicredi, BTG..."
-                      value={newCardName}
-                      onChange={(e) => setNewCardName(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          handleAddCustomCard();
-                        }
-                      }}
-                      className={`h-9 flex-1 min-w-0 px-3 text-xs rounded-xl border focus:outline-none focus:border-emerald-500 ${
-                        isDark ? "bg-[#0F1412] border-[#EFE3CF] text-[#EFE3CF]" : "bg-white border-zinc-200 text-zinc-900"
-                      }`}
-                    />
-                    <button
-                      type="button"
-                      onClick={handleAddCustomCard}
-                      className="h-9 px-3 bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-bold text-xs rounded-xl transition cursor-pointer shrink-0"
-                    >
-                      Adicionar
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsAddingCard(false);
-                        setNewCardName("");
-                      }}
-                      className="h-9 px-2 text-zinc-400 hover:text-white text-xs cursor-pointer shrink-0"
-                    >
-                      Cancelar
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-
             {/* Botão salvar */}
             <button
               type="button"
