@@ -324,9 +324,9 @@ export function QuickCardPurchaseFields({
           <input
             type="number"
             min="1"
-            max="48"
+            max="360"
             value={safeForm.installments === "" ? "" : formInstallments}
-            onChange={(e) => updateForm({ installments: e.target.value === "" ? "" : Math.max(1, Math.min(48, Number(e.target.value) || 1)) })}
+            onChange={(e) => updateForm({ installments: e.target.value === "" ? "" : Math.max(1, Math.min(360, Number(e.target.value) || 1)) })}
             className="w-14 h-7 rounded-lg border text-center text-xs font-bold focus:outline-none"
           />
         </div>
