@@ -17,8 +17,8 @@ import { LoginAnimatedBackground } from "./components/LoginAnimatedBackground";
 import { CardFireworks } from "./components/CardFireworks";
 import { FinanSyncDatePicker } from "./components/FinanSyncDatePicker";
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell, Legend
-} from "recharts";
+import {  ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell, Legend
+, Sector } from "recharts";
 import {
   LayoutDashboard, Receipt, Users, PiggyBank, FileBarChart2, Plus, TrendingUp, Wallet, AlertTriangle, CheckCircle2, Clock, Lock, Globe, Bell, CalendarDays, Download, Upload, Copy, Check, Trash2, Edit3, History, ArrowUpRight, ArrowDownRight, CreditCard, Sparkles, X, Share2, Printer, Settings, Sun, Moon, Monitor, ShieldCheck, LogOut, Cloud, WifiOff, Loader2, FileSpreadsheet, Eye, EyeOff, Fingerprint, Unlink , Target } from "lucide-react";
 import { MONTHS, CATEGORIES, loadSyncQueue, enqueueSyncMutation } from "./lib/syncEngine";
@@ -348,6 +348,11 @@ export default function App() {
   const [activePeriodShortcut, setActivePeriodShortcut] = useState(null);
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [reportChartFilter, setReportChartFilter] = useState("all");
+  const [selectedPieIndex, setSelectedPieIndex] = useState(-1);
+
+  useEffect(() => {
+    setSelectedPieIndex(-1);
+  }, [reportChartFilter, selectedMonth, selectedYear]);
   const [highlightTxId, setHighlightTxId] = useState(null);
 
 
@@ -3027,6 +3032,30 @@ const unpaidPrevMonth = useMemo(() => {
     );
   }
 
+
+  function renderActivePieShape(props) {
+    const { cx, cy, innerRadius, outerRadius, startAngle, endAngle, fill } = props;
+    return (
+      <g>
+        <Sector
+          cx={cx}
+          cy={cy}
+          innerRadius={innerRadius}
+          outerRadius={outerRadius + 6}
+          startAngle={startAngle}
+          endAngle={endAngle}
+          fill={fill}
+          stroke={fill}
+          strokeWidth={1}
+          style={{
+            filter: `drop-shadow(0 0 4px ${fill}) drop-shadow(0 0 8px ${fill})`,
+            transition: "all 0.15s ease"
+          }}
+        />
+      </g>
+    );
+  }
+
   return (
     <div className={`relative min-h-screen pb-24 md:pb-10 transition-colors duration-200 selection:bg-emerald-500/30 ${t.page}`}>
       <FinancialMarketBackground />
@@ -3891,7 +3920,7 @@ const unpaidPrevMonth = useMemo(() => {
                   <div className="h-64 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
-                        <Pie data={categoryBreakdown} dataKey="value" nameKey="name" cx="50%" cy="45%" innerRadius={48} outerRadius={76} paddingAngle={3}>
+                        <Pie data={categoryBreakdown} dataKey="value" nameKey="name" cx="50%" cy="45%" innerRadius={48} outerRadius={76} paddingAngle={3} activeIndex={selectedPieIndex} activeShape={renderActivePieShape} onClick={(_, idx) => setSelectedPieIndex(prev => prev === idx ? -1 : idx)} style={{ cursor: "pointer" }}>
                           {categoryBreakdown.map((entry, idx) => <Cell key={idx} fill={entry.color || CHART_COLORS[idx % CHART_COLORS.length]} />)}
                         </Pie>
                         <Tooltip contentStyle={{ backgroundColor: isDark ? "#121916" : "#ffffff", borderColor: isDark ? "#2A3832" : "#e4e4e7", borderRadius: "12px", color: isDark ? "#EAE6DC" : "#18181b", fontSize: "12px" }} itemStyle={{ color: isDark ? "#EAE6DC" : "#18181b", fontSize: "12px" }} labelStyle={{ color: isDark ? "#EAE6DC" : "#18181b", fontSize: "11px" }} formatter={(v, name) => [formatMoney(v), name]} />
@@ -4349,7 +4378,7 @@ const unpaidPrevMonth = useMemo(() => {
                 ) : (
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
-                      <Pie data={categoryBreakdown} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={85} innerRadius={45} label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`} labelLine={false} fontSize={10}>
+                      <Pie data={categoryBreakdown} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={85} innerRadius={45} label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`} labelLine={false} fontSize={10} activeIndex={selectedPieIndex} activeShape={renderActivePieShape} onClick={(_, idx) => setSelectedPieIndex(prev => prev === idx ? -1 : idx)} style={{ cursor: "pointer" }} labelLine={false} fontSize={10}>
                         {categoryBreakdown.map((entry, index) => (
                           <Cell key={`cell-${index}`} fill={entry.color} />
                         ))}
