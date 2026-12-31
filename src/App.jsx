@@ -2210,6 +2210,33 @@ export default function App() {
   function openEditModal(tx) {
     setApplyEditToSeries(false);
     setEditingTx(tx);
+
+    // Detecta se é lançamento de cartão
+    const isCard = (tx.paymentMethod || "").startsWith("Cartão:");
+    if (isCard) {
+      const bankName = (tx.paymentMethod || "").replace("Cartão: ", "").trim();
+      const instLabel = String(tx.installmentLabel || "");
+      const instMatch = instLabel.match(/^(\d+)\/(\d+)$/);
+      const totalInst = instMatch ? Number(instMatch[2]) : 1;
+      setCardForm((prev) => ({
+        ...prev,
+        cardName: bankName || prev.cardName || "Nubank",
+        bank: bankName,
+        description: tx.description || "",
+        amount: String(tx.amount || ""),
+        amountMode: "installment",
+        installments: totalInst,
+        category: tx.category || "Compras",
+        startMonth: tx.month,
+        startYear: tx.year,
+        dueDay: String(tx.dueDay || 10)
+      }));
+      setQuickMode("card");
+      setQuickModalOpen(true);
+      return;
+    }
+
+    setQuickMode("tx");
     setForm({
       kind: tx.kind,
       description: tx.description,
@@ -2586,6 +2613,37 @@ export default function App() {
       showToast(err.message || "Erro ao responder solicitação.");
     } finally {
       setRespondingJoin(false);
+    }
+  }
+
+  async function handleUpdateCardPurchase(e, txToUpdate) {
+    e.preventDefault();
+    if (!txToUpdate) return;
+    const rawVal = parseFloat(String(cardForm.amount).replace(",", ".")) || 0;
+    if (!cardForm.description.trim() || rawVal <= 0) {
+      showToast("Preencha a descrição e um valor válido.");
+      return;
+    }
+    const nowIso = new Date().toISOString();
+    const bankName = (cardForm.cardName || cardForm.bank || cardForm.cardBank || "Nubank").trim();
+    const updated = {
+      ...txToUpdate,
+      description: cardForm.description.trim(),
+      amount: rawVal,
+      category: cardForm.category,
+      paymentMethod: `Cartão: ${bankName}`,
+      dueDay: Math.max(1, Math.min(31, Number(cardForm?.dueDay) || 10)) || 10,
+      year: Number(cardForm.startYear) || txToUpdate.year,
+      month: Number(cardForm.startMonth) !== undefined ? Number(cardForm.startMonth) : txToUpdate.month,
+      updatedAt: nowIso
+    };
+    setTransactions((prev) => prev.map((item) => (item.id === txToUpdate.id ? updated : item)));
+    if (isOnline) {
+      await supabase.from("transactions").update(mapTxToDb(updated, workspace.id, currentUser.id)).eq("id", txToUpdate.id);
+      showToast("Lançamento do cartão atualizado!");
+    } else {
+      setSyncQueue(enqueueSyncMutation({ type: "UPSERT_TX", payload: mapTxToDb(updated, workspace.id, currentUser.id) }));
+      showToast("Salvo offline. Sincronizará ao reconectar.");
     }
   }
 
@@ -4746,11 +4804,15 @@ const unpaidPrevMonth = useMemo(() => {
       {quickModalOpen && (
         <div className="no-print fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
           <form onSubmit={async (e) => {
-            if (!editingTx && quickMode === "card") {
+            if (quickMode === "card") {
               const desc = String(cardForm?.description || "").trim();
               const amt = Number(String(cardForm?.amount || "").replace(",", ".")) || 0;
               if (!desc || amt <= 0) { e.preventDefault(); return; }
-              await handleSaveCardPurchase(e);
+              if (editingTx) {
+                await handleUpdateCardPurchase(e, editingTx);
+              } else {
+                await handleSaveCardPurchase(e);
+              }
               setQuickModalOpen(false);
               setQuickMode("tx");
             } else {
