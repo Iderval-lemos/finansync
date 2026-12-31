@@ -489,6 +489,12 @@ function CardsTabInner({
       delete next[name];
       return next;
     });
+    // Persiste a exclusão em cardLimits (remove o cartão do limite salvo)
+    if (typeof onSaveCardLimits === "function") {
+      const nextLimits = { ...(safeCardLimits || {}) };
+      delete nextLimits[name];
+      onSaveCardLimits(nextLimits);
+    }
     setCardToDelete(null);
   }
 
@@ -1069,7 +1075,7 @@ function CardsTabInner({
                   <div className="w-[140px] shrink-0 flex items-center gap-2.5 overflow-hidden">
                     <BankBadge name={bName} size="sm" />
                     <span className="text-xs font-semibold truncate">{bName}</span>
-                    {customCardsList.includes(bName) && (
+                    {!DEFAULT_BANKS.includes(bName) && (
                       <button
                         type="button"
                         onClick={() => handleRemoveCustomCard(bName)}
