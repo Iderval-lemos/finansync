@@ -2071,14 +2071,15 @@ export default function App() {
     });
   }, [monthTransactions, kindFilter, onlyPartnerFilter, visibilityFilter, searchTerm, partnerUser.id, isSharedMode]);
 
-  function openNewModal(defaultKind = "variable") {
+  function openNewModal(defaultKind = "income") {
     setEditingTx(null);
+    setQuickMode("tx");
     setForm({
       kind: defaultKind,
       description: "",
       amount: "",
       status: defaultKind === "income" ? "Recebido" : defaultKind === "fixed" ? "Pendente" : "Pago",
-      category: defaultKind === "income" ? "Renda" : defaultKind === "fixed" ? "Moradia" : "Mercado",
+      category: defaultKind === "income" ? (CATEGORIES.find((cat) => String(cat).toLowerCase().includes("renda")) || "💵 Renda") : defaultKind === "fixed" ? (CATEGORIES.find((cat) => String(cat).toLowerCase().includes("moradia")) || "🏠 Moradia") : (CATEGORIES.find((cat) => String(cat).toLowerCase().includes("mercado")) || "🛒 Mercado"),
       paymentMethod: "Pix",
       installmentLabel: "",
       dueDay: String(new Date().getDate()),
@@ -3110,7 +3111,7 @@ const unpaidPrevMonth = useMemo(() => {
 
           <div className="flex items-center gap-2 shrink-0">
             <button
-              onClick={() => openNewModal("variable")}
+              onClick={() => openNewModal("income")}
               aria-label="Novo Lançamento"
               className="flex items-center justify-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] font-semibold text-xs px-3 py-2 min-w-[42px] min-h-[42px] rounded-xl transition"
             >
@@ -3382,7 +3383,7 @@ const unpaidPrevMonth = useMemo(() => {
         hasTransactions={transactions.length > 0}
         onStartFirstTx={() => {
           closeTutorial();
-          openNewModal("variable");
+          openNewModal("income");
         }}
       />
       <ImportStatementModal
