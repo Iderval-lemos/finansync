@@ -2071,6 +2071,10 @@ export default function App() {
       if (kindFilter === "card") {
         const isCardTx = (tx.paymentMethod || "").startsWith("Cartão:") || (tx.paymentMethod || "").includes("Cartão");
         if (!isCardTx) return false;
+      } else if (kindFilter === "variable") {
+        const isCardTx = (tx.paymentMethod || "").startsWith("Cartão:") || (tx.paymentMethod || "").includes("Cartão");
+        if (isCardTx) return false;
+        if (tx.kind !== "variable") return false;
       } else if (kindFilter !== "all" && tx.kind !== kindFilter) return false;
       if (isSharedMode && onlyPartnerFilter && tx.authorId !== partnerUser.id) return false;
       if (isSharedMode && visibilityFilter !== "all" && tx.visibility !== visibilityFilter) return false;
