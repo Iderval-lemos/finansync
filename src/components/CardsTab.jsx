@@ -472,6 +472,17 @@ function CardsTabInner({
     }
   }
 
+  function handleRemoveCustomCard(name) {
+    if (!name) return;
+    if (typeof window !== "undefined" && !window.confirm(`Excluir o cartão "${name}"?`)) return;
+    setCustomCardsList((p) => p.filter((c) => c !== name));
+    setDraftLimits((p) => {
+      const next = { ...p };
+      delete next[name];
+      return next;
+    });
+  }
+
   function handleAddCustomCard() {
     const trimmed = newCardName.trim();
     if (!trimmed) return;
@@ -1020,6 +1031,16 @@ function CardsTabInner({
                   <div className="w-[140px] shrink-0 flex items-center gap-2.5 overflow-hidden">
                     <BankBadge name={bName} size="sm" />
                     <span className="text-xs font-semibold truncate">{bName}</span>
+                    {customCardsList.includes(bName) && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveCustomCard(bName)}
+                        title="Excluir cartão personalizado"
+                        className="p-1 rounded-md text-rose-400 hover:bg-rose-500/15 shrink-0 cursor-pointer"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    )}
                   </div>
                   <input
                     type="number"

@@ -30,6 +30,16 @@ const BANK_CONFIGS = {
   "Mercado Pago": { bg: "#009EE3", color: "#FFFFFF", label: "MP", fontSize: "8.5px" },
   "PicPay": { bg: "#11C76F", color: "#FFFFFF", label: "P", fontSize: "10px" },
   "XP": { bg: "#141414", color: "#F5C518", label: "XP", fontSize: "9px", border: "rgba(245,197,24,0.4)" },
+  "BTG Pactual": { bg: "#1E3A5F", color: "#FFFFFF", label: "BTG", fontSize: "7.5px" },
+  "Safra": { bg: "#C9A227", color: "#1A1A1A", label: "SAF", fontSize: "8px" },
+  "Banco Original": { bg: "#00A859", color: "#FFFFFF", label: "OR", fontSize: "9px" },
+  "Porto Seguro": { bg: "#0096D6", color: "#FFFFFF", label: "POR", fontSize: "7.5px" },
+  "Neon": { bg: "#00C2CB", color: "#0F1412", label: "NEO", fontSize: "8px" },
+  "Will Bank": { bg: "#7C3AED", color: "#FFFFFF", label: "WILL", fontSize: "6.5px" },
+  "Ame Digital": { bg: "#FF6B00", color: "#FFFFFF", label: "AME", fontSize: "8px" },
+  "PagBank": { bg: "#0057FF", color: "#FFFFFF", label: "PAG", fontSize: "8px" },
+  "Banrisul": { bg: "#003C8F", color: "#FFFFFF", label: "BAN", fontSize: "7.5px", accent: "#E60000" },
+  "Sicoob": { bg: "#00A650", color: "#FFFFFF", label: "SIC", fontSize: "8px" },
   "Outro Cartão": { bg: "#334155", color: "#E2E8F0", label: "CC", fontSize: "8.5px" }
 };
 
