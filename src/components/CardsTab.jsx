@@ -593,7 +593,7 @@ function CardsTabInner({
                 <div
                   key={bank}
                   onClick={() => setCardFilter?.(isSelected ? "all" : bank)}
-                  className={`min-w-[220px] sm:min-w-[240px] flex-shrink-0 p-3.5 rounded-xl border transition cursor-pointer space-y-2.5 ${
+                  className={`min-w-[220px] sm:min-w-[240px] flex-shrink-0 p-3.5 rounded-xl border transition cursor-pointer space-y-2.5 ${data.pending <= 0 ? "opacity-55" : ""} ${
                     isSelected
                       ? "border-emerald-500 bg-emerald-500/10"
                       : isDark
@@ -604,7 +604,7 @@ function CardsTabInner({
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <BankBadge name={bank} size="sm" />
-                      <span className="text-xs font-bold truncate">{bank}</span>
+                      <span className={`text-xs font-bold truncate ${data.pending <= 0 ? "line-through text-zinc-400" : ""}`}>{bank}</span>
                       {data.pending <= 0 && (
                         <span className="ml-2 px-3 py-1 rounded-lg border-2 border-emerald-500/80 bg-emerald-500/20 text-emerald-300 text-xs font-black tracking-widest uppercase shadow-lg shadow-emerald-500/20"
                           style={{ transform: "rotate(-4deg)" }}>
@@ -635,7 +635,7 @@ function CardsTabInner({
                       )}
                     </div>
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-sm font-extrabold">{safeFormat(data.total)}</span>
+                      <span className={`text-sm font-extrabold ${data.pending <= 0 ? "line-through text-zinc-400" : ""}`}>{safeFormat(data.total)}</span>
                       {limit > 0 && (
                         <span className="text-[10px] text-zinc-400">Limite: {safeFormat(limit)}</span>
                       )}
