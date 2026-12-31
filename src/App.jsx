@@ -3875,21 +3875,21 @@ const unpaidPrevMonth = useMemo(() => {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-semibold">Projeção de Gastos do Mês ({MONTHS[selectedMonth]}/{selectedYear})</h2>
-                  <p className={`text-xs ${t.muted}`}>Resumo do que já foi pago e do total entre despesas fixas e variáveis</p>
+                  <p className={`text-xs ${t.muted}`}>Resumo do que já foi pago e do total entre despesas fixas, variáveis e cartões</p>
                 </div>
                 <div className="text-right">
                   <span className="text-xs sm:text-sm font-semibold truncate">Total de Gastos Previsto</span>
-                  <p className={`text-base sm:text-lg font-bold tabular-nums ${t.roseText}`}>{formatMoney(monthSummary.totalExpensesPlanned)}</p>
+                  <p className={`text-base sm:text-lg font-bold tabular-nums ${t.roseText}`}>{formatMoney(monthSummary.totalExpensesPlanned + (monthSummary.cardsPlanned || 0))}</p>
                 </div>
               </div>
-              <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+              <div className="grid grid-cols-2 lg:grid-cols-6 gap-3 text-xs">
                 <div className={`p-3 rounded-xl border ${t.surface}`}>
                   <span className="text-xs sm:text-sm font-semibold truncate">Já foi gasto (Pago)</span>
-                  <p className={`text-base font-bold tabular-nums mt-0.5 ${t.emeraldText}`}>{formatMoney(monthSummary.totalExpensesRealized)}</p>
+                  <p className={`text-base font-bold tabular-nums mt-0.5 ${t.emeraldText}`}>{formatMoney(monthSummary.totalExpensesRealized + (monthSummary.cardsRealized || 0))}</p>
                 </div>
                 <div className={`p-3 rounded-xl border ${t.surface}`}>
                   <span className="text-xs sm:text-sm font-semibold truncate">Falta pagar (Pendente)</span>
-                  <p className={`text-base font-bold tabular-nums mt-0.5 ${t.amberText}`}>{formatMoney(Math.max(0, monthSummary.totalExpensesPlanned - monthSummary.totalExpensesRealized))}</p>
+                  <p className={`text-base font-bold tabular-nums mt-0.5 ${t.amberText}`}>{formatMoney(Math.max(0, (monthSummary.totalExpensesPlanned + (monthSummary.cardsPlanned || 0)) - (monthSummary.totalExpensesRealized + (monthSummary.cardsRealized || 0))))}</p>
                 </div>
                 <div className={`p-3 rounded-xl border ${t.surface}`}>
                   <span className="text-xs sm:text-sm font-semibold truncate">Total Despesas Fixas</span>
@@ -3960,14 +3960,15 @@ const unpaidPrevMonth = useMemo(() => {
               </div>
               <div className="space-y-1.5">
                 <div className="flex justify-between text-[11px] tabular-nums">
-                  <span className={t.muted}>Proporção Fixas vs. Variáveis</span>
+                  <span className={t.muted}>Proporção Fixas vs. Variáveis vs. Cartões</span>
                   <span className={t.muted}>
-                    Fixas {monthSummary.totalExpensesPlanned > 0 ? ((monthSummary.fixedPlanned / monthSummary.totalExpensesPlanned) * 100).toFixed(0) : 0}% • Variáveis {monthSummary.totalExpensesPlanned > 0 ? ((monthSummary.variablePlanned / monthSummary.totalExpensesPlanned) * 100).toFixed(0) : 0}%
+                    Fixas {monthSummary.totalExpensesPlanned > 0 ? ((monthSummary.fixedPlanned / monthSummary.totalExpensesPlanned) * 100).toFixed(0) : 0}% • Variáveis {monthSummary.totalExpensesPlanned > 0 ? ((monthSummary.variablePlanned / monthSummary.totalExpensesPlanned) * 100).toFixed(0) : 0}% • Cartões {monthSummary.totalExpensesPlanned > 0 ? (((monthSummary.cardsPlanned || 0) / monthSummary.totalExpensesPlanned) * 100).toFixed(0) : 0}%
                   </span>
                 </div>
                 <div className={`h-2.5 w-full rounded-full overflow-hidden flex ${isDark ? "bg-[#1B2420]" : "bg-slate-200"}`}>
                   <div className="h-full bg-amber-400" style={{ width: `${monthSummary.totalExpensesPlanned > 0 ? (monthSummary.fixedPlanned / monthSummary.totalExpensesPlanned) * 100 : 0}%` }} />
                   <div className="h-full bg-rose-500" style={{ width: `${monthSummary.totalExpensesPlanned > 0 ? (monthSummary.variablePlanned / monthSummary.totalExpensesPlanned) * 100 : 0}%` }} />
+                  <div className="h-full bg-sky-500" style={{ width: `${monthSummary.totalExpensesPlanned > 0 ? (((monthSummary.cardsPlanned || 0) / monthSummary.totalExpensesPlanned) * 100) : 0}%` }} />
                 </div>
               </div>
             </section>
