@@ -3779,8 +3779,8 @@ const unpaidPrevMonth = useMemo(() => {
 
               <div className={`border rounded-2xl p-5 space-y-3 ${t.card}`}>
                 <div className="flex items-center justify-between"><h3 className="text-sm font-semibold">Limites por Categoria</h3><button type="button" onClick={() => setCatLimitsOpen(true)} className={`text-xs sm:text-sm font-medium hover:underline ${t.emeraldText}`}>Editar limites</button></div>
-                <div className="space-y-3">
-                  {Object.entries(categoryBudgets).slice(0, 6).map(([cat, limit]) => {
+                <div className="space-y-3 max-h-[280px] overflow-y-auto pr-1">
+                  {Object.entries(categoryBudgets).map(([cat, limit]) => {
                     const spent = monthTransactions.filter((tx) => tx.kind === "variable" && tx.category === cat).reduce((s, tx) => s + Number(tx.amount || 0), 0);
                     const safeLimit = Number(limit || 0);
                     const pct = safeLimit > 0 ? Math.min(100, (spent / safeLimit) * 100) : 0;
@@ -3788,7 +3788,7 @@ const unpaidPrevMonth = useMemo(() => {
                     return (
                       <div key={cat} className="space-y-1">
                         <div className="flex justify-between items-center text-xs">
-                          <span className="flex items-center gap-2 font-medium"><CategoryIcon name={cat} />{cat}</span>
+                          <span className="flex items-center gap-1.5 font-medium">{cat}</span>
                           <span className={`tabular-nums ${over ? `${t.roseText} font-semibold` : t.muted}`}>{formatMoney(spent)} / {formatMoney(limit)}</span>
                         </div>
                         <div className={`h-1.5 w-full rounded-full overflow-hidden ${isDark ? "bg-[#1B2420]" : "bg-slate-200"}`}>

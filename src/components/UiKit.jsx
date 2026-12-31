@@ -39,30 +39,32 @@ export function GlobalStyles({ isDark }) {
 }
 
 export function CategoryIcon({ name = "" }) {
-  const cat = String(name).trim();
+  const raw = String(name).trim();
+  // Remove emojis do início (e espaços) para comparar com o mapa
+  const cat = raw.replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "").trim();
   const map = {
-    "🏠 Moradia": { Icon: Home, cls: "bg-amber-500/15 text-amber-400" },
-    "🛒 Mercado": { Icon: ShoppingCart, cls: "bg-emerald-500/15 text-emerald-400" },
-    "🚌 Transporte": { Icon: Bus, cls: "bg-sky-500/15 text-sky-400" },
-    "🍽️ Restaurante": { Icon: Utensils, cls: "bg-orange-500/15 text-orange-400" },
-    "❤️ Saúde": { Icon: HeartPulse, cls: "bg-rose-500/15 text-rose-400" },
-    "🎮 Lazer": { Icon: Gamepad2, cls: "bg-violet-500/15 text-violet-400" },
-    "🛍️ Compras": { Icon: ShoppingBag, cls: "bg-cyan-500/15 text-cyan-400" },
-    "🎓 Educação": { Icon: GraduationCap, cls: "bg-indigo-500/15 text-indigo-400" },
-    "💵 Renda": { Icon: Banknote, cls: "bg-emerald-500/15 text-emerald-400" },
-    "💰 Renda Extra": { Icon: Banknote, cls: "bg-emerald-500/15 text-emerald-400" },
-    "🐾 Pets": { Icon: PawPrint, cls: "bg-pink-500/15 text-pink-400" },
-    "📺 Assinaturas": { Icon: Tv, cls: "bg-red-500/15 text-red-400" },
-    "🏋️ Academia / Esportes": { Icon: Dumbbell, cls: "bg-lime-500/15 text-lime-400" },
-    "📄 Impostos e Taxas": { Icon: FileText, cls: "bg-slate-500/15 text-slate-400" },
-    "🛡️ Seguros": { Icon: Shield, cls: "bg-blue-500/15 text-blue-400" },
-    "👕 Vestuário": { Icon: Shirt, cls: "bg-rose-500/15 text-rose-400" },
-    "🎁 Presentes e Doações": { Icon: Gift, cls: "bg-purple-500/15 text-purple-400" },
-    "🔧 Manutenção e Reparos": { Icon: Wrench, cls: "bg-orange-500/15 text-orange-400" },
-    "✈️ Viagens": { Icon: Plane, cls: "bg-cyan-500/15 text-cyan-400" },
-    "💅 Beleza e Cuidados": { Icon: Sparkles, cls: "bg-fuchsia-500/15 text-fuchsia-400" },
-    "🏷️ Outros": { Icon: Tag, cls: "bg-slate-500/15 text-slate-400" }
-};
+    "Moradia": { Icon: Home, cls: "bg-amber-500/15 text-amber-400" },
+    "Mercado": { Icon: ShoppingCart, cls: "bg-emerald-500/15 text-emerald-400" },
+    "Transporte": { Icon: Bus, cls: "bg-sky-500/15 text-sky-400" },
+    "Restaurante": { Icon: Utensils, cls: "bg-orange-500/15 text-orange-400" },
+    "Saúde": { Icon: HeartPulse, cls: "bg-rose-500/15 text-rose-400" },
+    "Lazer": { Icon: Gamepad2, cls: "bg-violet-500/15 text-violet-400" },
+    "Compras": { Icon: ShoppingBag, cls: "bg-cyan-500/15 text-cyan-400" },
+    "Educação": { Icon: GraduationCap, cls: "bg-indigo-500/15 text-indigo-400" },
+    "Renda": { Icon: Banknote, cls: "bg-emerald-500/15 text-emerald-400" },
+    "Renda Extra": { Icon: Banknote, cls: "bg-emerald-500/15 text-emerald-400" },
+    "Pets": { Icon: PawPrint, cls: "bg-pink-500/15 text-pink-400" },
+    "Assinaturas": { Icon: Tv, cls: "bg-red-500/15 text-red-400" },
+    "Academia / Esportes": { Icon: Dumbbell, cls: "bg-lime-500/15 text-lime-400" },
+    "Impostos e Taxas": { Icon: FileText, cls: "bg-slate-500/15 text-slate-400" },
+    "Seguros": { Icon: Shield, cls: "bg-blue-500/15 text-blue-400" },
+    "Vestuário": { Icon: Shirt, cls: "bg-rose-500/15 text-rose-400" },
+    "Presentes e Doações": { Icon: Gift, cls: "bg-purple-500/15 text-purple-400" },
+    "Manutenção e Reparos": { Icon: Wrench, cls: "bg-orange-500/15 text-orange-400" },
+    "Viagens": { Icon: Plane, cls: "bg-cyan-500/15 text-cyan-400" },
+    "Beleza e Cuidados": { Icon: Sparkles, cls: "bg-fuchsia-500/15 text-fuchsia-400" },
+    "Outros": { Icon: Tag, cls: "bg-slate-500/15 text-slate-400" }
+  };
   const cfg = map[cat] || { Icon: Tag, cls: "bg-slate-500/15 text-slate-400" };
   const Ico = cfg.Icon;
   return (
