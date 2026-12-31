@@ -264,9 +264,15 @@ export function QuickCardPurchaseFields({
         <label className={labelCls}>Cartão</label>
         <QuickSelect
           value={formBank}
-          onChange={(val) => updateForm({ bank: val, cardBank: val })}
+          onChange={(val) => {
+            if (val === "__add_card__") {
+              if (typeof onRequestAddCard === "function") onRequestAddCard();
+              return;
+            }
+            updateForm({ bank: val, cardBank: val });
+          }}
           isDark={isDark}
-          options={allBanks.map((b) => ({ value: b, label: b }))}
+          options={[...allBanks.map((b) => ({ value: b, label: b })), { value: "__add_card__", label: "➕ Cadastrar Novo Cartão" }]}
           renderSelected={(opt) => (
             <>
               <BankBadge name={opt.label} />

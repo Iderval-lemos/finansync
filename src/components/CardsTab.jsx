@@ -722,8 +722,14 @@ function CardsTabInner({
             <label className={labelClass}>Cartão</label>
             <CustomSelect
               value={formBank}
-              onChange={(val) => updateForm({ cardName: val, bank: val })}
-              options={allBanksList.map((b) => ({ value: b, label: b }))}
+              onChange={(val) => {
+                if (val === "__add_card__") {
+                  setLimitsOpen(true);
+                  return;
+                }
+                updateForm({ cardName: val, bank: val });
+              }}
+              options={[...allBanksList.map((b) => ({ value: b, label: b })), { value: "__add_card__", label: "➕ Cadastrar Novo Cartão" }]}
               isDark={isDark}
               renderSelected={(opt) => (
                 <>

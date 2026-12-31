@@ -4769,6 +4769,7 @@ const unpaidPrevMonth = useMemo(() => {
                 cardForm={cardForm}
                 setCardForm={setCardForm}
                 cardLimits={cardLimits}
+                onRequestAddCard={() => { setQuickModalOpen(false); setActiveTab("cards"); }}
                 categories={CATEGORIES}
                 availableYears={availableYears}
                 selectedMonth={selectedMonth}
