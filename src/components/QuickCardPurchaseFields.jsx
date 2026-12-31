@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Car, Check, ChevronDown, Gamepad2, GraduationCap, Heart, Home, ShoppingBag, ShoppingCart, Tag, Utensils, X, Plus } from "lucide-react";
+import { Car, Check, ChevronDown, Gamepad2, GraduationCap, Heart, Home, ShoppingBag, ShoppingCart, Tag, Utensils, X, Plus, Trash2 } from "lucide-react";
 
 const FULL_MONTHS = [
   "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
@@ -199,13 +199,26 @@ export function QuickCardPurchaseFields({
   const [quickAddBankOpen, setQuickAddBankOpen] = useState(false);
   const [quickAddBankName, setQuickAddBankName] = useState("");
   const [localCustomBanks, setLocalCustomBanks] = useState([]);
+  const [cardToDelete, setCardToDelete] = useState(null);
   const safeLimits = cardLimits && typeof cardLimits === "object" ? cardLimits : {};
 
   function updateForm(patch) {
     setCardForm?.((prev) => ({ ...(prev || {}), ...patch }));
   }
 
-  function confirmQuickAddBank() {
+  function confirmRemoveBank() {
+    const name = cardToDelete;
+    if (!name) return;
+    setLocalCustomBanks((p) => p.filter((b) => b !== name));
+    if (typeof onSaveCardLimits === "function") {
+      const next = { ...(safeLimits || {}) };
+      delete next[name];
+      onSaveCardLimits(next);
+    }
+    setCardToDelete(null);
+  }
+
+    function confirmQuickAddBank() {
     const name = String(quickAddBankName || "").trim();
     if (!name) return;
     if (!allBanks.some((b) => b.toLowerCase() === name.toLowerCase())) {
@@ -287,7 +300,17 @@ export function QuickCardPurchaseFields({
           renderOption={(opt) => (
             <>
               <BankBadge name={opt.label} />
-              <span className="truncate">{opt.label}</span>
+              <span className="truncate flex-1">{opt.label}</span>
+              {opt.value !== "__add_card__" && !DEFAULT_BANKS.includes(opt.label) && (
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); setCardToDelete(opt.label); }}
+                  title="Excluir cartão personalizado"
+                  className="p-1 rounded-md text-rose-400 hover:bg-rose-500/15 shrink-0 cursor-pointer"
+                >
+                  <Trash2 size={13} />
+                </button>
+              )}
             </>
           )}
         />
@@ -462,6 +485,28 @@ export function QuickCardPurchaseFields({
             <div className="flex gap-2 pt-1">
               <button type="button" onClick={() => { setQuickAddBankOpen(false); setQuickAddBankName(""); }} className="flex-1 h-10 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold transition cursor-pointer">Cancelar</button>
               <button type="button" onClick={confirmQuickAddBank} className="flex-1 h-10 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] text-xs font-extrabold transition cursor-pointer">Adicionar</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {cardToDelete && (
+        <div className="no-print fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className={`w-full max-w-sm border rounded-2xl p-5 space-y-4 ${isDark ? "bg-[#121916] border-[#2A3832]" : "bg-white border-zinc-200"}`}>
+            <div className="flex items-start gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center shrink-0">
+                <Trash2 size={16} />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold">Excluir cartão</h3>
+                <p className="text-xs text-zinc-400 mt-0.5">
+                  Tem certeza que deseja excluir o cartão <strong>{cardToDelete}</strong>? Os lançamentos já feitos não serão apagados.
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-2 pt-1">
+              <button type="button" onClick={() => setCardToDelete(null)} className="flex-1 h-10 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold transition cursor-pointer">Cancelar</button>
+              <button type="button" onClick={confirmRemoveBank} className="flex-1 h-10 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold transition cursor-pointer">Excluir</button>
             </div>
           </div>
         </div>

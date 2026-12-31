@@ -510,7 +510,7 @@ export default function App() {
           "🏠 Moradia","🛒 Mercado","🚌 Transporte","🍽️ Restaurante","❤️ Saúde","🎮 Lazer",
           "🛍️ Compras","🎓 Educação","💵 Renda","💰 Renda Extra","🐾 Pets","📺 Assinaturas",
           "🏋️ Academia / Esportes","📄 Impostos e Taxas","🛡️ Seguros","👕 Vestuário",
-          "🎁 Presentes e Doações","🔧 Manutenção e Reparos","✈️ Viagens","💅 Beleza e Cuidados","🏷️ Outros"
+          "🎁 Presentes e Doações","🔧 Manutenção e Reparos","✈️ Viagens","💅 Beleza e Cuidados","🏷️ Outros","__cardLimits"
         ]);
         Object.keys(merged).forEach((k) => {
           if (!validKeys.has(k)) delete merged[k];
