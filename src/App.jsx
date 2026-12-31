@@ -3957,6 +3957,11 @@ const unpaidPrevMonth = useMemo(() => {
                     </div>
                   );
                 })()}
+                <div className={`p-3 rounded-xl border ${t.surface}`}>
+                  <span className="text-xs sm:text-sm font-semibold truncate">Total Cartões</span>
+                  <p className={`text-base font-bold tabular-nums mt-0.5 text-sky-400`}>{formatMoney(monthSummary.cardsPlanned || 0)}</p>
+                  <p className="text-[11px] opacity-70 mt-0.5">Pago: {formatMoney(monthSummary.cardsRealized || 0)}</p>
+                </div>
               </div>
               <div className="space-y-1.5">
                 <div className="flex justify-between text-[11px] tabular-nums">
