@@ -3989,7 +3989,7 @@ const unpaidPrevMonth = useMemo(() => {
                       <XAxis dataKey="name" stroke={t.axisStroke} opacity={0.6} fontSize={11} />
                       <YAxis stroke={t.axisStroke} opacity={0.6} fontSize={11} />
                       <Tooltip contentStyle={{ backgroundColor: t.tooltipBg, borderColor: t.tooltipBorder, borderRadius: "12px", color: t.tooltipText, fontSize: "12px" }} formatter={(v) => formatMoney(v)} />
-                      <Legend wrapperStyle={{ fontSize: "12px" }} />
+                      <Legend wrapperStyle={{ fontSize: "13px", paddingTop: "8px" }} iconSize={14} iconType="circle" formatter={(value) => <span style={{ fontSize: "13px", fontWeight: 600 }}>{value}</span>} />
                       <Bar dataKey="Ganhos" fill="#10B981" radius={[4, 4, 0, 0]} />
                       <Bar dataKey="Fixas" fill="#F59E0B" radius={[4, 4, 0, 0]} />
                       <Bar dataKey="Variáveis" fill="#FB7185" radius={[4, 4, 0, 0]} />
