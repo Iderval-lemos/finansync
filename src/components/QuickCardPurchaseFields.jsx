@@ -228,7 +228,7 @@ export function QuickCardPurchaseFields({
       const next = { ...(safeLimits || {}), [name]: safeLimits[name] ?? "" };
       onSaveCardLimits(next);
     }
-    updateForm({ bank: name, cardBank: name });
+    updateForm({ bank: name, cardBank: name, cardName: name });
     setQuickAddBankName("");
     setQuickAddBankOpen(false);
   }
@@ -287,7 +287,7 @@ export function QuickCardPurchaseFields({
               setQuickAddBankOpen(true);
               return;
             }
-            updateForm({ bank: val, cardBank: val });
+            updateForm({ bank: val, cardBank: val, cardName: val });
           }}
           isDark={isDark}
           options={[...allBanks.map((b) => ({ value: b, label: b })), { value: "__add_card__", label: "+ Cadastrar novo cartão" }]}

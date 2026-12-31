@@ -2625,7 +2625,7 @@ export default function App() {
         amount: perInstallment,
         status: "Pendente",
         category: cardForm.category,
-        paymentMethod: `Cartão: ${cardForm.cardName}`,
+        paymentMethod: `Cartão: ${cardForm.cardName || cardForm.bank || cardForm.cardBank || "Nubank"}`,
         installmentLabel: count > 1 ? `${i + 1}/${count}` : "À vista",
         dueDay: Math.max(1, Math.min(31, Number(cardForm?.dueDay) || 10)) || 10,
         recurrence: count > 1 ? "Parcelado" : "Única",
@@ -4059,7 +4059,7 @@ const unpaidPrevMonth = useMemo(() => {
                           {(() => {
                             const isCard = (tx.paymentMethod || "").startsWith("Cartão:") || (tx.paymentMethod || "").includes("Cartão");
                             if (isCard) {
-                              return <span className="px-2 py-0.5 rounded-md text-[11px] bg-violet-500/10 text-violet-400">Cartão</span>;
+                              return <span className="px-2 py-0.5 rounded-md text-[11px] bg-sky-500/10 text-sky-400">Cartão</span>;
                             }
                             return (
                               <span className={`px-2 py-0.5 rounded-md text-[11px] ${tx.kind === "income" ? `bg-emerald-500/10 ${t.emeraldText}` : tx.kind === "fixed" ? `bg-amber-500/10 ${t.amberText}` : `bg-sky-500/10 ${t.skyText}`}`}>
