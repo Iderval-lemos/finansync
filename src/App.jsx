@@ -2096,9 +2096,25 @@ export default function App() {
   }
 
   async function saveAllBudgets(nextCats, nextCards) {
-    const merged = { ...nextCats, __cardLimits: nextCards };
+    const merged = { ...(nextCats || {}), __cardLimits: nextCards || {} };
     setBudgets(merged);
-    if (session?.user) await saveUserProfileAndPrefs(session.user.id, workspace.id, settings, merged);
+    if (session?.user) {
+      try {
+        await saveUserProfileAndPrefs(session.user.id, workspace.id, settings, merged);
+        // Também atualiza o cache local para não perder ao recarregar offline
+        try {
+          const cacheKey = `finansync_cloud_cache_${session.user.id}`;
+          const cached = localStorage.getItem(cacheKey);
+          if (cached) {
+            const parsed = JSON.parse(cached);
+            parsed.budgets = merged;
+            localStorage.setItem(cacheKey, JSON.stringify(parsed));
+          }
+        } catch {}
+      } catch (err) {
+        showToast("Erro ao salvar limites: " + (err.message || "tente novamente"));
+      }
+    }
     showToast("Limites salvos!");
   }
 

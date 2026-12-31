@@ -62,7 +62,7 @@ export function CategoryLimitsModal({ open, onClose, categories, budgets, onSave
         <div className="space-y-2.5">
           {categories.map((cat) => (
             <div key={cat} className="flex items-center justify-between gap-3">
-              <span className="text-xs font-medium flex items-center gap-2"><CategoryIcon name={cat} />{cat}</span>
+              <span className="text-xs font-medium flex items-center gap-1.5">{cat}</span>
               <input
                 type="number" step="10" min="0" placeholder="0"
                 value={draft[cat] ?? ""}
