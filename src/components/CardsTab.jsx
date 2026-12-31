@@ -812,16 +812,10 @@ function CardsTabInner({
               options={safeCategories.map((c) => ({ value: c, label: c }))}
               isDark={isDark}
               renderSelected={(opt) => (
-                <>
-                  <CategoryBadge name={opt.label} size="sm" />
-                  <span className="truncate">{opt.label}</span>
-                </>
+                <span className="truncate">{opt.label}</span>
               )}
               renderOption={(opt) => (
-                <>
-                  <CategoryBadge name={opt.label} size="sm" />
-                  <span className="truncate">{opt.label}</span>
-                </>
+                <span className="truncate">{opt.label}</span>
               )}
             />
           </div>

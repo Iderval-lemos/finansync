@@ -364,16 +364,10 @@ export function QuickCardPurchaseFields({
           direction="up"
           options={safeCategories.map((c) => ({ value: c, label: c }))}
           renderSelected={(opt) => (
-            <>
-              <CategoryBadge name={opt.label} />
-              <span className="truncate">{opt.label}</span>
-            </>
+            <span className="truncate">{opt.label}</span>
           )}
           renderOption={(opt) => (
-            <>
-              <CategoryBadge name={opt.label} />
-              <span className="truncate">{opt.label}</span>
-            </>
+            <span className="truncate">{opt.label}</span>
           )}
         />
       </div>
