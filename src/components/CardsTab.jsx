@@ -768,8 +768,8 @@ function CardsTabInner({
                 type="number"
                 min="1"
                 max="48"
-                value={formInstallments}
-                onChange={(e) => updateForm({ installments: Math.max(1, Math.min(48, Number(e.target.value) || 1)) })}
+                value={safeForm.installments === "" ? "" : formInstallments}
+                onChange={(e) => updateForm({ installments: e.target.value === "" ? "" : Math.max(1, Math.min(48, Number(e.target.value) || 1)) })}
                 className={`w-16 h-8 rounded-lg border text-center text-xs font-bold focus:outline-none focus:border-emerald-500 ${
                   isDark ? "bg-[#0F1412] border-[#EFE3CF] text-[#EFE3CF]" : "bg-white border-zinc-200 text-zinc-900"
                 }`}
