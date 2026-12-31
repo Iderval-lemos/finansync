@@ -1945,29 +1945,55 @@ export default function App() {
     });
   }, [visibleTransactions, selectedYear]);
 
-  const CATEGORY_COLORS = useMemo(() => ({
-    "🏠 Moradia": "#F59E0B",
-    "🛒 Mercado": "#10B981",
-    "🚌 Transporte": "#38BDF8",
-    "🍽️ Restaurante": "#F97316",
-    "❤️ Saúde": "#F43F5E",
-    "🎮 Lazer": "#8B5CF6",
-    "🛍️ Compras": "#06B6D4",
-    "🎓 Educação": "#6366F1",
-    "💵 Renda": "#10B981",
-    "💰 Renda Extra": "#34D399",
-    "🐾 Pets": "#EC4899",
-    "📺 Assinaturas": "#EF4444",
-    "🏋️ Academia / Esportes": "#84CC16",
-    "📄 Impostos e Taxas": "#64748B",
-    "🛡️ Seguros": "#3B82F6",
-    "👕 Vestuário": "#FB7185",
-    "🎁 Presentes e Doações": "#A855F7",
-    "🔧 Manutenção e Reparos": "#EA580C",
-    "✈️ Viagens": "#06B6D4",
-    "💅 Beleza e Cuidados": "#D946EF",
-    "🏷️ Outros": "#94A3B8"
-  }), []);
+  const CATEGORY_COLORS = useMemo(() => {
+    const base = {
+      "Moradia": "#F59E0B",
+      "Mercado": "#10B981",
+      "Transporte": "#38BDF8",
+      "Restaurante": "#F97316",
+      "Saúde": "#F43F5E",
+      "Lazer": "#8B5CF6",
+      "Compras": "#06B6D4",
+      "Educação": "#6366F1",
+      "Renda": "#10B981",
+      "Renda Extra": "#34D399",
+      "Pets": "#EC4899",
+      "Assinaturas": "#EF4444",
+      "Academia / Esportes": "#84CC16",
+      "Impostos e Taxas": "#64748B",
+      "Seguros": "#3B82F6",
+      "Vestuário": "#FB7185",
+      "Presentes e Doações": "#A855F7",
+      "Manutenção e Reparos": "#EA580C",
+      "Viagens": "#06B6D4",
+      "Beleza e Cuidados": "#D946EF",
+      "Outros": "#94A3B8"
+    };
+    const withEmoji = {
+      "🏠 Moradia": "#F59E0B",
+      "🛒 Mercado": "#10B981",
+      "🚌 Transporte": "#38BDF8",
+      "🍽️ Restaurante": "#F97316",
+      "❤️ Saúde": "#F43F5E",
+      "🎮 Lazer": "#8B5CF6",
+      "🛍️ Compras": "#06B6D4",
+      "🎓 Educação": "#6366F1",
+      "💵 Renda": "#10B981",
+      "💰 Renda Extra": "#34D399",
+      "🐾 Pets": "#EC4899",
+      "📺 Assinaturas": "#EF4444",
+      "🏋️ Academia / Esportes": "#84CC16",
+      "📄 Impostos e Taxas": "#64748B",
+      "🛡️ Seguros": "#3B82F6",
+      "👕 Vestuário": "#FB7185",
+      "🎁 Presentes e Doações": "#A855F7",
+      "🔧 Manutenção e Reparos": "#EA580C",
+      "✈️ Viagens": "#06B6D4",
+      "💅 Beleza e Cuidados": "#D946EF",
+      "🏷️ Outros": "#94A3B8"
+    };
+    return { ...base, ...withEmoji };
+  }, []);
 
   const categoryBreakdown = useMemo(() => {
     const map = {};
@@ -1983,7 +2009,7 @@ export default function App() {
         map[cat] = (map[cat] || 0) + Number(tx.amount || 0);
       });
     return Object.entries(map)
-      .map(([name, value]) => ({ name, value, color: CATEGORY_COLORS[name] || "#94A3B8" }))
+      .map(([name, value]) => ({ name, value, color: CATEGORY_COLORS[name] || CATEGORY_COLORS[String(name).replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "").trim()] || "#94A3B8" }))
       .sort((a, b) => b.value - a.value);
   }, [monthTransactions, reportChartFilter, CATEGORY_COLORS]);
 
