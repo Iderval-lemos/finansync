@@ -500,10 +500,7 @@ export function QuickTxModalBody({
             direction="up"
             options={safeCategories.map((c) => ({ value: c, label: c }))}
             renderOption={(opt) => (
-              <>
-                <CatBadge name={opt.label} />
-                <span className="truncate">{opt.label}</span>
-              </>
+              <span className="truncate">{opt.label}</span>
             )}
           />
         </div>
