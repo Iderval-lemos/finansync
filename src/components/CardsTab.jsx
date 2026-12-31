@@ -474,13 +474,19 @@ function CardsTabInner({
 
   function handleRemoveCustomCard(name) {
     if (!name) return;
-    if (typeof window !== "undefined" && !window.confirm(`Excluir o cartão "${name}"?`)) return;
+    setCardToDelete(name);
+  }
+
+  function confirmRemoveCustomCard() {
+    const name = cardToDelete;
+    if (!name) return;
     setCustomCardsList((p) => p.filter((c) => c !== name));
     setDraftLimits((p) => {
       const next = { ...p };
       delete next[name];
       return next;
     });
+    setCardToDelete(null);
   }
 
   function handleAddCustomCard() {
@@ -1131,6 +1137,40 @@ function CardsTabInner({
             >
               Salvar Limites
             </button>
+          </div>
+        </div>
+      )}
+
+      {cardToDelete && (
+        <div className="no-print fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className={`w-full max-w-sm border rounded-2xl p-5 space-y-4 ${isDark ? "bg-[#121916] border-[#2A3832]" : "bg-white border-zinc-200"}`}>
+            <div className="flex items-start gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center shrink-0">
+                <Trash2 size={16} />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold">Excluir cartão</h3>
+                <p className="text-xs text-zinc-400 mt-0.5">
+                  Tem certeza que deseja excluir o cartão <strong>{cardToDelete}</strong>? Os lançamentos já feitos não serão apagados.
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setCardToDelete(null)}
+                className="flex-1 h-10 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold transition cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={confirmRemoveCustomCard}
+                className="flex-1 h-10 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold transition cursor-pointer"
+              >
+                Excluir
+              </button>
+            </div>
           </div>
         </div>
       )}
