@@ -13,6 +13,16 @@ export const CREDIT_CARDS = [
   { name: "Mercado Pago", color: "#009EE3" },
   { name: "PicPay", color: "#11C76F" },
   { name: "XP", color: "#D4AF37" },
+  { name: "BTG Pactual", color: "#1E3A5F" },
+  { name: "Safra", color: "#C9A227" },
+  { name: "Banco Original", color: "#00A859" },
+  { name: "Porto Seguro", color: "#0096D6" },
+  { name: "Neon", color: "#00C2CB" },
+  { name: "Will Bank", color: "#7C3AED" },
+  { name: "Ame Digital", color: "#FF6B00" },
+  { name: "PagBank", color: "#0057FF" },
+  { name: "Banrisul", color: "#003C8F" },
+  { name: "Sicoob", color: "#00A650" },
   { name: "Outro Cartão", color: "#64748B" }
 ];
 
