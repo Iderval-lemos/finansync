@@ -3602,10 +3602,10 @@ const unpaidPrevMonth = useMemo(() => {
         {activeTab === "dashboard" && (
           <>
             <section className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-              <KPICard title="Total de Ganhos" value={formatMoney(monthSummary.incomePlanned)} subtitle={`Recebido: ${formatMoney(monthSummary.incomeRealized)}`} delta={incomeDelta} tone="emerald" icon={TrendingUp} t={t} />
-              <KPICard title="Despesas Fixas" value={formatMoney(monthSummary.fixedPlanned)} subtitle={`Pago: ${formatMoney(monthSummary.fixedRealized)} • Pend.: ${formatMoney(monthSummary.fixedPlanned - monthSummary.fixedRealized)}`} delta={computePctDelta(monthSummary.fixedPlanned, prevMonthInfo.summary.fixedPlanned)} tone="amber" invertDelta icon={Clock} t={t} />
-              <KPICard title="Despesas Variáveis" value={formatMoney(monthSummary.variablePlanned)} subtitle={`Pago: ${formatMoney(monthSummary.variableRealized)} • Pend.: ${formatMoney(monthSummary.variablePlanned - monthSummary.variableRealized)}`} delta={computePctDelta(monthSummary.variablePlanned, prevMonthInfo.summary.variablePlanned)} tone="rose" invertDelta icon={CreditCard} t={t} />
-              <KPICard title="Balanço do Mês" value={formatMoney(monthSummary.balanceProjected)} subtitle={`Já pago/recebido: ${formatMoney(monthSummary.balanceRealized)}`} delta={balanceDelta} tone={monthSummary.balanceProjected >= 0 ? "emerald" : "rose"} icon={Wallet} t={t} />
+              <KPICard title="Total de Ganhos" value={formatMoney(monthSummary.incomeRealized)} subtitle={`Previsto: ${formatMoney(monthSummary.incomePlanned)}`} delta={incomeDelta} tone="emerald" icon={TrendingUp} t={t} />
+              <KPICard title="Despesas Fixas" value={formatMoney(monthSummary.fixedRealized)} subtitle={`Previsto: ${formatMoney(monthSummary.fixedPlanned)} • Pend.: ${formatMoney(Math.max(0, monthSummary.fixedPlanned - monthSummary.fixedRealized))}`} delta={computePctDelta(monthSummary.fixedPlanned, prevMonthInfo.summary.fixedPlanned)} tone="amber" invertDelta icon={Clock} t={t} />
+              <KPICard title="Despesas Variáveis" value={formatMoney(monthSummary.variableRealized)} subtitle={`Lançado: ${formatMoney(monthSummary.variablePlanned)} • Pend.: ${formatMoney(Math.max(0, monthSummary.variablePlanned - monthSummary.variableRealized))}`} delta={computePctDelta(monthSummary.variablePlanned, prevMonthInfo.summary.variablePlanned)} tone="rose" invertDelta icon={CreditCard} t={t} />
+              <KPICard title="Balanço do Mês" value={formatMoney(monthSummary.balanceRealized)} subtitle={`Projeção: ${formatMoney(monthSummary.balanceProjected)}`} delta={balanceDelta} tone={monthSummary.balanceRealized >= 0 ? "emerald" : "rose"} icon={Wallet} t={t} />
             </section>
 
             <section className={`border rounded-2xl p-5 space-y-4 ${t.card}`}>
