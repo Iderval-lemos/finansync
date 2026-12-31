@@ -347,6 +347,7 @@ export default function App() {
   const [globalSearch, setGlobalSearch] = useState("");
   const [activePeriodShortcut, setActivePeriodShortcut] = useState(null);
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
+  const [reportChartFilter, setReportChartFilter] = useState("all");
   const [highlightTxId, setHighlightTxId] = useState(null);
 
 
@@ -1944,13 +1945,47 @@ export default function App() {
     });
   }, [visibleTransactions, selectedYear]);
 
+  const CATEGORY_COLORS = useMemo(() => ({
+    "🏠 Moradia": "#F59E0B",
+    "🛒 Mercado": "#10B981",
+    "🚌 Transporte": "#38BDF8",
+    "🍽️ Restaurante": "#F97316",
+    "❤️ Saúde": "#F43F5E",
+    "🎮 Lazer": "#8B5CF6",
+    "🛍️ Compras": "#06B6D4",
+    "🎓 Educação": "#6366F1",
+    "💵 Renda": "#10B981",
+    "💰 Renda Extra": "#34D399",
+    "🐾 Pets": "#EC4899",
+    "📺 Assinaturas": "#EF4444",
+    "🏋️ Academia / Esportes": "#84CC16",
+    "📄 Impostos e Taxas": "#64748B",
+    "🛡️ Seguros": "#3B82F6",
+    "👕 Vestuário": "#FB7185",
+    "🎁 Presentes e Doações": "#A855F7",
+    "🔧 Manutenção e Reparos": "#EA580C",
+    "✈️ Viagens": "#06B6D4",
+    "💅 Beleza e Cuidados": "#D946EF",
+    "🏷️ Outros": "#94A3B8"
+  }), []);
+
   const categoryBreakdown = useMemo(() => {
     const map = {};
-    monthTransactions.filter((tx) => tx.kind === "variable").forEach((tx) => {
-      map[tx.category] = (map[tx.category] || 0) + Number(tx.amount || 0);
-    });
-    return Object.entries(map).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
-  }, [monthTransactions]);
+    const filterKind = reportChartFilter === "fixed" ? "fixed" : reportChartFilter === "variable" ? "variable" : null;
+    monthTransactions
+      .filter((tx) => {
+        if (tx.kind === "income") return false;
+        if (filterKind && tx.kind !== filterKind) return false;
+        return true;
+      })
+      .forEach((tx) => {
+        const cat = tx.category || "🏷️ Outros";
+        map[cat] = (map[cat] || 0) + Number(tx.amount || 0);
+      });
+    return Object.entries(map)
+      .map(([name, value]) => ({ name, value, color: CATEGORY_COLORS[name] || "#94A3B8" }))
+      .sort((a, b) => b.value - a.value);
+  }, [monthTransactions, reportChartFilter, CATEGORY_COLORS]);
 
   const coupleSettlement = useMemo(() => {
     const sharedExpenses = monthTransactions.filter((tx) => tx.kind !== "income" && tx.visibility === "shared");
@@ -4213,7 +4248,28 @@ const unpaidPrevMonth = useMemo(() => {
             </div>
 
             <div className={`border rounded-2xl p-5 space-y-4 ${t.card}`}>
-              <h3 className="text-sm font-bold">Gastos por Categoria ({MONTHS[selectedMonth]}/{selectedYear})</h3>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-bold">Gastos por Categoria ({MONTHS[selectedMonth]}/{selectedYear})</h3>
+                  <p className={`text-[11px] ${t.muted}`}>Filtro: {reportChartFilter === "all" ? "Todas" : reportChartFilter === "fixed" ? "Fixas" : "Variáveis"}</p>
+                </div>
+                <div className="flex gap-1">
+                  {[
+                    { id: "all", label: "Todas" },
+                    { id: "fixed", label: "Fixas" },
+                    { id: "variable", label: "Variáveis" }
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setReportChartFilter(opt.id)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${reportChartFilter === opt.id ? t.pillActive : t.pillInactive}`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <div className="h-72 w-full flex items-center justify-center">
                 {categoryBreakdown.length === 0 ? (
                   <p className="text-xs text-zinc-500">Nenhum gasto registrado neste mês.</p>
@@ -4221,11 +4277,11 @@ const unpaidPrevMonth = useMemo(() => {
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                       <Pie data={categoryBreakdown} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={85} innerRadius={45} label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`} labelLine={false} fontSize={10}>
-                        {categoryBreakdown.map((_, index) => (
-                          <Cell key={`cell-${index}`} fill={["#10B981", "#34D399", "#6EE7B7", "#06B6D4", "#38BDF8", "#F59E0B", "#F87171", "#A78BFA", "#EC4899"][index % 9]} />
+                        {categoryBreakdown.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
                         ))}
                       </Pie>
-                      <Tooltip contentStyle={{ backgroundColor: isDark ? "#121916" : "#ffffff", borderColor: isDark ? "#2A3832" : "#e4e4e7", borderRadius: 12, color: isDark ? "$EAE6DC" : "#18181b", fontSize: 12 }} formatter={(val) => formatMoney(val)} />
+                      <Tooltip contentStyle={{ backgroundColor: isDark ? "#121916" : "#ffffff", borderColor: isDark ? "#2A3832" : "#e4e4e7", borderRadius: 12, color: isDark ? "#EAE6DC" : "#18181b", fontSize: 12 }} labelStyle={{ color: isDark ? "#EAE6DC" : "#18181b", fontSize: 11 }} itemStyle={{ color: isDark ? "#EAE6DC" : "#18181b", fontSize: 12 }} formatter={(val, name) => [formatMoney(val), name]} />
                     </PieChart>
                   
 
