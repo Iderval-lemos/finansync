@@ -1,17 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Car,
-  Check,
-  ChevronDown,
-  Gamepad2,
-  GraduationCap,
-  Heart,
-  Home,
-  ShoppingBag,
-  ShoppingCart,
-  Tag,
-  Utensils
-} from "lucide-react";
+import { Car, Check, ChevronDown, Gamepad2, GraduationCap, Heart, Home, ShoppingBag, ShoppingCart, Tag, Utensils, X, Plus } from "lucide-react";
 
 const FULL_MONTHS = [
   "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
