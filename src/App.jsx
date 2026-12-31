@@ -4120,7 +4120,7 @@ const unpaidPrevMonth = useMemo(() => {
                               return <span className="px-2 py-0.5 rounded-md text-[11px] bg-sky-500/10 text-sky-400">Cartão</span>;
                             }
                             return (
-                              <span className={`px-2 py-0.5 rounded-md text-[11px] ${tx.kind === "income" ? `bg-emerald-500/10 ${t.emeraldText}` : tx.kind === "fixed" ? `bg-amber-500/10 ${t.amberText}` : `bg-sky-500/10 ${t.skyText}`}`}>
+                              <span className={`px-2 py-0.5 rounded-md text-[11px] ${tx.kind === "income" ? `bg-emerald-500/10 ${t.emeraldText}` : tx.kind === "fixed" ? `bg-amber-500/10 ${t.amberText}` : `bg-rose-500/10 ${t.roseText}`}`}>
                                 {tx.kind === "income" ? "Ganho" : tx.kind === "fixed" ? "Fixa" : "Variável"}
                               </span>
                             );
