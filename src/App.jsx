@@ -4055,7 +4055,19 @@ const unpaidPrevMonth = useMemo(() => {
                             </p></div>
                           </div>
                         </td>
-                        <td className="py-3 px-3.5"><span className={`px-2 py-0.5 rounded-md text-[11px] ${tx.kind === "income" ? `bg-emerald-500/10 ${t.emeraldText}` : tx.kind === "fixed" ? `bg-amber-500/10 ${t.amberText}` : `bg-sky-500/10 ${t.skyText}`}`}>{tx.kind === "income" ? "Ganho" : tx.kind === "fixed" ? "Fixa" : "Variável"}</span></td>
+                        <td className="py-3 px-3.5">
+                          {(() => {
+                            const isCard = (tx.paymentMethod || "").startsWith("Cartão:") || (tx.paymentMethod || "").includes("Cartão");
+                            if (isCard) {
+                              return <span className="px-2 py-0.5 rounded-md text-[11px] bg-violet-500/10 text-violet-400">Cartão</span>;
+                            }
+                            return (
+                              <span className={`px-2 py-0.5 rounded-md text-[11px] ${tx.kind === "income" ? `bg-emerald-500/10 ${t.emeraldText}` : tx.kind === "fixed" ? `bg-amber-500/10 ${t.amberText}` : `bg-sky-500/10 ${t.skyText}`}`}>
+                                {tx.kind === "income" ? "Ganho" : tx.kind === "fixed" ? "Fixa" : "Variável"}
+                              </span>
+                            );
+                          })()}
+                        </td>
                         <td className={`py-3 px-3.5 ${t.muted}`}>{tx.kind === "income" ? "—" : `Dia ${tx.dueDay || 10}`}</td>
                         <td className={`py-3 px-3.5 ${t.muted}`}>{(tx.paymentMethod || "").startsWith("Cartão:") ? <span className="inline-flex items-center gap-1.5"><BankLogo name={tx.paymentMethod} /><span>{tx.paymentMethod.replace("Cartão: ", "")}</span></span> : (tx.paymentMethod || "—")}</td>
                         {isSharedMode && <td className="py-3 px-3.5">{tx.authorName}</td>}
