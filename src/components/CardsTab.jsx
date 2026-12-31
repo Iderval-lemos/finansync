@@ -584,7 +584,7 @@ function CardsTabInner({
 
         {/* Cards por Banco (com logos e barra de limite) */}
         {activeBanks.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-white/10">
+          <div className="flex gap-3 pt-2 border-t border-white/10 overflow-x-auto pb-2 fs-no-scrollbar" style={{ scrollbarWidth: "thin" }}>
             {activeBanks.map(([bank, data]) => {
               const limit = Number(safeCardLimits[bank] || 0);
               const pct = limit > 0 ? Math.min(100, Math.round((data.total / limit) * 100)) : 0;
@@ -593,7 +593,7 @@ function CardsTabInner({
                 <div
                   key={bank}
                   onClick={() => setCardFilter?.(isSelected ? "all" : bank)}
-                  className={`p-3.5 rounded-xl border transition cursor-pointer space-y-2.5 ${
+                  className={`min-w-[220px] sm:min-w-[240px] flex-shrink-0 p-3.5 rounded-xl border transition cursor-pointer space-y-2.5 ${
                     isSelected
                       ? "border-emerald-500 bg-emerald-500/10"
                       : isDark
@@ -606,7 +606,7 @@ function CardsTabInner({
                       <BankBadge name={bank} size="sm" />
                       <span className="text-xs font-bold truncate">{bank}</span>
                       {data.pending <= 0 && (
-                        <span className="ml-2 px-2 py-0.5 rounded-md border border-emerald-500/60 bg-emerald-500/15 text-emerald-400 text-[10px] font-black tracking-widest uppercase shadow-sm"
+                        <span className="ml-2 px-3 py-1 rounded-lg border-2 border-emerald-500/80 bg-emerald-500/20 text-emerald-300 text-xs font-black tracking-widest uppercase shadow-lg shadow-emerald-500/20"
                           style={{ transform: "rotate(-4deg)" }}>
                           PAGO
                         </span>
