@@ -293,6 +293,8 @@ function CardsTabInner({
   const [newCardName, setNewCardName] = useState("");
   const [customCardsList, setCustomCardsList] = useState([]);
   const [cardToDelete, setCardToDelete] = useState(null);
+  const [quickAddCardOpen, setQuickAddCardOpen] = useState(false);
+  const [quickAddCardName, setQuickAddCardName] = useState("");
   const [hoveredBar, setHoveredBar] = useState(null);
 
   const safeMonthIdx = Math.max(0, Math.min(11, Number(selectedMonth) || 0));
@@ -488,6 +490,18 @@ function CardsTabInner({
       return next;
     });
     setCardToDelete(null);
+  }
+
+  function confirmQuickAddCard() {
+    const name = String(quickAddCardName || "").trim();
+    if (!name) return;
+    if (!allBanksList.some((b) => b.toLowerCase() === name.toLowerCase())) {
+      setCustomCardsList((p) => [...p, name]);
+    }
+    setDraftLimits((p) => ({ ...p, [name]: p[name] ?? "" }));
+    updateForm({ cardName: name, bank: name });
+    setQuickAddCardName("");
+    setQuickAddCardOpen(false);
   }
 
   function handleAddCustomCard() {
@@ -725,12 +739,13 @@ function CardsTabInner({
               value={formBank}
               onChange={(val) => {
                 if (val === "__add_card__") {
-                  setLimitsOpen(true);
+                  setQuickAddCardName("");
+                  setQuickAddCardOpen(true);
                   return;
                 }
                 updateForm({ cardName: val, bank: val });
               }}
-              options={[...allBanksList.map((b) => ({ value: b, label: b })), { value: "__add_card__", label: "➕ Cadastrar Novo Cartão" }]}
+              options={[...allBanksList.map((b) => ({ value: b, label: b })), { value: "__add_card__", label: "+ Novo cartão" }]}
               isDark={isDark}
               renderSelected={(opt) => (
                 <>
@@ -1177,6 +1192,33 @@ function CardsTabInner({
               >
                 Excluir
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {quickAddCardOpen && (
+        <div className="no-print fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className={`w-full max-w-sm border rounded-2xl p-5 space-y-4 ${isDark ? "bg-[#121916] border-[#2A3832]" : "bg-white border-zinc-200"}`}>
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold">Novo cartão</h3>
+              <button type="button" onClick={() => { setQuickAddCardOpen(false); setQuickAddCardName(""); }} className="text-zinc-400"><X size={18} /></button>
+            </div>
+            <div>
+              <label className="text-[11px] font-medium block mb-1 opacity-80">Nome do cartão</label>
+              <input
+                type="text"
+                autoFocus
+                placeholder="Ex.: Sicoob, Sicredi, Meu Cartão..."
+                value={quickAddCardName}
+                onChange={(e) => setQuickAddCardName(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); confirmQuickAddCard(); } }}
+                className={`w-full h-10 px-3 text-xs font-medium rounded-xl border focus:outline-none focus:border-emerald-500 ${isDark ? "bg-[#0F1412] border-[#EFE3CF] text-white placeholder-zinc-500" : "bg-zinc-50 border-zinc-200 text-zinc-900 placeholder-zinc-400"}`}
+              />
+            </div>
+            <div className="flex gap-2 pt-1">
+              <button type="button" onClick={() => { setQuickAddCardOpen(false); setQuickAddCardName(""); }} className="flex-1 h-10 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold transition cursor-pointer">Cancelar</button>
+              <button type="button" onClick={confirmQuickAddCard} className="flex-1 h-10 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] text-xs font-extrabold transition cursor-pointer">Adicionar</button>
             </div>
           </div>
         </div>

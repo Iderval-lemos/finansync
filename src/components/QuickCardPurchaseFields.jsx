@@ -207,13 +207,27 @@ export function QuickCardPurchaseFields({
   formatMoney
 }) {
   const safeForm = cardForm && typeof cardForm === "object" ? cardForm : {};
+  const [quickAddBankOpen, setQuickAddBankOpen] = useState(false);
+  const [quickAddBankName, setQuickAddBankName] = useState("");
+  const [localCustomBanks, setLocalCustomBanks] = useState([]);
   const safeLimits = cardLimits && typeof cardLimits === "object" ? cardLimits : {};
 
   function updateForm(patch) {
     setCardForm?.((prev) => ({ ...(prev || {}), ...patch }));
   }
 
-  function safeFormat(val) {
+  function confirmQuickAddBank() {
+    const name = String(quickAddBankName || "").trim();
+    if (!name) return;
+    if (!allBanks.some((b) => b.toLowerCase() === name.toLowerCase())) {
+      setLocalCustomBanks((p) => [...p, name]);
+    }
+    updateForm({ bank: name, cardBank: name });
+    setQuickAddBankName("");
+    setQuickAddBankOpen(false);
+  }
+
+    function safeFormat(val) {
     try {
       if (typeof formatMoney === "function") return String(formatMoney(val));
     } catch {}
@@ -221,12 +235,9 @@ export function QuickCardPurchaseFields({
   }
 
   const allBanks = useMemo(() => {
-    const s = new Set([
-...DEFAULT_BANKS,
-...Object.keys(safeLimits).filter((k) => k && k !== "__cardLimits")
-    ]);
-    return Array.from(s);
-  }, [safeLimits]);
+    const custom = cardLimits && typeof cardLimits === "object" ? Object.keys(cardLimits) : [];
+    return Array.from(new Set([...DEFAULT_BANKS, ...custom, ...localCustomBanks]));
+  }, [cardLimits, localCustomBanks]); 
 
   const safeCategories = useMemo(() => {
     return Array.isArray(categories) && categories.length > 0
@@ -266,13 +277,14 @@ export function QuickCardPurchaseFields({
           value={formBank}
           onChange={(val) => {
             if (val === "__add_card__") {
-              if (typeof onRequestAddCard === "function") onRequestAddCard();
+              setQuickAddBankName("");
+              setQuickAddBankOpen(true);
               return;
             }
             updateForm({ bank: val, cardBank: val });
           }}
           isDark={isDark}
-          options={[...allBanks.map((b) => ({ value: b, label: b })), { value: "__add_card__", label: "➕ Cadastrar Novo Cartão" }]}
+          options={[...allBanks.map((b) => ({ value: b, label: b })), { value: "__add_card__", label: "+ Novo cartão" }]}
           renderSelected={(opt) => (
             <>
               <BankBadge name={opt.label} />
@@ -434,6 +446,33 @@ export function QuickCardPurchaseFields({
       >
         Lançar no Cartão
       </button>
+
+      {quickAddBankOpen && (
+        <div className="no-print fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className={`w-full max-w-sm border rounded-2xl p-5 space-y-4 ${isDark ? "bg-[#121916] border-[#2A3832]" : "bg-white border-zinc-200"}`}>
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold">Novo cartão</h3>
+              <button type="button" onClick={() => { setQuickAddBankOpen(false); setQuickAddBankName(""); }} className="text-zinc-400"><X size={18} /></button>
+            </div>
+            <div>
+              <label className="text-[11px] font-medium block mb-1 opacity-80">Nome do cartão</label>
+              <input
+                type="text"
+                autoFocus
+                placeholder="Ex.: Sicoob, Sicredi, Meu Cartão..."
+                value={quickAddBankName}
+                onChange={(e) => setQuickAddBankName(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); confirmQuickAddBank(); } }}
+                className={`w-full h-10 px-3 text-xs font-medium rounded-xl border focus:outline-none focus:border-emerald-500 ${isDark ? "bg-[#0F1412] border-[#EFE3CF] text-white placeholder-zinc-500" : "bg-zinc-50 border-zinc-200 text-zinc-900 placeholder-zinc-400"}`}
+              />
+            </div>
+            <div className="flex gap-2 pt-1">
+              <button type="button" onClick={() => { setQuickAddBankOpen(false); setQuickAddBankName(""); }} className="flex-1 h-10 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold transition cursor-pointer">Cancelar</button>
+              <button type="button" onClick={confirmQuickAddBank} className="flex-1 h-10 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0F1412] text-xs font-extrabold transition cursor-pointer">Adicionar</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
