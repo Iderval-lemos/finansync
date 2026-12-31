@@ -289,7 +289,7 @@ export function QuickCardPurchaseFields({
             updateForm({ bank: val, cardBank: val });
           }}
           isDark={isDark}
-          options={[...allBanks.map((b) => ({ value: b, label: b })), { value: "__add_card__", label: "+ Novo cartão" }]}
+          options={[...allBanks.map((b) => ({ value: b, label: b })), { value: "__add_card__", label: "+ Cadastrar novo cartão" }]}
           renderSelected={(opt) => (
             <>
               <BankBadge name={opt.label} />

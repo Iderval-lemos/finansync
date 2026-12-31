@@ -745,7 +745,7 @@ function CardsTabInner({
                 }
                 updateForm({ cardName: val, bank: val });
               }}
-              options={[...allBanksList.map((b) => ({ value: b, label: b })), { value: "__add_card__", label: "+ Novo cartão" }]}
+              options={[...allBanksList.map((b) => ({ value: b, label: b })), { value: "__add_card__", label: "+ Cadastrar novo cartão" }]}
               isDark={isDark}
               renderSelected={(opt) => (
                 <>
