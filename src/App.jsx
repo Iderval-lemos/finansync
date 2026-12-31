@@ -321,25 +321,25 @@ export default function App() {
   const backupInputRef = useRef(null);
   const [navPill, setNavPill] = useState({ left: 0, width: 0, ready: false });
   const navRefs = useRef({});
-  const [selectedYear, setSelectedYear] = useState(() => new Date().getFullYear());
-  const realMonthKeyRef = useRef(`${new Date().getFullYear()}-${new Date().getMonth()}`);
+  const [selectedYear, setSelectedYear] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("finansync_last_period") || "null");
+      if (saved && Number.isFinite(Number(saved.year))) return Number(saved.year);
+    } catch {}
+    return new Date().getFullYear();
+  });
+  const [selectedMonth, setSelectedMonth] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("finansync_last_period") || "null");
+      if (saved && Number.isFinite(Number(saved.month)) && Number(saved.month) >= 0 && Number(saved.month) <= 11) return Number(saved.month);
+    } catch {}
+    return new Date().getMonth();
+  });
   useEffect(() => {
-    function syncIfMonthRolledOver() {
-      const now = new Date();
-      const key = `${now.getFullYear()}-${now.getMonth()}`;
-      if (realMonthKeyRef.current !== key) {
-        realMonthKeyRef.current = key;
-        setSelectedMonth(now.getMonth());
-        setSelectedYear(now.getFullYear());
-      }
-    }
-    const onVis = () => {
-      if (!document.hidden) syncIfMonthRolledOver();
-    };
-    document.addEventListener("visibilitychange", onVis);
-    return () => document.removeEventListener("visibilitychange", onVis);
-  }, []);
-  const [selectedMonth, setSelectedMonth] = useState(() => new Date().getMonth());
+    try {
+      localStorage.setItem("finansync_last_period", JSON.stringify({ year: selectedYear, month: selectedMonth }));
+    } catch {}
+  }, [selectedYear, selectedMonth]);
   const [kindFilter, setKindFilter] = useState("all");
   const [onlyPartnerFilter, setOnlyPartnerFilter] = useState(false);
   const [visibilityFilter, setVisibilityFilter] = useState("all");
