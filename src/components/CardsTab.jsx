@@ -983,9 +983,7 @@ function CardsTabInner({
                     return (
                       <tr
                         key={tx.id}
-                        className={`border-b last:border-0 text-xs transition ${
-                          isDark ? "border-white/5 hover:bg-white/[0.03]" : "border-zinc-100 hover:bg-zinc-50"
-                        }`}
+                        className={`border-b last:border-0 text-xs transition ${isPaid ? "opacity-55" : ""}`}
                       >
                         <td className="py-3 px-5">
                           <div className="flex items-center gap-2.5">
@@ -1013,7 +1011,7 @@ function CardsTabInner({
                             {isPaid ? "Pago" : "Pendente"}
                           </button>
                         </td>
-                        <td className="py-3 px-3 text-right font-bold text-rose-400 whitespace-nowrap">
+                        <td className={`py-3 px-3 text-right font-bold whitespace-nowrap ${isPaid ? "line-through text-zinc-400" : "text-rose-400"}`}>
                           {safeFormat(Math.abs(Number(tx.amount || 0)))}
                         </td>
                         <td className="py-3 px-5 text-right whitespace-nowrap">
