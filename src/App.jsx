@@ -2072,9 +2072,21 @@ export default function App() {
     });
   }, [monthTransactions, kindFilter, onlyPartnerFilter, visibilityFilter, searchTerm, partnerUser.id, isSharedMode]);
 
+  function resetCardForm() {
+    const nowD = new Date();
+    setCardForm({
+      cardName: "Nubank", bank: "Nubank", cardBank: "Nubank",
+      description: "", amount: "", amountMode: "total",
+      installments: 1, category: "Compras",
+      startMonth: nowD.getMonth(), startYear: nowD.getFullYear(),
+      dueDay: String(nowD.getDate())
+    });
+  }
+
   function openNewModal(defaultKind = "income") {
     setEditingTx(null);
     setQuickMode("tx");
+    resetCardForm();
     setForm({
       kind: defaultKind,
       description: "",
@@ -2646,6 +2658,7 @@ export default function App() {
       setSyncQueue(enqueueSyncMutation({ type: "UPSERT_TX", payload: mapTxToDb(updated, workspace.id, currentUser.id) }));
       showToast("Salvo offline. Sincronizará ao reconectar.");
     }
+    resetCardForm();
   }
 
   async function handleSaveCardPurchase(e) {
@@ -2711,7 +2724,7 @@ export default function App() {
       setSyncQueue(q);
       showToast("Sem internet — salvo na fila.");
     }
-    setCardForm((p) => ({ ...p, description: "", amount: "", installments: 1 }));
+    resetCardForm();
     setSelectedMonth(baseMonth);
     setSelectedYear(baseYear);
   }
