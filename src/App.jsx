@@ -3041,6 +3041,16 @@ const unpaidPrevMonth = useMemo(() => {
           touch-action: none;
         }
       `}</style>
+      
+      <style>{`
+        /* Remove o outline/foco dos gráficos do Recharts (quadrado feio ao clicar) */
+        .recharts-wrapper, .recharts-wrapper *:focus, .recharts-surface, .recharts-pie, .recharts-pie *:focus, .recharts-sector, .recharts-layer {
+          outline: none !important;
+        }
+        .recharts-wrapper svg:focus, .recharts-wrapper svg *:focus {
+          outline: none !important;
+        }
+      `}</style>
       <GlobalStyles isDark={isDark} />
       <FireworksOverlay trigger={fireworksKey} />
       {toast && (
@@ -3853,47 +3863,7 @@ const unpaidPrevMonth = useMemo(() => {
                 </div>
               </div>
 
-              <div className={`border rounded-2xl p-5 ${t.card}`}>
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                  <div>
-                    <h2 className="text-sm font-semibold mb-1">
-                      {reportChartFilter === "all" ? "Gastos por Categoria" : reportChartFilter === "fixed" ? "Gastos Fixos por Categoria" : "Gastos Variáveis por Categoria"}
-                    </h2>
-                    <p className={`text-xs ${t.muted}`}>{MONTHS[selectedMonth]} / {selectedYear}</p>
-                  </div>
-                  <div className="flex gap-1">
-                    {[
-                      { id: "all", label: "Todas" },
-                      { id: "fixed", label: "Fixas" },
-                      { id: "variable", label: "Variáveis" }
-                    ].map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => setReportChartFilter(opt.id)}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${reportChartFilter === opt.id ? t.pillActive : t.pillInactive}`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                {categoryBreakdown.length === 0 ? (
-                  <div className={`h-60 flex items-center justify-center text-xs ${t.faint}`}>Sem despesas neste mês.</div>
-                ) : (
-                  <div className="h-64 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie data={categoryBreakdown} dataKey="value" nameKey="name" cx="50%" cy="45%" innerRadius={48} outerRadius={76} paddingAngle={3}>
-                          {categoryBreakdown.map((entry, idx) => <Cell key={idx} fill={entry.color || CHART_COLORS[idx % CHART_COLORS.length]} />)}
-                        </Pie>
-                        <Tooltip contentStyle={{ backgroundColor: isDark ? "#121916" : "#ffffff", borderColor: isDark ? "#2A3832" : "#e4e4e7", borderRadius: "12px", color: isDark ? "#EAE6DC" : "#18181b", fontSize: "12px" }} itemStyle={{ color: isDark ? "#EAE6DC" : "#18181b", fontSize: "12px" }} labelStyle={{ color: isDark ? "#EAE6DC" : "#18181b", fontSize: "11px" }} formatter={(v, name) => [formatMoney(v), name]} />
-                        <Legend wrapperStyle={{ fontSize: "11px" }} />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </div>
-                )}
-              </div>
+
             </section>
 
             <AnnualSummaryCard year={selectedYear} summary={yearSummary} t={t} formatMoney={formatMoney} />
