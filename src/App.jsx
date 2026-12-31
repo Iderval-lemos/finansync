@@ -4109,7 +4109,7 @@ const unpaidPrevMonth = useMemo(() => {
                         <td className="py-3 px-4">
                           <div className="flex items-center gap-2">
                             {isSharedMode && (tx.visibility === "private" ? <Lock className={`w-3.5 h-3.5 ${t.faint}`} /> : <Globe className={`w-3.5 h-3.5 ${t.emeraldText}`} />)}
-                            <CategoryIcon name={tx.category} /><div><p className={`font-medium ${isPaid ? "line-through decoration-1 decoration-zinc-400/70" : ""}`}>{tx.description}</p><p className={`text-[11px] ${t.muted}`}>
+                            <CategoryIcon name={tx.category} /><div><p className={`font-medium ${isPaid ? "line-through text-zinc-400" : ""}`}>{tx.description}</p><p className={`text-[11px] ${t.muted}`}>
                               {tx.category} {tx.installmentLabel ? `• ${tx.installmentLabel}` : ""}
                               <span className="md:hidden"> • {tx.kind === "income" ? "—" : `Dia ${tx.dueDay || 10}`} • {(tx.paymentMethod || "—").replace("Cartão: ", "Cartão ")}</span>
                             </p></div>
@@ -4134,7 +4134,7 @@ const unpaidPrevMonth = useMemo(() => {
                         <td className="py-3 px-3.5">
                           <button onClick={() => toggleTransactionPaid(tx)} className={`px-2.5 py-1 rounded-full text-[11px] font-medium ${tx.status === "Pago" || tx.status === "Recebido" ? `bg-emerald-500/15 ${t.emeraldText}` : tx.status === "Atrasado" ? `bg-rose-500/15 ${t.roseText}` : `bg-amber-500/15 ${t.amberText}`}`}>{tx.status}</button>
                         </td>
-                        <td className={`py-3 px-4 text-right font-semibold tabular-nums ${tx.kind === "income" ? t.emeraldText : ""} ${isPaid ? "line-through decoration-1 decoration-zinc-400/70" : ""}`}>{tx.kind === "income" ? "+" : "-"}{formatMoney(tx.amount)}</td>
+                        <td className={`py-3 px-4 text-right font-semibold tabular-nums ${tx.kind === "income" ? t.emeraldText : ""} ${isPaid ? "line-through text-zinc-400" : ""}`}>{tx.kind === "income" ? "+" : "-"}{formatMoney(tx.amount)}</td>
                         <td className="py-3 px-4 text-right">
                           <div className="inline-flex items-center gap-1">
                             <button onClick={() => setHistoryTx(tx)} className={`p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg ${t.muted}`}><History className="w-3.5 h-3.5" /></button>
