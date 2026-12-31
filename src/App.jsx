@@ -3862,6 +3862,45 @@ const unpaidPrevMonth = useMemo(() => {
                   </ResponsiveContainer>
                 </div>
               </div>
+              <div className={`border rounded-2xl p-5 space-y-4 ${t.card}`}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <h2 className="text-sm font-semibold truncate">Gastos por Categoria</h2>
+                    <p className={`text-xs ${t.muted}`}>{MONTHS[selectedMonth]} / {selectedYear} • Filtro: {reportChartFilter === "all" ? "Todas" : reportChartFilter === "fixed" ? "Fixas" : "Variáveis"}</p>
+                  </div>
+                  <div className="flex gap-1 shrink-0">
+                    {[
+                      { id: "all", label: "Todas" },
+                      { id: "fixed", label: "Fixas" },
+                      { id: "variable", label: "Variáveis" }
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setReportChartFilter(opt.id)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${reportChartFilter === opt.id ? t.pillActive : t.pillInactive}`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {categoryBreakdown.length === 0 ? (
+                  <div className={`h-60 flex items-center justify-center text-xs ${t.faint}`}>Sem despesas neste mês.</div>
+                ) : (
+                  <div className="h-64 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie data={categoryBreakdown} dataKey="value" nameKey="name" cx="50%" cy="45%" innerRadius={48} outerRadius={76} paddingAngle={3}>
+                          {categoryBreakdown.map((entry, idx) => <Cell key={idx} fill={entry.color || CHART_COLORS[idx % CHART_COLORS.length]} />)}
+                        </Pie>
+                        <Tooltip contentStyle={{ backgroundColor: isDark ? "#121916" : "#ffffff", borderColor: isDark ? "#2A3832" : "#e4e4e7", borderRadius: "12px", color: isDark ? "#EAE6DC" : "#18181b", fontSize: "12px" }} itemStyle={{ color: isDark ? "#EAE6DC" : "#18181b", fontSize: "12px" }} labelStyle={{ color: isDark ? "#EAE6DC" : "#18181b", fontSize: "11px" }} formatter={(v, name) => [formatMoney(v), name]} />
+                        <Legend wrapperStyle={{ fontSize: "11px" }} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
+                )}
+              </div>
 
 
             </section>
