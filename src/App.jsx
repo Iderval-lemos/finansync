@@ -4286,14 +4286,23 @@ const unpaidPrevMonth = useMemo(() => {
                 <h3 className="text-sm font-semibold">Acerto de Divisão ({MONTHS[selectedMonth]})</h3>
                 <div className="space-y-2.5">
                   {coupleSettlement.map((m) => {
-                    const diff = m.paid - m.fairShare;
+                    const diff = Number(m.fairShare || 0) - Number(m.paid || 0);
+                    const deve = diff > 0.01;
+                    const aReceber = diff < -0.01;
+                    const outro = coupleSettlement.find((x) => x.id !== m.id);
+                    const outroNome = outro?.name || "o outro";
                     return (
-                      <div key={m.name} className={`p-3 rounded-xl border text-xs space-y-1 ${t.surface}`}>
-                        <div className="flex justify-between font-semibold">
-                          <span>{m.name}</span>
-                          <span className={diff >= 0 ? t.emeraldText : t.amberText}>{diff >= 0 ? `A receber ${formatMoney(diff)}` : `Deve ${formatMoney(Math.abs(diff))}`}</span>
+                      <div key={m.id} className={`p-3 rounded-xl border ${t.surface}`}>
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="font-semibold">{m.name}</span>
+                          <span className={`font-bold tabular-nums ${deve ? t.amberText : aReceber ? t.emeraldText : t.muted}`}>
+                            {deve ? `Deve transferir ${formatMoney(diff)} para ${outroNome}` : aReceber ? `Tem a receber ${formatMoney(Math.abs(diff))} de ${outroNome}` : "Em dia"}
+                          </span>
                         </div>
-                        <div className={`flex justify-between text-[11px] tabular-nums ${t.muted}`}><span>Pagou: {formatMoney(m.paid)}</span><span>Cota: {formatMoney(m.fairShare)}</span></div>
+                        <div className="flex items-center justify-between gap-2 text-[11px] mt-1">
+                          <span className={t.muted}>Pagou: {formatMoney(m.paid)}</span>
+                          <span className={t.muted}>Cota: {formatMoney(m.fairShare)}</span>
+                        </div>
                       </div>
                     );
                   })}
