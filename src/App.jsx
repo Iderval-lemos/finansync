@@ -499,7 +499,13 @@ export default function App() {
       setWorkspace(data.workspace);
       setSettings(data.settings);
       setProfileDraft(data.settings);
-      setBudgets(data.budgets);
+      setBudgets((prev) => {
+        const merged = { ...prev };
+        if (data.budgets && typeof data.budgets === "object") {
+          Object.entries(data.budgets).forEach(([k, v]) => { merged[k] = v; });
+        }
+        return merged;
+      });
       setTransactions(data.transactions);
       setPlanning(data.planning);
       setClosures(data.closures);
@@ -512,7 +518,7 @@ export default function App() {
           setSettings(parsed.settings);
           setProfileDraft(parsed.settings);
         }
-        if (parsed.budgets) setBudgets(parsed.budgets);
+        if (parsed.budgets) setBudgets((prev) => ({ ...prev, ...parsed.budgets }));
         setTransactions(parsed.transactions || []);
         setPlanning(parsed.planning || []);
         setClosures(parsed.closures || []);

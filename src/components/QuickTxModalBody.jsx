@@ -1,21 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Calendar,
-  Car,
-  Check,
-  ChevronDown,
-  Gamepad2,
-  Globe,
-  GraduationCap,
-  Heart,
-  Home,
-  Lock,
-  Repeat,
-  ShoppingBag,
-  ShoppingCart,
-  Tag,
-  Utensils
-} from "lucide-react";
+import { Calendar, Car, Check, ChevronDown, Gamepad2, Globe, GraduationCap, Heart, Home, Lock, Repeat, ShoppingBag, ShoppingCart, Tag, Utensils, PawPrint, Tv, Dumbbell, FileText, Shield, Shirt, Gift, Wrench, Plane, Sparkles, Bus, HeartPulse, Banknote } from "lucide-react";
 
 const SHORT_MONTHS = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
 const FULL_MONTHS = [
@@ -49,18 +33,38 @@ const QUICK_SUGGESTIONS = {
 const PAYMENT_OPTIONS = ["Pix", "Débito", "Dinheiro", "Boleto", "Cartão"];
 
 const CATEGORY_STYLES = {
-  moradia: { icon: Home, color: "#60A5FA", bg: "rgba(59,130,246,0.16)" },
-  mercado: { icon: ShoppingCart, color: "#34D399", bg: "rgba(16,185,129,0.16)" },
-  supermercado: { icon: ShoppingCart, color: "#34D399", bg: "rgba(16,185,129,0.16)" },
-  transporte: { icon: Car, color: "#FBBF24", bg: "rgba(245,158,11,0.16)" },
-  restaurante: { icon: Utensils, color: "#FB923C", bg: "rgba(249,115,22,0.16)" },
-  "saúde": { icon: Heart, color: "#F87171", bg: "rgba(239,68,68,0.16)" },
-  saude: { icon: Heart, color: "#F87171", bg: "rgba(239,68,68,0.16)" },
-  lazer: { icon: Gamepad2, color: "#C084FC", bg: "rgba(168,85,247,0.16)" },
-  compras: { icon: ShoppingBag, color: "#22D3EE", bg: "rgba(6,182,212,0.16)" },
-  "educação": { icon: GraduationCap, color: "#818CF8", bg: "rgba(99,102,241,0.16)" },
-  educacao: { icon: GraduationCap, color: "#818CF8", bg: "rgba(99,102,241,0.16)" },
-  outros: { icon: Tag, color: "#94A3B8", bg: "rgba(148,163,184,0.16)" }
+  "moradia": { icon: Home, color: "#FBBF24", bg: "rgba(245,158,11,0.16)" },
+  "mercado": { icon: ShoppingCart, color: "#34D399", bg: "rgba(16,185,129,0.16)" },
+  "transporte": { icon: Bus, color: "#38BDF8", bg: "rgba(56,189,248,0.16)" },
+  "restaurante": { icon: Utensils, color: "#FB923C", bg: "rgba(249,115,22,0.16)" },
+  "saúde": { icon: HeartPulse, color: "#FB7185", bg: "rgba(244,63,94,0.16)" },
+  "saude": { icon: HeartPulse, color: "#FB7185", bg: "rgba(244,63,94,0.16)" },
+  "lazer": { icon: Gamepad2, color: "#A78BFA", bg: "rgba(167,139,250,0.16)" },
+  "compras": { icon: ShoppingBag, color: "#22D3EE", bg: "rgba(34,211,238,0.16)" },
+  "educação": { icon: GraduationCap, color: "#818CF8", bg: "rgba(129,140,248,0.16)" },
+  "educacao": { icon: GraduationCap, color: "#818CF8", bg: "rgba(129,140,248,0.16)" },
+  "renda": { icon: Banknote, color: "#34D399", bg: "rgba(16,185,129,0.16)" },
+  "renda extra": { icon: Banknote, color: "#34D399", bg: "rgba(16,185,129,0.16)" },
+  "pets": { icon: PawPrint, color: "#F472B6", bg: "rgba(244,114,182,0.16)" },
+  "assinaturas": { icon: Tv, color: "#F87171", bg: "rgba(248,113,113,0.16)" },
+  "academia / esportes": { icon: Dumbbell, color: "#A3E635", bg: "rgba(163,230,53,0.16)" },
+  "academia": { icon: Dumbbell, color: "#A3E635", bg: "rgba(163,230,53,0.16)" },
+  "esportes": { icon: Dumbbell, color: "#A3E635", bg: "rgba(163,230,53,0.16)" },
+  "impostos e taxas": { icon: FileText, color: "#94A3B8", bg: "rgba(148,163,184,0.16)" },
+  "impostos": { icon: FileText, color: "#94A3B8", bg: "rgba(148,163,184,0.16)" },
+  "seguros": { icon: Shield, color: "#60A5FA", bg: "rgba(96,165,250,0.16)" },
+  "vestuário": { icon: Shirt, color: "#FB7185", bg: "rgba(251,113,133,0.16)" },
+  "vestuario": { icon: Shirt, color: "#FB7185", bg: "rgba(251,113,133,0.16)" },
+  "presentes e doações": { icon: Gift, color: "#C084FC", bg: "rgba(192,132,252,0.16)" },
+  "presentes": { icon: Gift, color: "#C084FC", bg: "rgba(192,132,252,0.16)" },
+  "doações": { icon: Gift, color: "#C084FC", bg: "rgba(192,132,252,0.16)" },
+  "manutenção e reparos": { icon: Wrench, color: "#FB923C", bg: "rgba(251,146,60,0.16)" },
+  "manutenção": { icon: Wrench, color: "#FB923C", bg: "rgba(251,146,60,0.16)" },
+  "reparos": { icon: Wrench, color: "#FB923C", bg: "rgba(251,146,60,0.16)" },
+  "viagens": { icon: Plane, color: "#22D3EE", bg: "rgba(34,211,238,0.16)" },
+  "beleza e cuidados": { icon: Sparkles, color: "#E879F9", bg: "rgba(232,121,249,0.16)" },
+  "beleza": { icon: Sparkles, color: "#E879F9", bg: "rgba(232,121,249,0.16)" },
+  "outros": { icon: Tag, color: "#94A3B8", bg: "rgba(148,163,184,0.16)" }
 };
 
 function safeStr(val, fallback = "") {
