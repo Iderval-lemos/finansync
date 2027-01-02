@@ -4131,7 +4131,7 @@ const unpaidPrevMonth = useMemo(() => {
                   <button key={f.id} onClick={() => setKindFilter(f.id)} className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition ${kindFilter === f.id ? t.pillActive : t.pillInactive}`}>{f.label}</button>
                 ))}
                 {isSharedMode && (
-                  <button onClick={() => setOnlyPartnerFilter((v) => !v)} className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium border ${onlyPartnerFilter ? "bg-amber-500/20 border-amber-500/40 text-amber-500" : t.pillInactive}`}>
+                  <button onClick={() => setOnlyPartnerFilter((v) => !v)} className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium border ${onlyPartnerFilter ? t.pillActive : t.pillInactive}`}>
                     De {partnerUser.name}
                   </button>
                 )}
@@ -4151,7 +4151,7 @@ const unpaidPrevMonth = useMemo(() => {
                   </thead>
                   <tbody className={`divide-y text-xs ${t.divider}`}>
                     {filteredTransactions.length === 0 ? (
-                      <tr><td colSpan={isSharedMode ? 9 : 8} className={`py-10 text-center ${t.faint}`}>Nenhum lançamento neste mês.</td></tr>
+                      <tr><td colSpan={isSharedMode ? 9 : 8} className={`py-10 text-center ${t.faint}`}>{onlyPartnerFilter ? `Nenhum lançamento de ${partnerUser.name} neste mês.` : "Nenhum lançamento neste mês."}</td></tr>
                     ) : filteredTransactions.map((tx) => {
                         const isPaid = tx.status === "Pago" || tx.status === "Recebido";
                         return (
