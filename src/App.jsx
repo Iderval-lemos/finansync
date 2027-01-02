@@ -4131,7 +4131,7 @@ const unpaidPrevMonth = useMemo(() => {
                   <button key={f.id} onClick={() => setKindFilter(f.id)} className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition ${kindFilter === f.id ? t.pillActive : t.pillInactive}`}>{f.label}</button>
                 ))}
                 {isSharedMode && (
-                  <button onClick={() => setOnlyPartnerFilter((v) => !v)} className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium border ${onlyPartnerFilter ? t.pillActive : t.pillInactive}`}>
+                  <button onClick={() => setOnlyPartnerFilter((v) => !v)} className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition ${onlyPartnerFilter ? "bg-emerald-500/15 border-emerald-500/60 text-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.25)]" : t.pillInactive}`}>
                     De {partnerUser.name}
                   </button>
                 )}
