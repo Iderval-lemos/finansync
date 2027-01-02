@@ -80,10 +80,10 @@ function summarizeMonth(list) {
     variableRealized,
     cardsPlanned: cards.reduce((a, t) => a + Number(t.amount || 0), 0),
     cardsRealized: cards.filter((t) => t.status === "Pago").reduce((a, t) => a + Number(t.amount || 0), 0),
-    totalExpensesPlanned: fixedPlanned + variablePlanned,
-    totalExpensesRealized: fixedRealized + variableRealized,
-    balanceRealized: incomeRealized - (fixedRealized + variableRealized),
-    balanceProjected: incomePlanned - (fixedPlanned + variablePlanned)
+    totalExpensesPlanned: fixedPlanned + variablePlanned + cards.reduce((a, t) => a + Number(t.amount || 0), 0),
+    totalExpensesRealized: fixedRealized + variableRealized + cards.filter((t) => t.status === "Pago").reduce((a, t) => a + Number(t.amount || 0), 0),
+    balanceRealized: incomeRealized - (fixedRealized + variableRealized + cards.filter((t) => t.status === "Pago").reduce((a, t) => a + Number(t.amount || 0), 0)),
+    balanceProjected: incomePlanned - (fixedPlanned + variablePlanned + cards.reduce((a, t) => a + Number(t.amount || 0), 0))
   };
 }
 
